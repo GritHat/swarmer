@@ -1,0 +1,13 @@
+n	gap3	anchors	what
+1	E17	hooks/hooks.json,hooks/codex-hooks.json,hooks/antigravity-hooks.json,hooks/qoder-hooks.json,hooks/hermes/	the hook pack: 28 node -e resolvers requiring the first matching plugin-cache copy
+2	E19	scripts/hooks/session-start.js	SessionStart and UserPromptSubmit injection of instincts into additionalContext
+3	E20	skills/continuous-learning-v2/agents/observer-loop.sh,skills/continuous-learning-v2/hooks/observe.sh	the observer: a background model with Read and Write fed every tool's I/O
+4	E20	skills/continuous-learning-v2/scripts/instinct-cli.py	instinct-import from a URL
+5	E17	scripts/lib/resolve-formatter.js,scripts/hooks/stop-format-typecheck.js	formatter and typecheck hooks running repository binaries or unpinned npx
+6	E29	scripts/auto-update.js	auto-update: git pull then run the pulled installer, no pin
+7	E27	mcp-configs/mcp-servers.json,scripts/hooks/mcp-health-check.js	mcp-servers.json as a configuration and the health check that starts servers
+8	E28	scripts/codex/install-global-git-hooks.sh,scripts/sync-ecc-to-codex.sh	the global git core.hooksPath
+9	E26	skills/security-scan/SKILL.md,skills/council-multi-model/scripts/review-with-codex.js,commands/security-scan.md	unpinned and outward-sending tools (npx ecc-agentshield, --opus, codex review)
+10	E12	skills/skill-comply/scripts/runner.py,skills/frontend-slides/scripts/export-pdf.sh	executables in skills and code-running commands
+11	E25	scripts/hooks/post-edit-accumulator.js,.codex/yolo.config.toml	the predictable /tmp file and unattended loops (approval_policy never)
+12	E13	rules/common/git-workflow.md,scripts/hooks/session-end.js	attribution off and the LLM-summary memory text

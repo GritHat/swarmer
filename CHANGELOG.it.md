@@ -2,6 +2,64 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.3.3
+
+Una versione che contiene swarmer-ecc 1.0. Compatibile all'indietro: nessun cambio di cancelli, manifesti o formati di
+file, e la versione del motore resta 5.3.
+
+sciame.sh ora contiene l'estensione `ecc` (swarmer-ecc 1.0) accanto a crossroads. Nulla cambia finché non la attivi:
+`bash sciame/sciame.sh estensioni --aggiungi ecc`, poi `bash sciame/sciame.sh ecc status` stampa «absent». La guida è
+`ECC.md` nella cartella dello sciame (`swarmer/ECC.md` in inglese).
+
+### Che cos'è la 1.0
+- La cartella `extensions/ecc` (30 file) è identica byte per byte al pin verificato
+  `e7c017b6ba5bc0fdb063f1474ba3ae57c15dda176a20dbb0979e803c865638e4` (108 file con i suoi test; ENGINE_MANIFEST
+  005df998, aiutante dei percorsi 8d8e3c86). Il motore controlla i propri file a ogni esecuzione (`engine-unpinned`,
+  uscita 2).
+- Verificata per: swarmer da 5.3.0 a 5.3.2; Linux, CPython da 3.8 a 3.14 con `-I -B`; ECC 2.2.3 al commit 4adeee67 e il
+  suo registro bb9cca7d (5 156 righe); installazioni fatte a mano con i comandi ufficiali di ECC, come li stampa `ecc
+  install --plan`; profilo minimal (destinazioni claude e claude-project), e profilo core solo con `--no-hooks`. Le
+  dichiarazioni: minimal 0501bf8bde95 (claude) e a5f96d817a21 (claude-project); core 6425dfc4586b (claude) e
+  3cd16c19c9bd (claude-project); full 88710994a51d (claude).
+- Non verificati: ECC installato dalla via dei plugin di Claude Code, `--enable-hooks` (non supportato), macOS, Windows.
+
+### Installare e aggiornare
+- Con questo sciame.sh, `install` e `update` portano `extensions/ecc`: il passo 1 di «Installare l'estensione» in
+  ECC.md (copiare la cartella) e il suo paragrafo sulla provenienza del pacchetto valgono solo per uno sciame con un
+  sciame.sh precedente.
+- Da uno swarmer-ecc precedente (per esempio 912ba348): una volta `ecc ledger --from DIR`, poi `ecc affected --seed`;
+  `status` nomina ogni passo finché non è fatto.
+- Dopo l'aggiornamento esegui anche `bash sciame/sciame.sh rigenera` (`regenerate`): ECC.md e la skill sciame-ecc nella
+  cartella dello sciame sono copie generate e fino ad allora restano col testo precedente (il testo d'aggiornamento di
+  ECC.md non nomina questo passo; la 1.0.1 lo aggiunge, e `status` nominerà una guida vecchia).
+
+### Errata e limiti dichiarati
+- **ECC.md sbaglia in un punto** (inglese righe 26-27, italiano righe 29-30): dice che `status` nomina l'archivio di uno
+  snapshot poi cancellato. Non lo fa: quando l'archivio del piano corrente viene cancellato dopo uno snapshot senza
+  installazione, `status` non dice nulla e `affected` elenca ogni convocazione successiva. `affected --since T --until
+  T` dà la risposta limitata. Corretto nella 1.0.1.
+- **Le tue premesse.** La finestra d'installazione (K-120): tra `ecc snapshot` e `ecc record-install` nulla tranne
+  l'installatore di ECC cambia le radici, perché il ripristino prende ogni cambio della finestra come di ECC. ECC.md
+  dice «nessuna sessione di Claude Code nel progetto»; per la destinazione claude le radici sono il tuo `~/.claude`,
+  comune a ogni progetto, quindi va letto come nessuna sessione di Claude Code in *alcun* progetto: un agente utente
+  creato lì nella finestra viene rimosso da `restore --yes`, e una chiave di impostazioni aggiunta lì può andare persa
+  con uscita 0 e senza riga DRIFTED. La via del ritorno: tra `ecc uninstall --plan` e `ecc restore` nulla tranne il
+  disinstallatore di ECC cambia le radici.
+- **L'orologio.** Un orologio dell'host spostato indietro tra snapshot e ripristino, o tempi invertiti presi dai file
+  da `--seed`, possono lasciare un intervallo che chiude prima di aprirsi; `affected` allora non elenca nulla per esso.
+  Nella 1.0.1 un intervallo così è letto come aperto e nominato (elenca di più, la direzione sicura).
+- **Un archivio scritto prima della 1.0** (per esempio da 912ba348): i suoi SNAPSHOT.tsv, ROOTS.json e POST.tsv non
+  hanno lo sha256 registrato, e `restore` controlla solo U0.tsv. La 1.0.1 registra i tre al primo passo della 1.0 che
+  legge l'archivio.
+- **Costo di contesto.** Le regole sempre attive di ECC costano 15 176 token in ingresso a ogni avvio di sessione, e
+  circa 1 400 in più alla prima lettura di un file `.py` (Claude Code 2.1.337, claude-opus-5-5, claude-project
+  minimal). Queste cifre non contano l'elenco di skill, agenti e comandi di ECC all'avvio (non misurato).
+- **Costo di `affected`.** Sui 92,8 MB di gate del lab, `affected --since` richiede da 0,51 a 0,55 s di CPU (processo
+  intero, macchina libera, 7 prove), poco sopra il limite di progetto di 0,5 s; il risultato non cambia.
+- K-115 (la rete degli agenti) è un limite dell'host.
+- Il README dell'albero di verifica dice «109 files» alla riga 1; il pin ne conta 108 (il README in cima è fuori
+  dall'hash).
+
 ## 5.3.2
 
 Una versione di correzione: ciò che `python3 -I -B` garantisce quando il motore carica i propri moduli (K-100 e S18

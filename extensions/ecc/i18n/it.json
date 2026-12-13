@@ -1,0 +1,62 @@
+{
+ "skill_names": {
+  "ecc": "ecc"
+ },
+ "skill_description": {
+  "ecc": "ECC (affaan-m/ECC) per lo sciame: un pin verificato, il registro delle disposizioni, l'installazione su richiesta dalla via ufficiale di ECC, il ponte verso le funzioni che ha solo ECC e gli aggiornamenti; swarmer non esegue mai codice di ECC."
+ },
+ "skill_arguments": {
+  "ecc": "[status | install --plan | update --check | route VOCE | …]"
+ },
+ "help": "ESTENSIONE ecc: ECC con pin, verificato e collegato\n  ecc status | install --plan | update --check | route VOCE",
+ "commands": {
+  "ecc": [],
+  "status": [
+   "stato"
+  ],
+  "sync": [
+   "sincronizza"
+  ],
+  "ledger": [
+   "registro"
+  ],
+  "check": [
+   "controlla"
+  ],
+  "install": [
+   "installa"
+  ],
+  "snapshot": [],
+  "record-install": [
+   "registra-installazione"
+  ],
+  "uninstall": [
+   "disinstalla"
+  ],
+  "restore": [
+   "ripristina"
+  ],
+  "update": [
+   "aggiorna"
+  ],
+  "pin": [
+   "fissa"
+  ],
+  "audit": [
+   "ispeziona"
+  ],
+  "names": [
+   "nomi"
+  ],
+  "route": [
+   "instrada"
+  ],
+  "pack": [
+   "impacchetta"
+  ],
+  "affected": [
+   "coinvolti"
+  ]
+ },
+ "options": {}
+}

@@ -2,6 +2,60 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.3.3
+
+A release that ships swarmer-ecc 1.0. Backward compatible: no gate, manifest or file format changes, and the engine's
+version stays 5.3.
+
+swarmer.sh now ships the extension `ecc` (swarmer-ecc 1.0) beside crossroads. Nothing changes until you enable it:
+`bash swarmer/swarmer.sh extensions --add ecc`, then `bash swarmer/swarmer.sh ecc status` prints «absent». The guide
+is `ECC.md` in the swarm folder (`sciame/ECC.md` in Italian).
+
+### What 1.0 is
+- The folder `extensions/ecc` (30 files) is byte-equal to the verified pin
+  `e7c017b6ba5bc0fdb063f1474ba3ae57c15dda176a20dbb0979e803c865638e4` (108 hashed files with its tests; ENGINE_MANIFEST
+  005df998, path helper 8d8e3c86). The engine checks its own files at every run (`engine-unpinned`, exit 2).
+- Verified for: swarmer 5.3.0 to 5.3.2; Linux, CPython 3.8 to 3.14 with `-I -B`; ECC 2.2.3 at commit 4adeee67 and its
+  ledger bb9cca7d (5 156 rows); installs made by hand with ECC's official commands, as `ecc install --plan` prints
+  them; profile minimal (targets claude and claude-project), and profile core only with `--no-hooks`. The
+  disclosures: minimal 0501bf8bde95 (claude) and a5f96d817a21 (claude-project); core 6425dfc4586b (claude) and
+  3cd16c19c9bd (claude-project); full 88710994a51d (claude).
+- Not verified: ECC installed through Claude Code's plugin route, `--enable-hooks` (unsupported), macOS, Windows.
+
+### Install and upgrade
+- With this swarmer.sh, `install` and `update` bring `extensions/ecc`: step 1 of ECC.md «Install the extension» (copy
+  the folder) and its paragraph «Where the package comes from» apply only to a swarm on an older swarmer.sh.
+- From an earlier swarmer-ecc (such as 912ba348): `ecc ledger --from DIR` once, then `ecc affected --seed`; `status`
+  names each step until it is done.
+- After the upgrade, also run `bash swarmer/swarmer.sh regenerate`: ECC.md and the swarmer-ecc skill in the swarm
+  folder are generated copies and keep the earlier text until then (ECC.md's upgrade text omits this step; 1.0.1 adds
+  it, and `status` will name a stale guide).
+
+### Errata and stated limits
+- **ECC.md is wrong in one place** (en lines 26-27, it lines 29-30): it says `status` names the store of a snapshot that
+  was later deleted. It does not: when the current plan's store is deleted after a snapshot with nothing installed,
+  `status` says nothing and `affected` lists every later convening. `affected --since T --until T` gives the bounded
+  answer. Fixed in 1.0.1.
+- **Your premises.** The install window (K-120): between `ecc snapshot` and `ecc record-install` nothing but ECC's
+  installer changes the roots, since the restore takes every change of the window as ECC's. ECC.md says «no Claude
+  Code session in the project»; for target claude the roots are your `~/.claude`, shared by every project, so read it
+  as no Claude Code session in *any* project: a user-scope agent made there in the window is removed by `restore
+  --yes`, and a settings key added there can be lost with exit 0 and no DRIFTED line. The way back: between `ecc
+  uninstall --plan` and `ecc restore`, nothing but ECC's own uninstaller changes the roots.
+- **The clock.** A host clock set back between snapshot and restore, or reversed times taken from files by `--seed`,
+  can leave an interval that closes before it opens; `affected` then lists nothing for it. In 1.0.1 such an interval
+  is read as open and named (it lists more, the safe direction).
+- **A store written before 1.0** (by 912ba348, for example): its SNAPSHOT.tsv, ROOTS.json and POST.tsv have no
+  recorded sha256, and `restore` checks only U0.tsv. 1.0.1 records the three at the first 1.0 step that reads the
+  store.
+- **Context cost.** ECC's always-on rules cost 15 176 input tokens at every session start, and about 1 400 more at the
+  first read of a `.py` file (Claude Code 2.1.337, claude-opus-5-5, claude-project minimal). These figures do not count
+  the listing of ECC's skills, agents and commands at session start (not measured).
+- **`affected` cost.** Over the lab's 92.8 MB of gates, `affected --since` takes 0.51 to 0.55 s of CPU (whole process,
+  idle host, 7 runs), a little over its 0.5 s design bound; the result is unaffected.
+- K-115 (the agents' network) is a host limit.
+- The verification tree's README says «109 files» on line 1; the pin hashes 108 (the top README is outside the hash).
+
 ## 5.3.2
 
 A patch release: what `python3 -I -B` guarantees when the engine loads its own modules (K-100 and S18 of the ECC act).

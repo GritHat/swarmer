@@ -1,0 +1,32 @@
+{
+ "skill_names": {
+  "ecc": "ecc"
+ },
+ "skill_description": {
+  "ecc": "ECC (affaan-m/ECC) for the swarm: a verified pin, the disposition ledger, the install on request through ECC's official path, the bridge to ECC-only features and the updates; swarmer never runs ECC's code."
+ },
+ "skill_arguments": {
+  "ecc": "[status | install --plan | update --check | route ITEM | …]"
+ },
+ "help": "EXTENSION ecc: ECC pinned, verified and bridged\n  ecc status | install --plan | update --check | route ITEM",
+ "commands": {
+  "ecc": [],
+  "status": [],
+  "sync": [],
+  "ledger": [],
+  "check": [],
+  "install": [],
+  "snapshot": [],
+  "record-install": [],
+  "uninstall": [],
+  "restore": [],
+  "update": [],
+  "pin": [],
+  "audit": [],
+  "names": [],
+  "route": [],
+  "pack": [],
+  "affected": []
+ },
+ "options": {}
+}

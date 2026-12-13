@@ -1,0 +1,13 @@
+source	item	stands	why
+gap-3	C03	portfolio	portfolio's own reading «use off» (f3/H-038 DISPOSITIONS.portfolio.tsv; unresolved effect)
+gap-3	C04	portfolio	portfolio's own reading «use off» (unresolved effect)
+gap-3	C05	portfolio	class E, off: act ecc-plan D7 (sample is class E, off)
+gap-3	C06	portfolio	class E, off: act ecc-plan D7 (the triage X? off; its inputs are E)
+gap-3	C07	portfolio	class E, off: the atom list feeds only the E sample (D7)
+gap-3	C09	portfolio	«pilot only» is not on: off until its pilot is certified
+gap-3	C11	portfolio	«off until 5.3»: off; it turns on with the core item
+gap-3	C12	core-5.3/native/X?/off/native/none	conflict 1 decided: gap-3.md:417 places it in CORE (the `models` key per role, swarmer.py:1610 in 5.2), X? and the user's yes (third party, PREAMBLE:39); portfolio's adapter would run a foreign arm, which C12 does not need
+gap-3	C13	core-5.3/native/L/off/native/none	conflict 2 decided: gap-3.md:418 places it in CORE (security roles); off because its only input, C05's alien seeds, is off (portfolio's «on when C05 is on»); it turns on with C05
+gap-5	B23-LLM	adapter/adapter/X?/off/ecc/none	conflict 3 decided by the user (U-c2f25e855aea, which supersedes U-4fe5f856cc51): kept, not rejected, through swarmer's provider layer (a native stdlib layer and a wrapper that gives ECC's src/llm its providers, keys and configuration from swarmer; each provider by the user's opt-in); the layer is not built in swarmer-ecc 1.0, its design convening comes after the agent-uid design (U-0a7ff972980c); until then off, and ECC's module (src/llm/providers, gap-5.md:214) runs only inside an ECC the user installed, never in swarmer; class X? as gap-3 C12 (third-party models, the user's yes)
+manifest@4adeee6732a1	skills/council-multi-model/SKILL.md	rejected/rejected/L/off/native/none	portfolio's rejection stands: it spawns codex with the draft (review-with-codex.js:117, gap-3 §5 #9's family, PREAMBLE:39); path native as the route rule gives every rejected row
+manifest@4adeee6732a1	skills/council/SKILL.md	swarmer-ecc	swarmer-ecc's row stands: native U off, both native-first; portfolio's «bridge» with path both is outside the route rule (a bridge is path ecc)
