@@ -1,0 +1,25 @@
+unit	title	component	rows	dispositions
+D01	self-improving harness loop (docs)	PR cert + XR (read)	8	{'MAPPED': 8}
+D02	evaluator-RAG prototype: five-artifact contract, promotion rules, 11 scenarios	CORE (map) + PR cert	60	{'MAPPED': 14, 'GROUPED': 46}
+D03	stack -> instructions: project-stack-mappings.json, CLAUDE.md starters, templates	ECC (selection, off) + RJ (permissions)	12	{'MAPPED': 12}
+D04	curated Pi core: 138 skills, 24 commands	ECC (map, allow-list) ; Pi target CORE+ not proposed	223	{'MAPPED': 3, 'GROUPED': 220}
+D05	context selection design: profiles, carriers, companions, surface choice	PR B1/B3 + CORE+ (A06 check)	7	{'MAPPED': 7}
+D06	eval-harness frameworks and example (capsule, receipt, replay, held-out, reward-hack)	PR cert (+ CORE seals)	11	{'MAPPED': 4, 'GROUPED': 7}
+D07	GateGuard design notes and security evidence	E23/E26 (CORE + PR cert ; ECC audit)	13	{'MAPPED': 10, 'GROUPED': 3}
+D08	security policy, supply chain, MCP connector policy	CORE (doc) + ECC (E27, E29)	5	{'MAPPED': 5}
+D09	hook operations: fixes, workarounds, troubleshooting, command log, statusline	RJ (settings) + AD (statusline)	10	{'MAPPED': 6, 'GROUPED': 4}
+D10	harness guides, adapter matrix, plugins, scaffolds	CORE / CORE+ (E28) ; RJ (scaffold hooks)	25	{'MAPPED': 19, 'GROUPED': 6}
+D11	session, status, control-plane and proximity contracts	XR + PR views ; RJ (TCAS hook, GitHub)	15	{'GROUPED': 7, 'MAPPED': 8}
+D12	memory vault and cross-harness memory conformance	PR memory (off) + XR	5	{'MAPPED': 2, 'GROUPED': 3}
+D13	staged planning files and the review canvases	CORE (EQ) ; AD (canvas)	7	{'MAPPED': 4, 'GROUPED': 3}
+D14	lane rules and maintainer operations	RJ	3	{'MAPPED': 3}
+D15	catalog navigation: command maps, registry, quick references	ECC (map, E06)	5	{'MAPPED': 4, 'GROUPED': 1}
+D16	install, migration and packaging metadata	ECC (E29, E30) + CORE (update)	7	{'MAPPED': 6, 'GROUPED': 1}
+D17	commercial, business, venture and sponsor documents	RJ / out of scope	12	{'OOS': 12}
+D18	release notes and release evidence: the feature changelog	CORE (A12) + ECC (E35)	14	{'MAPPED': 14}
+D19	release operations records: publication evidence, readiness, ledgers, owner packets	out of scope (ECC's own operations); EQ noted	23	{'OOS': 23}
+D20	marketing and outreach drafts	out of scope (outward communication, P2)	11	{'OOS': 11}
+D21	governance, contribution, licence and repo tooling	CORE (EQ) ; AD/RJ (third-party review bots)	15	{'MAPPED': 11, 'GROUPED': 4}
+D22	doc translations, grouped by their source document	E32 (ECC map rows)	1395	{'TR-OOS': 27, 'TR-COVERED': 1368}
+D23	assets: images and star-history data	out of scope (media, no behaviour)	54	{'OOS': 54}
+D24	generator-evaluator loop example (gan-harness)	CORE (classic strategy) ; RJ (unattended loop)	1	{'MAPPED': 1}

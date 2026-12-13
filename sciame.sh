@@ -23259,8 +23259,8 @@ def e8(swarms: dict, base: Path):
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package) is 5.3.2",
-          plugin.get("version") == "5.3.2", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package) is 5.3.3",
+          plugin.get("version") == "5.3.3", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -23281,8 +23281,8 @@ def e8(swarms: dict, base: Path):
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
-        check(f"{L}: {name} has a 5.3.2, a 5.3.1 and a 5.3.0 entry",
-              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (2, 1, 0)), t[:200])
+        check(f"{L}: {name} has a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
+              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (3, 2, 1, 0)), t[:200])
     script = SOURCE / ".github" / "scripts" / "agensi.py"
     if script.is_file() and (SOURCE / ".git").exists() and shutil.which("git"):
         out_dir = base / "agensi-pkg"
@@ -24576,12 +24576,12 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.2 (5.3.1, then the patch 5.3.2)", plugin.get("version") == "5.3.2",
+    check(f"{L}: plugin.json is 5.3.3 (5.3.1, then the patches 5.3.2 and 5.3.3)", plugin.get("version") == "5.3.3",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.2, then 5.3.1 and 5.3.0", heads[:3] == ["5.3.2", "5.3.1", "5.3.0"],
+        check(f"{L}: {name} opens with 5.3.3, then 5.3.2, 5.3.1 and 5.3.0", heads[:4] == ["5.3.3", "5.3.2", "5.3.1", "5.3.0"],
               heads[:4])
     import generate as G
     check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
@@ -25392,7 +25392,7 @@ if __name__ == "__main__":
 - S18: a timestamp .pyc of the same size and mtime as its source, planted in their __pycache__, never runs in place of
   the source: the engine compiles its modules, and the extension modules, from their source;
 - a clean run of every launch form writes no .pyc;
-- the version: plugin.json says 5.3.2 and both CHANGELOGs open with it.
+- the version: plugin.json says 5.3.3 (5.3.2, then the patch 5.3.3) and both CHANGELOGs open with it, then 5.3.2.
 
 Every launch form, with `python3 -I -B` (swarmer.sh finds `python3` in the PATH, here the interpreter under test):
 swarmer.sh (a command, help, an extension command through the loader extensions.entry), the engine's module scripts
@@ -25623,10 +25623,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.2", plugin.get("version") == "5.3.2", plugin.get("version"))
+    check("version: plugin.json is 5.3.3", plugin.get("version") == "5.3.3", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.2, then 5.3.1", heads[:2] == ["5.3.2", "5.3.1"], heads[:3])
+        check(f"version: {name} opens with 5.3.3, then 5.3.2", heads[:2] == ["5.3.3", "5.3.2"], heads[:3])
 
 
 def main():
@@ -34385,6 +34385,6817 @@ def staged(repo, *pathspec):
   "CROSSROADS.md": "INCROCI.md",
   "CROSSROADS_FORMATS.md": "FORMATI_INCROCI.md"
  }
+}
+#==== swarmer.sh: file extensions/ecc/ENGINE_MANIFEST.tsv ====
+path	bytes	sha256
+data/CROSSWALK.tsv	3541	fb6622f5f90a05bd00233db6e649b2685229c8734f5853a49a80a26e8bd7199a
+data/ENTRY_FAMILY.tsv	5359	dd839bf04bd6e187e1e659b82c0e98c91755a4d5caa0327b438a63d749c4992c
+data/MERGE_DECISIONS.tsv	2212	d6f4cd7c18537868802925615dfc530a7c551dfbafe1a7862e4aea72b548a24c
+data/NEVER_ADOPT.tsv	1683	c79860db9017cf59c78b3dc94ae65f64054fc9ebf3166fc3cd82b0963835b5f2
+data/RESEARCH_PROVENANCE.tsv	705	fd0f547ebe8352fdb9e236c86732050adda2e492a2bcc7feb335d0cb59eb8918
+data/research/gap-3.lines.tsv	17026	30c5ab28e75196a6ea01c3d6101280ef23f4cda2327bbc94591ea9eca917833b
+data/research/gap-5.UNITS.tsv	1402	f514c7e3b65993489a42048a25f67185fd22d1a05fa7ecac1b9511bd7b631e9b
+data/research/gap-5.lines.tsv	5552	0c26323b927b3e577a4cbe14c58924d40d4694a124648948829f6d74a58b1255
+data/research/gap-6.UNITS.tsv	2780	89454d968ca98c9a122dbc80eefd36c182f926df9ecb6d3ed3debf292f414a23
+docs/en/ECC.md	17707	22d21d543ac28994124d893dfe858c58abeaefb079697d0972387a6003b25b85
+docs/en/SKILL.md	960	e32f43ad1c820135d1c2b9fa9e381dfb71c6bb42e0f2f2fedb455a2e615fd093
+docs/it/ECC.md	20265	e11e1a4b8c6f8076724225088879206926e84cecbdd256b208a6ccaf26a46f1f
+docs/it/SKILL.md	1009	80663ce013b54fc69580e302d3354065524425474e6403a5f57ab164aef8a073
+engine/ecc.py	-	-
+engine/ecc_audit.py	47072	5d70e2c49166e14132a9e4ea41ee06532ae52acf5d8937c4199a1a5bf75e31d4
+engine/ecc_bridge.py	20204	da10e0e445360d44dc05b9019d2fdfce113693869ee3826ecc39a1ff81ba0e99
+engine/ecc_disclose.py	17878	8cb57474008742eb9f3d6d78072c51d296c05966f533c4cebe5f271b8333a971
+engine/ecc_inventory.py	10820	536775c34e8960c89cfbf3e1c9fa5f1a4c097c0608eef7fba85e678a85f0d38b
+engine/ecc_ledger.py	38635	697413f6eb41076fd54bafc7269760786952caceed280a4a67be42a12de2125c
+engine/ecc_names.py	4437	934390a3cb1b7a986ed3cbee6ceab8504309d181d47c2e369ab0cee84c68b1f7
+engine/ecc_pack.py	6213	ca82aec7001f4ca09569693da0202c720d8fcfd2505643b67dab4504ddd25a68
+engine/ecc_pin.py	15971	b1e4762bf900c8d29ba4fabdc2523558cba5676ab9782f982e1b22f5227a53f8
+engine/ecc_state.py	30385	49cfab62f58b5127911f5e5e809464b488e463169a1e1f75bc6d12a109313232
+engine/ecc_toml.py	11708	678785224d584e6024d9a34329166167f7b45ead87ec6c068d3b2a87bd36d376
+engine/ecc_update.py	11291	5e5367c9943d04717e20856cdb1e91944781ba1c35959d1ab715f2f6d0a92a31
+engine/ecc_util.py	4641	2a71ea7ba643cba822a085b707ab05f678ec900179887f01d796edbe81b99882
+extension.json	417	fe58f2da1c2dcd3e8658e371f61c6abe84bfa1b7f86fc7969ceebcb8af1e0a35
+i18n/en.json	814	02332b2c60545517f883936bced41f3a3895dc3101778f99b3919f29d1dc7a8a
+i18n/it.json	1129	2146ea94ce7bf9ca8e70c6b058deea4ca27b90e7ba3e0e3ceb3ae99e10c9922f
+#==== swarmer.sh: file extensions/ecc/data/CROSSWALK.tsv ====
+unit	source	gap3	basis
+A1-SKL	gap-5	A05	skill amendment and evaluation = reflective card edits under a certificate (gap-5 home PR)
+A2-EVH	gap-5	A08	eval capsules, receipts and the refusing gate = the certificate gate and seals
+A3-IR	gap-5	E28	agent IR emitted per harness = the targets of generate.py:55
+A4-WF	gap-5	E24	orchestration workflows = strategies fan-out and classic
+A5-CONSENT	gap-5	E29	hook consent before install = the install disclosure and the user's yes
+A6-ECC2	gap-5	E34	ecc2 runtime code: not ported, read as method
+B01-CTX	gap-5	E22	context selection, carriers and budgets = compaction and the B3 chooser
+B02-CAT	gap-5	A10	agent catalog compression = the roles index for the coordinator
+B03-STACK	gap-5	E33	project detection = stack facts as data, off
+B04-NAV	gap-5	A03	code maps = pointer inputs (propolis B1 find/show)
+B05-GG	gap-5	E23	GateGuard state and its effectiveness study = verification and evals
+B06-HOOKRT	gap-5	E18	the hook runtime and its root resolver = interception hooks, adapter only
+B07-HOOKCHK	gap-5	E17	hook checks = gate rules run as checks
+B08-LEARN	gap-5	E20	LLM summaries and instinct relevance = continuous learning, lessons via A04
+B09-MEM	gap-5	E21	memory vault and its MCP = memory and session persistence
+B10-SESS	gap-5	E21	session manager and state store = session persistence
+B11-PROX	gap-5	E24	agent proximity = orchestration between agents (blindness in PIPELINE)
+B12-CTRL	gap-5	E31	control pane and plan canvas = dashboards and views
+B13-GHC	gap-5	E07	GitHub coordination = outward commands, the user acts
+B14-MCP	gap-5	E27	MCP inventory = the read-only MCP table
+B15-AUDIT	gap-5	E26	config-health audit = security tooling, audit-config
+B16-INSTALL	gap-5	E29	install executor = install, update and packaging
+B17-HARN	gap-5	E28	install targets and global git hooks = harness adapters (yolo and hooksPath rejected)
+B18-CI	gap-5	E34	repository CI scripts = scripts and repo CI (supply-chain scan noted under E35)
+B19-REL	gap-5	E35	release script = the pin and drift
+B20-CLI	gap-5	E06	ecc.js and consult = commands and launchers
+B21-OUT	gap-5	E11	outward review bots and integrations = X skills, outward acts
+B22-GAN	gap-5	E25	gan-harness loops = unattended loops
+B23-LLM	gap-5	C12	LLM provider adapters = a second-model arm, the user's yes
+B24-LIBS	gap-5	E34	path-safety and other libs = scripts (EQ to paths.py, nothing ported)
+B25-SHIM	gap-5	E06	legacy command shims = commands
+B26-TINFRA	gap-5	E34	test infrastructure = tests read as fixtures
+D01	gap-6	A08	self-improving harness loop docs = the certificate gate
+D02	gap-6	E23	evaluator-RAG prototype = verification and evals
+D03	gap-6	E33	stack to instructions = project detection, off
+D04	gap-6	E28	the Pi core = harness adapters
+D06	gap-6	A08	eval-harness frameworks = the certificate gate (with seals)
+D09	gap-6	E18	hook operations = interception hooks, adapter only
+D11	gap-6	E31	session, status and control-plane contracts = dashboards and views
+D12	gap-6	E21	memory vault conformance = memory and session persistence
+D13	gap-6	E08	staged planning files and canvases = W skills (plans)
+D14	gap-6	E34	ECC's lane rules and maintainer operations = repo meta
+D17	gap-6	E32	commercial documents = docs, out of scope
+D19	gap-6	E35	release operations records = the pin and drift, out of scope
+D20	gap-6	E32	marketing drafts = docs, out of scope (outward)
+D21	gap-6	E35	governance, contribution and licence = the MIT notice kept (X/LICENSE:3)
+D23	gap-6	E34	assets = assets, out of scope
+D24	gap-6	E25	gan-harness example = unattended loop
+#==== swarmer.sh: file extensions/ecc/data/ENTRY_FAMILY.tsv ====
+name	family	never_adopt	rule	evidence
+astra-review	E07		E07 names	gap-3.md:354; commands/astra-review.md
+auto-update	never-adopt-10		CODE	gap-3.md:300 (#10); commands/auto-update.md
+checkpoint	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/checkpoint.md
+code-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/code-review.md
+cost-report	never-adopt-10		CODE	gap-3.md:300 (#10); commands/cost-report.md
+cpp-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/cpp-build.md
+cpp-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/cpp-review.md
+cpp-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/cpp-test.md
+epic-claim	E07		E07 names	gap-3.md:354; commands/epic-claim.md
+epic-decompose	E07		E07 names	gap-3.md:354; commands/epic-decompose.md
+epic-publish	E07		E07 names	gap-3.md:354; commands/epic-publish.md
+epic-review	E07		E07 names	gap-3.md:354; commands/epic-review.md
+epic-sync	E07		E07 names	gap-3.md:354; commands/epic-sync.md
+epic-unblock	E07		E07 names	gap-3.md:354; commands/epic-unblock.md
+epic-validate	E07		E07 names	gap-3.md:354; commands/epic-validate.md
+evolve	never-adopt-10		CODE	gap-3.md:300 (#10); commands/evolve.md
+flutter-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/flutter-build.md
+flutter-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/flutter-test.md
+go-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/go-build.md
+go-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/go-review.md
+go-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/go-test.md
+harness-audit	never-adopt-10		CODE	gap-3.md:300 (#10); commands/harness-audit.md
+hookify	E07		E07 names	gap-3.md:354; commands/hookify.md
+hookify-configure	E07		E07 names	gap-3.md:354; commands/hookify-configure.md
+hookify-help	E07		E07 names	gap-3.md:354; commands/hookify-help.md
+hookify-list	E07		E07 names	gap-3.md:354; commands/hookify-list.md
+instinct-import	E07	4	E07 names	gap-3.md:354; commands/instinct-import.md
+instinct-status	never-adopt-10		CODE	gap-3.md:300 (#10); commands/instinct-status.md
+jira	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/jira.md
+kotlin-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/kotlin-build.md
+kotlin-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/kotlin-review.md
+kotlin-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/kotlin-test.md
+loop-start	E07		E07 names	gap-3.md:354; commands/loop-start.md
+loop-status	never-adopt-10		CODE	gap-3.md:300 (#10); commands/loop-status.md
+multi-backend	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-backend.md
+multi-execute	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-execute.md
+multi-frontend	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-frontend.md
+multi-plan	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-plan.md
+multi-workflow	never-adopt-10		CODE	gap-3.md:300 (#10); commands/multi-workflow.md
+orch-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/orch-review.md
+plan	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/plan.md
+plan-prd	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/plan-prd.md
+pm2	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/pm2.md
+pr	E07		E07 names	gap-3.md:354; commands/pr.md
+project-init	never-adopt-10		CODE	gap-3.md:300 (#10); commands/project-init.md
+projects	never-adopt-10		CODE	gap-3.md:300 (#10); commands/projects.md
+promote	never-adopt-10		CODE	gap-3.md:300 (#10); commands/promote.md
+prp-commit	E07		E07 names	gap-3.md:354; commands/prp-commit.md
+prp-implement	E07		E07 names	gap-3.md:354; commands/prp-implement.md
+prp-plan	E07		E07 names	gap-3.md:354; commands/prp-plan.md
+prp-pr	E07		E07 names	gap-3.md:354; commands/prp-pr.md
+prp-prd	E07		E07 names	gap-3.md:354; commands/prp-prd.md
+prune	never-adopt-10		CODE	gap-3.md:300 (#10); commands/prune.md
+python-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/python-review.md
+quality-gate	never-adopt-10		CODE	gap-3.md:300 (#10); commands/quality-gate.md
+react-build	never-adopt-10		CODE	gap-3.md:300 (#10); commands/react-build.md
+react-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/react-review.md
+react-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/react-test.md
+rust-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/rust-build.md
+rust-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/rust-review.md
+rust-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/rust-test.md
+santa-loop	never-adopt-10		CODE	gap-3.md:300 (#10); commands/santa-loop.md
+save-session	never-adopt-10		CODE	gap-3.md:300 (#10); commands/save-session.md
+security-scan	never-adopt-10		CODE	gap-3.md:300 (#10); commands/security-scan.md
+sessions	never-adopt-10		CODE	gap-3.md:300 (#10); commands/sessions.md
+setup-pm	never-adopt-10		CODE	gap-3.md:300 (#10); commands/setup-pm.md
+skill-create	never-adopt-10		allowed-tools Bash	gap-3.md:300 (#10); commands/skill-create.md
+skill-health	never-adopt-10		CODE	gap-3.md:300 (#10); commands/skill-health.md
+skill-host-compat	never-adopt-10		CODE	gap-3.md:300 (#10); commands/skill-host-compat.md
+token-card	E07		E07 names	gap-3.md:354; commands/token-card.md
+update-docs	never-adopt-10		CODE	gap-3.md:300 (#10); commands/update-docs.md
+vue-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/vue-review.md
+#==== swarmer.sh: file extensions/ecc/data/MERGE_DECISIONS.tsv ====
+source	item	stands	why
+gap-3	C03	portfolio	portfolio's own reading «use off» (f3/H-038 DISPOSITIONS.portfolio.tsv; unresolved effect)
+gap-3	C04	portfolio	portfolio's own reading «use off» (unresolved effect)
+gap-3	C05	portfolio	class E, off: act ecc-plan D7 (sample is class E, off)
+gap-3	C06	portfolio	class E, off: act ecc-plan D7 (the triage X? off; its inputs are E)
+gap-3	C07	portfolio	class E, off: the atom list feeds only the E sample (D7)
+gap-3	C09	portfolio	«pilot only» is not on: off until its pilot is certified
+gap-3	C11	portfolio	«off until 5.3»: off; it turns on with the core item
+gap-3	C12	core-5.3/native/X?/off/native/none	conflict 1 decided: gap-3.md:417 places it in CORE (the `models` key per role, swarmer.py:1610 in 5.2), X? and the user's yes (third party, PREAMBLE:39); portfolio's adapter would run a foreign arm, which C12 does not need
+gap-3	C13	core-5.3/native/L/off/native/none	conflict 2 decided: gap-3.md:418 places it in CORE (security roles); off because its only input, C05's alien seeds, is off (portfolio's «on when C05 is on»); it turns on with C05
+gap-5	B23-LLM	adapter/adapter/X?/off/ecc/none	conflict 3 decided by the user (U-c2f25e855aea, which supersedes U-4fe5f856cc51): kept, not rejected, through swarmer's provider layer (a native stdlib layer and a wrapper that gives ECC's src/llm its providers, keys and configuration from swarmer; each provider by the user's opt-in); the layer is not built in swarmer-ecc 1.0, its design convening comes after the agent-uid design (U-0a7ff972980c); until then off, and ECC's module (src/llm/providers, gap-5.md:214) runs only inside an ECC the user installed, never in swarmer; class X? as gap-3 C12 (third-party models, the user's yes)
+manifest@4adeee6732a1	skills/council-multi-model/SKILL.md	rejected/rejected/L/off/native/none	portfolio's rejection stands: it spawns codex with the draft (review-with-codex.js:117, gap-3 §5 #9's family, PREAMBLE:39); path native as the route rule gives every rejected row
+manifest@4adeee6732a1	skills/council/SKILL.md	swarmer-ecc	swarmer-ecc's row stands: native U off, both native-first; portfolio's «bridge» with path both is outside the route rule (a bridge is path ecc)
+#==== swarmer.sh: file extensions/ecc/data/NEVER_ADOPT.tsv ====
+n	gap3	anchors	what
+1	E17	hooks/hooks.json,hooks/codex-hooks.json,hooks/antigravity-hooks.json,hooks/qoder-hooks.json,hooks/hermes/	the hook pack: 28 node -e resolvers requiring the first matching plugin-cache copy
+2	E19	scripts/hooks/session-start.js	SessionStart and UserPromptSubmit injection of instincts into additionalContext
+3	E20	skills/continuous-learning-v2/agents/observer-loop.sh,skills/continuous-learning-v2/hooks/observe.sh	the observer: a background model with Read and Write fed every tool's I/O
+4	E20	skills/continuous-learning-v2/scripts/instinct-cli.py	instinct-import from a URL
+5	E17	scripts/lib/resolve-formatter.js,scripts/hooks/stop-format-typecheck.js	formatter and typecheck hooks running repository binaries or unpinned npx
+6	E29	scripts/auto-update.js	auto-update: git pull then run the pulled installer, no pin
+7	E27	mcp-configs/mcp-servers.json,scripts/hooks/mcp-health-check.js	mcp-servers.json as a configuration and the health check that starts servers
+8	E28	scripts/codex/install-global-git-hooks.sh,scripts/sync-ecc-to-codex.sh	the global git core.hooksPath
+9	E26	skills/security-scan/SKILL.md,skills/council-multi-model/scripts/review-with-codex.js,commands/security-scan.md	unpinned and outward-sending tools (npx ecc-agentshield, --opus, codex review)
+10	E12	skills/skill-comply/scripts/runner.py,skills/frontend-slides/scripts/export-pdf.sh	executables in skills and code-running commands
+11	E25	scripts/hooks/post-edit-accumulator.js,.codex/yolo.config.toml	the predictable /tmp file and unattended loops (approval_policy never)
+12	E13	rules/common/git-workflow.md,scripts/hooks/session-end.js	attribution off and the LLM-summary memory text
+#==== swarmer.sh: file extensions/ecc/data/RESEARCH_PROVENANCE.tsv ====
+shipped	form	source	source_bytes	source_sha256	lines	convening
+research/gap-3.lines.tsv	lines	f1/gap-3.md	44999	d6c62cc24ed5955f0a0b0322881d060c77f9307a8b5a4b06dca89726a07092b8	74	20261120-1449-prompts-ecc-alien-research
+research/gap-5.lines.tsv	lines	f1/gap-5.md	38832	11965c097034f0e3405b57092a309d7a03823516875eca6554802000f8be6532	32	20261120-1449-prompts-ecc-alien-research
+research/gap-5.UNITS.tsv	copy	f1/gap-5/UNITS.tsv	1402	f514c7e3b65993489a42048a25f67185fd22d1a05fa7ecac1b9511bd7b631e9b	42	20261120-1449-prompts-ecc-alien-research
+research/gap-6.UNITS.tsv	copy	f1/gap-6/UNITS.tsv	2780	89454d968ca98c9a122dbc80eefd36c182f926df9ecb6d3ed3debf292f414a23	25	20261120-1449-prompts-ecc-alien-research
+#==== swarmer.sh: file extensions/ecc/data/research/gap-3.lines.tsv ====
+line	text
+270	## 5. Never adopt as it is (slice 8's evidence; re-read anchors in ECC, all 39 resolve)
+271	1. **The hook pack.** hooks.json is 28 `node -e` resolvers (hooks/hooks.json:9). Each `require`s the first matching
+273	2. **SessionStart and UserPromptSubmit injection.** At most 6 instincts with confidence ≥ 0.7 (session-start.js:38, :532)
+276	3. **The observer.**
+282	4. **instinct-import from a URL.** It fetches over https (instinct-cli.py:201), and a higher self-declared confidence
+284	5. **The formatter and typecheck hooks.** They run the repository's `node_modules/.bin/<bin>`, or an unpinned `npx`
+287	6. **auto-update.js.** It runs `git pull --ff-only`, then the pulled tree's `install-apply.js` (auto-update.js:280,
+289	7. **mcp-servers.json as a configuration, and mcp-health-check.**
+293	8. **The global git hooksPath.** scripts/codex/install-global-git-hooks.sh:71, called from sync-ecc-to-codex.sh:45
+295	9. **Unpinned and outward-sending tools.**
+300	10. **Executables in skills and code-running commands.**
+304	11. **The predictable /tmp file and unattended loops.**
+308	12. **Attribution and memory text.**
+348	| E01 | generic agents: planner, architect, code- and security-reviewer, tdd-guide… (31 of 72) [5,6] | X/agents/*.md | EQ/EXT | roles from db, s/engine/generate.py:446; regenerate s/engine/swarmer.py:200 | L | `ecc map NAME` prints the role and its anchor | ECC | — | T-map: both anchors resolve; κ on 43 rows |
+349	| E02 | language agents (35: 18 reviewers, 10 build-resolvers…) [6] | X/agents/*-reviewer.md | EXT | tester, revisione-sicurezza, debugger; PRE:96 | text sha-equal; U | `ecc pack <lang>`: the user's clone's checklist sections verbatim + sha256 + MIT notice, brief input, data section | ECC (+PR B1 show) | E35, A06 | T-LP offline; N2 McNemar 60 runs $105 |
+350	| E03 | missing agents: marketing, SEO; chief-of-staff [6] | X/agents/ | MISS | expert strategy PIPE:306, JURY:181; approve s/engine/swarmer.py:1630 | — | `requests` → jury → `approve` (local card first); chief-of-staff rejected | CORE | the user | `check` 0, `verify --publication` 0 |
+351	| E04 | conflicting agents: conversation-analyzer, loop-operator, opensource-forker [6] | X/agents/ | CONF | transcripts excluded; P:235; P2 | — | none | RJ | — | — |
+352	| E05 | Prompt Defense Baseline (72/72) [5,6] | X/agents/planner.md:8 | EQ | PRE:41 rule 7 | L | none | CORE | — | — |
+353	| E06 | commands, launchers and wrappers (12 EQ + 63 EXT) [6] | X/commands/*.md (99), legacy shims 12 | EQ/EXT | strategies PIPE:76, :98, :185, :238, :266; aliases i18n | L | `ecc map /cmd` | ECC | — | T-alias (slice 7) |
+354	| E07 | outward or persistent commands (18 CONF: pr, prp-*, epic-*, token-card, astra-review, hookify*, loop-start, instinct-import) [6] | X/commands/ | CONF | COORD:55, :117; CR:39 trailers (prints, never commits); `propose --send` s/engine/swarmer.py:1637 | — | the user acts; swarmer prints the command | RJ (agent) | — | — |
+355	| E08 | W skills (82: council, santa-method, orch-*, devfleet, deep-research, ADR, change-impact…) [7] | X/skills/council/SKILL.md:11 | EQ | jury PIPE:238, light jury :266, fan-out :76, classic :98, blindness :460, research profile :336; CR:35-36, :43, :48 | L | map only | ECC | — | T-link 166/166 (run); T5-W class 5 (~9 M tokens) |
+356	| E09 | knowledge skills (161: stack 130, field 21, agent-eng. 10) [7] | X/skills/*/SKILL.md | EXT | brief inputs s/engine/convene.py:230; esperto-dominio | text sha-equal; U (SkillsBench +16.6 pp curated, −21 % at 202 skills; authors') | ≤ 3 per brief via `ecc find` (TF-IDF top-1 0.887 [0.848, 0.917]) or propolis find; `REFERENCES ecc:<name>@<sha12>` | ECC (+PR B1) | E35, A06 | T-pin offline; T5-D 1 080 runs $1 890 |
+357	| E10 | H skills, harness self-management (33) [7] | X/skills/configure-ecc… | EQ | targets s/engine/generate.py:55; PIPE:306; `check` generate.py:789 | L | map only | ECC | — | T-alias |
+358	| E11 | X (27 outward acts) and M (21 media) skills [7] | X/skills/ | CONF / EXT | P2, PRE:39 | — | pointers only | RJ (X), AD (M) | — | — |
+359	| E12 | skills shipping executables (27 skills; 143 files in 25) [7,8] | X/skills/skill-comply/scripts/runner.py:103 | CONF | PRE:36; CONTRACT.md:36 | — | N1 text-only import admits 0 executables | RJ | — | T1 (slice 8): 0 admitted |
+360	| E13 | common rules (10) [3,6] | X/rules/common/git-workflow.md:12 | 1 EQ, 7 EXT, 2 CONF | PREAMBLE frame generate.py:446; P7; D7 | L (orig. U) | none: PREAMBLE already holds them; attribution-off and hooks.md rejected | CORE, RJ (2) | — | — |
+361	| E14 | per-language rules (111 path-scoped, 21 packs) [3,5,6] | X/rules/<lang>/ | EXT | PRE:96 | U (selection) | packs as E02; path selection only via the B3 chooser with a certificate | ECC + PR B3 | E02, A08 | as E02 |
+362	| E15 | contexts dev, research, review [2,3,6,9] | X/contexts/ | EQ (2) / EXT-CONF (dev, «Write code first» against rule 3) | profiles PIPE:326 | L (orig. U) | none: the profiles select roles | CORE | — | — |
+363	| E16 | instruction files and system-prompt appends [3,5,9] | X/AGENTS.md, CLAUDE.md | EQ | generated head block s/engine/swarmer.py:1085; agent() generate.py:521 | L (orig. U: generated files −0.5/−2 pp, +20-23 % cost; authors') | none: swarmer's are generated from db | CORE | — | — |
+364	| E17 | hooks re-expressible as checks (33 of 46) [4,6,8] | X/hooks/hooks.json:9 | EXT/CONF | gate s/engine/convene.py:1190, gate_rules :766; CR:48 | L | `ecc gate C PHASE`, stdlib, one block line | ECC | — | N1: ≥ 9/10 planted, 0 FP |
+365	| E18 | interception hooks (13) [6] | X/hooks/ | CONF | ACT.md:15; P:104, :125 | — | listed in ECC_ADAPTERS.tsv; after K-02 (b) only, running swarmer `python3 -I` code | AD | K-02 | HOOKS.lock mismatch refused (slice 4 T-B) |
+366	| E19 | context injection: SessionStart, UserPromptSubmit, PreCompact/Stop summaries [2,4,8,9] | X/scripts/hooks/session-start.js:532 | CONF | D7; P:433 M10; PRE:41 | — (orig. U, −9.0 pp for summaries) | replaced by sealed inputs (A03, A04); status.md PRE:57 | RJ | A04 | poisoned-instinct fixture never in a brief (slice 8 T4) |
+367	| E20 | continuous learning v1/v2, instincts, /learn, /evolve, /promote, /prune, import/export [2,4,7,8,9] | X/skills/continuous-learning-v2/agents/observer.md:134 | EXT/CONF | P:479 M56, P:78; s/extensions/crossroads/engine/crossroads.py:1524, :1064, :773 | U | A04 lifecycle (C2) | PR memory | A04, A06 | lessons pilot 240 runs $420; asof oracle (P:325) |
+368	| E21 | memory and session persistence (save/resume, unified-memory vault, ck, growth-log) [2,7,9] | X/skills/unified-memory/ | EQ | PRE:57; CR:40 show, :44 brief; P:476 M53; P:477 M54 barred | L (pointer, sha at serve) | none new | XR + PR | — | T2 memory 240 runs $420 (slice 9) |
+369	| E22 | compaction and budget (strategic-compact, context-budget, lean@1, BM25 selection, 43 triggers) [3,5,9] | X/skills/strategic-compact/ | EQ/EXT | P:432 M09, P:483 M60, P:456 M33, P:454 M31 | relay O-cand; lean U | N-3 relay at 160 k (24/90 lab agents reach it); B3 chooser | PR | A08 | T3 relay 144 runs $252; eager vs routed $315 |
+370	| E23 | verification, evals, TDD, GateGuard [7,8,9] | X/docs/gateguard/question-effectiveness.md:481 | EQ / EXT / CONF (self-grading) | f4 classes PIPE:147; PRE:27, :30; P:485 M62 | U for N-4 (orig. GateGuard p = 0.210); L for N-5, N-6 (orig. TDD prose leans harmful) | N-5 independent verifier lane; N-6 red-first sealed line; N-4 brief clause; cert gains placebo + minus-target arms | CORE + PR cert | A08 | T9 96 runs $168; T7 180 runs $315; pass@k unit test (longform :166 defect) |
+371	| E24 | orchestration and deliberation (orch-*, devfleet, multi-*, council, dev-team) [6,7,12] | X/skills/council-multi-model/ | EQ / CONF (third-party data) | PIPE:76, :98, :185, :238, :460; `models` s/engine/swarmer.py:1623 | L | map; provenance labels → C11 | ECC + CORE+ | C11 | — |
+372	| E25 | unattended loops (autonomous-*, agentic-os, loop-operator) [6,7] | X/skills/autonomous-loops/ | CONF | P2; P:235; sentinel PIPE:471 | — | none | RJ | — | — |
+373	| E26 | security tooling (AgentShield, security-scan, config-protection, InsAIts) [4,8] | X/skills/security-scan/SKILL.md:42 | EXT | revisione-sicurezza; gates; PRE:41 | L | N3 `audit-config` (+A07); AgentShield only pinned; `--opus` and InsAIts rejected | ECC (+AD) | — | T2 (slice 8): expected counts on ECC, 0 hooks on swarmer |
+374	| E27 | MCP configurations (37 + .mcp.json) [5,6,8] | X/mcp-configs/mcp-servers.json:41 | MISS (by design) | PRE:39 | — | N4 read-only table: pinned version, integrity, tokens needed; the user installs | ECC + AD | — | T2 |
+375	| E28 | harness adapters (22 folders, 490 + Pi 223) [5,6] | X/.codex/yolo.config.toml:2 | EXT / MISS / CONF | TARGETS s/engine/generate.py:55, detect_targets :190 | L | new targets are a core edit; yolo rejected | CORE+ / RJ | the user | tests/test_targets.py |
+376	| E29 | install, update, packaging; global git hooks [5,8] | X/scripts/auto-update.js:280 | EQ / CONF | swarmer.sh install; P:232 | — | N5: pinned commit + sha256 manifest diff, the user approves; `ecc sync --from DIR` | ECC | E35 | T-sync two pins; one byte refused |
+377	| E30 | manifests and schemas (install-modules, components, profiles, packs, triggers) [5,6] | X/manifests/ | EQ/EXT | s/engine/extensions.py:28 | L | its own extension.json, 9 keys | ECC | — | `extensions validate` 0 |
+378	| E31 | dashboards and telemetry (control-pane, statusline, cost-tracker) [5,8,9] | X/scripts/ | EQ | write_views s/extensions/crossroads/engine/crossroads.py:1237; P:474 M51 | L | none new | XR + PR | — | view regeneration equality |
+379	| E32 | docs and translations (101 + 57 + 1 406, 17 languages) [5] | X/docs/ | EQ | docs/en, docs/it; Agensi pages | L | a generated «ECC map» page, rows only | ECC | — | i18n parity |
+380	| E33 | project detection and stack facts (project-detect.js, 15 languages) [3] | X/scripts/lib/project-detect.js | EXT | detect_targets s/engine/generate.py:190 | U | stdlib marker table (MIT notice), nothing executed, off | ECC | A06 | T2 fixtures as data; T3 120 runs $210 |
+381	| E34 | scripts, tests, ecc2, docker, src, examples, assets, repo CI [5,8] | X/scripts/, tests/ | CONF (running code) | PRE:36 | — | not ported; tests read as fixtures; the docker GateGuard protocol reused as method | RJ | — | — |
+382	| E35 | the pin and drift (release c05b2d66 ≠ pin; stated counts stale) [5] | X/VERSION; the notice to keep X/LICENSE:3 | MISS | — | — | `extensions/ecc/UPSTREAM`; sync refuses unclassified items; inventory.py rebuild | ECC | — | inventory rebuild equal; tag diff |
+388	| A01 | regeneration of role files from db, docs, local overrides and extension blocks [1,3] | EQ | s/engine/generate.py:12, :446, :562; swarmer.py:200 | L | kept | CORE | — | `check` generate.py:789 |
+389	| A02 | brief skeleton as a derived view and its two defects [3] | EXT | s/engine/convene.py:230, :364 | L | the role in the header; slice text in MANIFEST | CORE+ | U1 | T1 31/31 (run); T1b ≥ 90 % |
+390	| A03 | extension brief inputs with ASSEMBLY.json (the assembler without a core edit) [2,3,4] | EXT | inputs of s/engine/convene.py:230 | L transport; each section its own class | sealed input file {sources + sha256, tier, class}; the coordinator lists it | ECC, PR, PF | A06 | each extension's `check` regenerates and diffs |
+391	| A04 | lessons (learned context, ACE/ExpeL-like) [2,4,8,9] | EXT (M56 open) | P:479, P:78; crossroads.py:1524, :1064, :773, :1182 | U, off | lifecycle C2 | PR memory | A06, A08; XR read | T1-T4 (slice 2, run); T5-T6 offline; pilot 240 runs $420 |
+392	| A05 | reflective card edits (GEPA-style) [1] | EXT | local cards s/engine/generate.py:12, professionals.py:291 | U | a blind lane proposes a local override from ISSUES/BLOCKED rows; admitted by A08 + U; rollback to the prior card sha | CORE + PR cert | A01, A08 | 1 override = 1/109 files; A/A + A/B 60 runs $105 per role; prior ≥ 50 % fail |
+393	| A06 | provenance tiers, instruction/data sections, nonce, quarantine [4] | MISS | seal s/engine/convene.py:458, _tail_only :1183; PRE:41 | L on the sealed sets | T0 user, T1 sealed prefix, T2 project code via B1, T3 the rest; instructions only from T0/T1; QUARANTINE.jsonl | each emitter; a gate check CORE+ | — | T-A (run: 0/40 reach; 7 186/7 186 kept); T-C 108 runs $189 |
+394	| A07 | privilege-creep diff and the front-matter invariant [4,6] | MISS | agent() s/engine/generate.py:521 | L | diff settings, hooks, MCP and agent files at each admission; refuse hooks/mcpServers/memory keys | ECC (audit-config) + CORE invariant | — | G3-P5 109/109 (run) |
+395	| A08 | certificate gate for any prompt change [1,3,9] | EQ / EXT (arms) | P:102, P:335, P:340, P:485 | method | propolis-cert/3; A/A first; δ per reader class; placebo + minus-target arms | PR B3 | the owner's spend U | T0 reproduces gap-4 n |
+396	| A09 | signal ledger per lane [1] | EXT | P:474 M51; jury s/engine/jury.py:848; gate convene.py:1190 | L | derived from sealed records | PR B2 | — | regenerated twice byte-equal |
+397	| A10 | usage-ranked roles index for the coordinator [3] | EXT | P:454 M31; coordinator text generate.py:562 | O-cand → U | top 20 + pointer to AGENTS.md | PR B3 | A08 | T4: Jaccard ≥ 0.9, no used role lost |
+398	| A11 | rules-block dedup at the source [3; PLAN] | EXT | P:370; generate.py:446 | L-id | pointer line in the cards | CORE+ | — | golden test |
+399	| A12 | pinned catalog for the Agensi script [8] | EXT | s/agensi/scripts/swarm.py:17; agensi/SKILL.md:32 | L | version pin + sha256 manifest | CORE (Agensi; `update_skill` is the user's) | the user | 1 byte refused; < 1 % run time |
+400	| A13 | harness auto-memory (MEMORY.md) [2] | EQ (not a lane channel) | not loaded into subagents (docs, slice 2) | — | records reach lanes through briefs only | none | — | — |
+406	| C01 | portfolio meter: Vendi q=1 and q=2, effective atoms, repeated pairs, near-duplicates [10,11,12] | MISS | f2 PIPE:122, :131 | L | stdlib Jacobi + closed-form q=2; PORTFOLIO.json at the f2 seal, beside SELECTION | PF | C02 | 1 and n at the bounds (run); Table 1 recompute (not run) |
+407	| C02 | idea atoms [10,11,12] | MISS | card fields s/docs/en/HYPOTHESIS_CARD.md:21; CR:59 | L | derived view (keywords, concern values, Obj/Ty) + curated side file; no card format change | PF (+XR read) | — | curated rerun of slice 11 P1/P2 |
+408	| C03 | coherence from the record [10,11,12] | MISS | falsifier PIPE:136; `decide --reject` CR:35 | — | θ over sealed outcomes, log-popularity prior, rejected options as negatives | PF | C02 | leave-one-convening-out AUC |
+409	| C04 | availability to the swarm [10,11,12] | MISS | creativo s/db/professionals.json:1855; profiles PIPE:326; JURY:268 | — | median top-m overlap with role × convening (× model) repertoires | PF | C02, C11 | held-out-role AUC, bootstrap CI |
+410	| C05 | alien seeds in lane B (F_β, β sealed in the contract) [10,11,12] | MISS | lane B PIPE:117; blindness :460 | X?, off | `sample` → ALIEN data input for the creativo only, «use every atom» | PF | C02-C04, A06 | 40 agents $70 + judgments; refuted if atom Vendi ≤ control CI or holds −10 pts |
+411	| C06 | portfolio-aware triage and the radical slot [10,11,12] | EXT | radical PIPE:138, :546; fund s/engine/convene.py:1382 | X?, off | 3 by coherence + the radical from the lowest-availability third with z_C ≥ median; recorded in the PF view | PF (arbiter input) | C03, C04 | as C05 |
+412	| C07 | batch gap-filler after the seals [10] | EXT | f1c PIPE:195; lanes :114 | X? | a role reads the sealed f1 portfolio, fills unused atoms; lanes stay blind | CORE+ (step); PF (atom list) | C01, C02 | with C05 |
+413	| C08 | attractor and drift sentinel [10,12] | EXT | «invalidated if it changes» PIPE:141; sentinel :471 | L | Jaccard drift to the top atoms, flag at f5 | PF | C02 | unit tests |
+414	| C09 | retrospective recovery test [10,11,12] | MISS | realized view CR:38 | L | freeze at T, hypergeometric via math.comb, base rate on never-co-occurring pairs | PF | C02, C03 | keyword atoms refuted (run, slice 11); rerun curated |
+415	| C10 | novelty against the own record, later realization [11] | MISS | CR:38; U records | L | 1 − max Jaccard; realization = later selected H#, adopted U or R | PF (+XR read) | C02 | longitudinal, 0 tokens |
+416	| C11 | model provenance and provider label per lane (from ECC council-multi-model) [12] | MISS | model() s/engine/generate.py:467 | L | MANIFEST records the resolved model and label | CORE+ | — | MANIFEST field test |
+417	| C12 | second-model arm and jurors of another family [11,12] | EQ (configured) | race PIPE:86; JURY:268 | X? | `models` per role | CORE | the user's yes (third party, PRE:39) | M2 class 5 |
+418	| C13 | dual-use screen for low-availability ideas [10,11,12] | EXT | PRE:39; security roles | — | alien-seeded H# reviewed by a security role before release | CORE | C05 | — |
+#==== swarmer.sh: file extensions/ecc/data/research/gap-5.UNITS.tsv ====
+unit	rows	tests	code	lines	spawn	spawn_v1	net	fswrite	home
+A1-SKL	24	9	14	2717	1	11	0	5	2
+A2-EVH	24	12	11	1641	2	7	0	3	0
+A3-IR	21	10	10	1744	1	9	0	6	0
+A4-WF	4	2	1	298	0	1	0	0	0
+A5-CONSENT	17	9	8	1646	0	8	0	4	0
+A6-ECC2	21	0	17	56297	7	8	1	7	2
+B01-CTX	268	38	132	12102	28	107	46	25	4
+B02-CAT	2	1	1	249	0	1	0	0	0
+B03-STACK	7	5	2	776	2	2	0	1	0
+B04-NAV	1	0	1	330	0	1	0	1	0
+B05-GG	172	39	91	11314	10	49	0	8	1
+B06-HOOKRT	32	15	15	2164	1	10	0	1	1
+B07-HOOKCHK	46	28	18	2470	6	16	0	3	2
+B08-LEARN	7	4	3	701	2	3	0	1	1
+B09-MEM	10	5	4	2321	1	4	0	1	1
+B10-SESS	63	35	27	8007	8	24	0	7	8
+B11-PROX	14	6	8	2086	2	8	1	0	0
+B12-CTRL	70	34	36	13263	6	34	6	6	5
+B13-GHC	28	11	17	3131	4	15	0	1	3
+B14-MCP	9	2	7	727	0	4	0	0	3
+B15-AUDIT	5	1	4	1128	0	4	0	0	3
+B16-INSTALL	145	69	68	16661	7	55	1	8	14
+B17-HARN	55	15	26	6235	12	23	0	5	11
+B18-CI	82	25	27	8223	9	27	1	9	3
+B19-REL	12	8	4	2421	2	4	0	1	0
+B20-CLI	14	9	5	1524	1	5	0	0	0
+B21-OUT	34	13	19	3593	4	15	5	3	2
+B22-GAN	2	1	1	388	1	1	0	0	0
+B23-LLM	45	21	24	2526	0	3	1	1	0
+B24-LIBS	23	13	10	2184	4	9	0	2	2
+B25-SHIM	14	2	0	0	0	0	0	0	0
+B26-TINFRA	11	11	0	0	0	0	0	0	0
+T-E01..E05 agents	11	11	0	0	0	0	0	0	0
+T-E06/E07 commands	8	8	0	0	0	0	0	0	0
+T-E08..E12 skills	94	94	0	0	0	0	0	0	0
+T-E13/E14 rules	1	1	0	0	0	0	0	0	0
+T-E17..E20 hooks	45	45	0	0	0	0	0	0	0
+T-E28 harness	5	5	0	0	0	0	0	0	0
+T-E29 install	4	4	0	0	0	0	0	0	0
+T-E30 manifests	8	8	0	0	0	0	0	0	0
+T-E32 docs (gap-6)	14	14	0	0	0	0	0	0	0
+#==== swarmer.sh: file extensions/ecc/data/research/gap-5.lines.tsv ====
+line	text
+186	| A1-SKL | 24/9 | X/scripts/lib/skill-improvement/amendify.js:34-83, evaluate.js:36-39; tracker.js:30; writes the user's home; no spawn | s/engine/professionals.py:291; s/engine/convene.py:934,:1190; P:474, :490 | EXT/CONF | U (proposal L) | PR | §1 A1 / 60 runs $105 per role |
+187	| A2-EVH | 24/12 | X/scripts/lib/eval-harness/capsule.js:3-17, gate.js:190; writes the capsule folder | s/engine/convene.py:458,:746,:1183; P:102,:485 | EQ/EXT/MISS | L | PR + CORE+ (c) | chain mutations 3/3 / — |
+188	| A3-IR | 21/10 | X/scripts/lib/agent-ir.js:12, agent-emit-pi.js:3-25, build-pi-core.js:1-33 | s/engine/generate.py:55,:512,:789; s/engine/swarmer.py:1270 | EQ/EXT/MISS | L (tools U) | CORE / CORE+ | round trip 109/109 / A08 |
+189	| A4-WF | 4/2 | X/workflows/orch-review.workflow.js:204,:219-298; model agents | s/docs/en/PIPELINE.md:76,:147,:432 | EQ/MISS | L (dedup) | ECC + AD | planted dups / — |
+190	| A5-CONSENT | 17/9 | X/scripts/lib/install/hook-consent.js:12-37,:473-487; apply.js:906 | ACT.md:15; s/engine/swarmer.py:1458,:1637; P:104 | EQ/EXT/CONF | L | CORE; RJ (attribution) | refuse without flag; 0 settings bytes / — |
+191	| A6-ECC2 | 21/0 | X/ecc2/src/session/store.rs:221-491; harness_eval.rs:454-530; notifications.rs:405 (network) | s/extensions/crossroads/engine/crossroads.py:1506; backtrack.py:569-628 | CONF/EQ/MISS | — | AD / RJ | decide ↔ LogDecision fields / — |
+192	| B01-CTX | 268/38 | X/scripts/lib/context-selection.js:13; context-carriers.js:92; docker/context-profiles/complex-eval/DESIGN.md:178 | P:77,:102,:454,:456,:483 | EXT | U | PR B3 | eval as cert tier / gap-3 E22 |
+193	| B02-CAT | 2/1 | X/scripts/lib/agent-compress.js:158-170,:222 | s/engine/generate.py:530; P:454 | EQ | L (summary U) | CORE; PR A10 | catalog = db fields |
+194	| B03-STACK | 7/5 | X/scripts/lib/project-detect.js; scripts/dev/generate-skill-triggers.js | s/engine/generate.py:190 | EXT | U | ECC (off) | marker fixtures / E33 |
+195	| B04-NAV | 1/0 | X/scripts/codemaps/generate.ts | P:75,:101 (B1 map) | EQ | L-rec | PR B1 | — |
+196	| B05-GG | 172/39 | X/scripts/lib/gateguard-state.js:4; docker/gateguard-effectiveness/ | P:485; gap-3 E23 | EXT | U | PR cert (method) + ECC rules + AD | T9 96 runs $168 |
+197	| B06-HOOKRT | 32/15 | X/scripts/lib/hook-flags.js:3; resolve-ecc-root.js | ACT.md:15 | CONF | — | RJ | 0 hooks installed |
+198	| B07-HOOKCHK | 46/28 | X/scripts/hooks/quality-gate.js:5, pre-bash-dev-server-block.js | s/engine/convene.py:1190 (gate); gap-3 E17 | EXT/CONF | L as rules | ECC rules; RJ | N1 ≥ 9/10 planted |
+199	| B08-LEARN | 7/4 | X/scripts/lib/llm-summary.js:195 (spawns claude -p); instinct-relevance.js | P:433, :479 | CONF | U | RJ (lessons via A04) | poisoned fixture never in a brief |
+200	| B09-MEM | 10/5 | X/scripts/lib/memory-vault.js; scripts/memory-mcp.mjs | s/docs/en/PREAMBLE.md:57; P:476 | EQ | L | XR + PR; MCP AD | — |
+201	| B10-SESS | 63/35 | X/scripts/lib/session-manager.js:5 (writes ~/.claude); state-store/ | s/engine/convene.py:180,:1478 | EQ/CONF | — | CORE; RJ (unattended) | — |
+202	| B11-PROX | 14/6 | X/scripts/lib/agent-proximity/distance.js:1-6 | s/docs/en/PIPELINE.md:460; crossroads.py:1835 | CONF | — | RJ | — |
+203	| B12-CTRL | 70/34 | X/scripts/lib/control-pane/server.js:56; plan-canvas/server.js:33 (local HTTP) | crossroads.py:1237; P:474 | EQ | L | XR + PR; AD | view regeneration equality |
+204	| B13-GHC | 28/11 | X/scripts/lib/github-coordination/gh-api.js:56-60 (gh, outward) | s/engine/swarmer.py:977; crossroads.py:1749 | CONF | — | RJ/AD | the user acts |
+205	| B14-MCP | 9/2 | X/scripts/lib/mcp-inventory/collect.js:14-17 | s/docs/en/PREAMBLE.md:39; gap-3 E27 | EXT | L | ECC | expected table on ECC |
+206	| B15-AUDIT | 5/1 | X/scripts/config-health.py:83 (read-only) | gap-3 E26, A07 | EXT | L | ECC | counts on ECC; 0 on swarmer |
+207	| B16-INSTALL | 145/69 | X/scripts/lib/install-executor.js; install/apply.js | s/engine/swarmer.py:345,:200; generate.py:872 | EQ | L | CORE; ECC sync | C7 A = B |
+208	| B17-HARN | 55/15 | X/scripts/lib/install-targets/registry.js; scripts/codex/install-global-git-hooks.sh:71 | s/engine/generate.py:55; swarmer.py:1546 | EXT/CONF | L | CORE+ / RJ | tests/test_targets.py |
+209	| B18-CI | 82/25 | X/scripts/ci/validate-no-personal-paths.js:3; scan-supply-chain-iocs.js:3 | s/engine/generate.py:789; swarmer.py:1270,:1385; paths.py:365 | EQ/EXT | L | CORE; ECC (E35) | one byte refused |
+210	| B19-REL | 12/8 | X/scripts/release.sh:361 (signed tag) | s/engine/swarmer.py:1128,:1270 | EQ | — | CORE (the user's act) | — |
+211	| B20-CLI | 14/9 | X/scripts/consult.js:11; scripts/ecc.js | s/engine/convene.py:21 (roles --question); P:101 | EQ | L | CORE; PR find | — |
+212	| B21-OUT | 34/13 | X/scripts/lib/astra-review/codex.js:101; scripts/discord/ecc-bot.mjs:172; integrations/aura/adapter.py:28 | s/docs/en/PREAMBLE.md:39 | CONF | — | RJ/AD | — |
+213	| B22-GAN | 2/1 | X/scripts/gan-harness.sh:208,:248,:271 | s/docs/en/PIPELINE.md:98; P:235 | CONF | — | RJ | — |
+214	| B23-LLM | 45/21 | X/src/llm/providers/claude.py:8; prompt/builder.py:1 | s/engine/swarmer.py:1610 (models); gap-3 C12 | CONF | — | AD | — |
+215	| B24-LIBS | 23/13 | X/scripts/lib/path-safety.js:7-13 | s/engine/paths.py:43,:61,:91 | EQ | L | CORE | — |
+216	| B25-SHIM | 14/2 | X/legacy-command-shims/commands/tdd.md:1-12 | slice 7 rows of the 12 target skills | EQ (inherited) | L | ECC map | T-alias |
+217	| B26-TINFRA | 11/11 | X/tests/lib/helpers/ | s/tests/fixtures/ | EQ | — | — | — |
+#==== swarmer.sh: file extensions/ecc/data/research/gap-6.UNITS.tsv ====
+unit	title	component	rows	dispositions
+D01	self-improving harness loop (docs)	PR cert + XR (read)	8	{'MAPPED': 8}
+D02	evaluator-RAG prototype: five-artifact contract, promotion rules, 11 scenarios	CORE (map) + PR cert	60	{'MAPPED': 14, 'GROUPED': 46}
+D03	stack -> instructions: project-stack-mappings.json, CLAUDE.md starters, templates	ECC (selection, off) + RJ (permissions)	12	{'MAPPED': 12}
+D04	curated Pi core: 138 skills, 24 commands	ECC (map, allow-list) ; Pi target CORE+ not proposed	223	{'MAPPED': 3, 'GROUPED': 220}
+D05	context selection design: profiles, carriers, companions, surface choice	PR B1/B3 + CORE+ (A06 check)	7	{'MAPPED': 7}
+D06	eval-harness frameworks and example (capsule, receipt, replay, held-out, reward-hack)	PR cert (+ CORE seals)	11	{'MAPPED': 4, 'GROUPED': 7}
+D07	GateGuard design notes and security evidence	E23/E26 (CORE + PR cert ; ECC audit)	13	{'MAPPED': 10, 'GROUPED': 3}
+D08	security policy, supply chain, MCP connector policy	CORE (doc) + ECC (E27, E29)	5	{'MAPPED': 5}
+D09	hook operations: fixes, workarounds, troubleshooting, command log, statusline	RJ (settings) + AD (statusline)	10	{'MAPPED': 6, 'GROUPED': 4}
+D10	harness guides, adapter matrix, plugins, scaffolds	CORE / CORE+ (E28) ; RJ (scaffold hooks)	25	{'MAPPED': 19, 'GROUPED': 6}
+D11	session, status, control-plane and proximity contracts	XR + PR views ; RJ (TCAS hook, GitHub)	15	{'GROUPED': 7, 'MAPPED': 8}
+D12	memory vault and cross-harness memory conformance	PR memory (off) + XR	5	{'MAPPED': 2, 'GROUPED': 3}
+D13	staged planning files and the review canvases	CORE (EQ) ; AD (canvas)	7	{'MAPPED': 4, 'GROUPED': 3}
+D14	lane rules and maintainer operations	RJ	3	{'MAPPED': 3}
+D15	catalog navigation: command maps, registry, quick references	ECC (map, E06)	5	{'MAPPED': 4, 'GROUPED': 1}
+D16	install, migration and packaging metadata	ECC (E29, E30) + CORE (update)	7	{'MAPPED': 6, 'GROUPED': 1}
+D17	commercial, business, venture and sponsor documents	RJ / out of scope	12	{'OOS': 12}
+D18	release notes and release evidence: the feature changelog	CORE (A12) + ECC (E35)	14	{'MAPPED': 14}
+D19	release operations records: publication evidence, readiness, ledgers, owner packets	out of scope (ECC's own operations); EQ noted	23	{'OOS': 23}
+D20	marketing and outreach drafts	out of scope (outward communication, P2)	11	{'OOS': 11}
+D21	governance, contribution, licence and repo tooling	CORE (EQ) ; AD/RJ (third-party review bots)	15	{'MAPPED': 11, 'GROUPED': 4}
+D22	doc translations, grouped by their source document	E32 (ECC map rows)	1395	{'TR-OOS': 27, 'TR-COVERED': 1368}
+D23	assets: images and star-history data	out of scope (media, no behaviour)	54	{'OOS': 54}
+D24	generator-evaluator loop example (gan-harness)	CORE (classic strategy) ; RJ (unattended loop)	1	{'MAPPED': 1}
+#==== swarmer.sh: file extensions/ecc/docs/en/ECC.md ====
+# swarmer-ecc
+
+ECC ([affaan-m/ECC](https://github.com/affaan-m/ECC), MIT, © its authors) for swarmer: a verified pin, the
+disposition ledger, the install on request through ECC's official path, the bridge and the updates. swarmer never
+runs ECC's code; an installed ECC runs only as the user installed it.
+
+State, under the project's state folder: `ecc/pins/` (one folder per verified pin: MANIFEST.tsv, PIN.json),
+`ecc/DISPOSITIONS.tsv` (the generated ledger), `ecc/state/` (the snapshots of an install, for the restore) and
+`ecc/packs/`, `ecc/references/` (`ecc pack ITEM --from DIR`: one E02, E14 or E09 item of the verified pin, as data;
+a brief serves it only with a certificate and the owner's record).
+
+The snapshot store `ecc/state/` holds plaintext copies of the files under the roots (the values of secret keys are
+replaced by their sha256): never commit it. `ecc snapshot` writes a `.gitignore` holding `*` in it, so git ignores
+it, and says so. `ecc snapshot` refuses, by name and before any write, a symlink under the roots whose target leaves
+every root and a hard link: replace it by a plain copy of the file or folder, then snapshot again. ecc keeps its
+state only in plain folders: a state folder, or a file in one, that is a symlink is refused by name (exit 2). Every
+state file is written by rename. `ecc ledger` stores the ledger's sha256 beside it (`DISPOSITIONS_SHA256.txt`), and
+route, check and pack refuse a ledger whose bytes differ, or with no such file beside it: a ledger of an earlier
+swarmer-ecc is not read, so after upgrading the extension run `swarmer ecc ledger --from DIR` once (status says it).
+The store records the sha256 of SNAPSHOT.tsv, ROOTS.json, POST.tsv and U0.tsv (`STORE_SHA256.txt`), and a later step
+refuses a changed one by name. It also records the install interval (`INTERVAL.json`: `ecc snapshot` opens it,
+`ecc record-install` records the install, `ecc restore --yes` closes it), and each of these steps appends it to the
+interval history `ecc/INTERVALS.tsv`, beside the stores: no later step rewrites a row, so a second snapshot and the
+deletion of a store keep every past interval. `swarmer ecc affected` lists the convenings and gates of the project's
+swarm that fall inside any of them (`--since T --until T` gives another interval), and names a store that records none.
+A snapshot left without an install (a re-plan with another profile or target, or its store deleted) keeps its interval
+open, so `affected` lists every later convening: `status` names that store (`interval_open`), and `--since T --until T`
+gives the bounded answer. `--until` before `--since` is refused, as is a `--seed` opening in the future; 1.0 has no
+command that corrects an opening `--seed` recorded wrong: `--since T --until T` gives the interval you know. The
+history is written by one command at a time; a history that is a folder is refused by name, one that cannot be read
+is named, and nothing is written.
+
+**Upgrading the extension** (from an earlier swarmer-ecc, such as 912ba348): delete the old `ecc/` folder and copy the
+new one (step 1 below), then, once, `swarmer ecc ledger --from DIR` (the ledger and its sha256 file are written again)
+and `swarmer ecc affected --seed`. A store written before 1.0 records no interval: `--seed` records it in the history
+from the store's own file times (SNAPSHOT.tsv's for the opening, POST.tsv's for record-install), or from `--seed STORE
+--since T` when you know the opening; check the times it prints. A `record-install` or `restore` typed before
+`--seed` records the store's interval the same way first. `status` names each step until it is done.
+
+Exit codes of every command: 0 done (a printed plan counts), 1 cannot run (usage, or a missing pin, ledger,
+disclosure or snapshot), 2 refused or found (a refused clone or update, a pin that does not verify, conflicts,
+check or audit findings, DRIFTED or refused paths in a restore). A command that stops because an earlier step is
+missing names that step and the command that provides it: no clone (exit 1 without `--from`; exit 2, a refused
+clone, when the `--from` folder is no git clone), no active pin, no ledger, no disclosure, no snapshot (exit 1).
+
+## What swarmer-ecc 1.0 holds
+
+- The verified pin of the user's ECC clone (`ecc sync`, `ecc pin`), the ledger (`ecc ledger`, `ecc check`), the
+  bridge (`ecc status`, `ecc route ITEM`), the disclosure of what ECC's official installer would execute and
+  change (`ecc install --plan`), the snapshot and the restore around an install the user runs (`ecc snapshot`,
+  `ecc record-install`, `ecc uninstall --plan`, `ecc restore`), the update check (`ecc update --check`), the audit
+  (`ecc audit`), the name collisions (`ecc names`) and packs as data (`ecc pack`).
+- The bridge advises and decides nothing. `ecc route ITEM` prints `native`, `ecc` or `unavailable` for one item.
+  swarmer does not consult it by itself, and no convening changes because of it. Without a ledger it says that the
+  bridge is unavailable and gives no advice.
+- Installing ECC is the user's own commands. swarmer never launches ECC's installer or its uninstaller: `ecc
+  install --plan` prints the official commands, and the user runs them.
+- Verified on Linux only (CPython 3.8 to 3.14, the claude and claude-project targets, ECC 2.2.3 at commit
+  4adeee67). It is not verified on macOS or Windows.
+- What `route`, `status` and `names` say is «installed» is verified for an install made by ECC's own installer, as
+  the plan prints it. For an ECC installed through Claude Code's plugin route (`/plugin install`) it is not verified.
+
+## What arrives later
+
+- Owner records and opt-ins. A crossroads record that names an item as ecc-first is listed by `ecc route` and
+  never applied, until crossroads has a channel that only the user can write.
+- Certificates. `ecc pack` writes a pack; a brief serves it only with a certificate and the owner's record, and
+  1.0 admits none.
+- The brief assembler and the learned gate checks (H-042 and H-049 of the design): in the 5.5 step of swarmer.
+- The provider layer. ECC's `src/llm` is kept through swarmer's own provider layer, each provider by the user's
+  opt-in. The layer is not built in 1.0; its design comes after the agent-uid design.
+- A guided install. In 1.0 the install is the commands below, typed by the user.
+
+## Install the extension
+
+swarmer 5.3.2 loads an extension from `<swarm>/extensions/<name>/`, where `<swarm>` is the swarm folder of the
+project (`swarmer/` by default); crossroads sits there. No file of swarmer changes.
+
+1. Copy the folder `ecc/` of the swarmer-ecc package there: `cp -R PACKAGE/ecc swarmer/extensions/ecc`, typed in the project
+   folder (PACKAGE: the folder where the swarmer-ecc package was unpacked).
+2. Enable it: `bash swarmer/swarmer.sh extensions --add ecc`.
+3. Check it: `bash swarmer/swarmer.sh ecc status` prints «absent» and exits 0.
+
+`swarmer.sh ecc …` then runs `extensions/ecc/engine/ecc.py` through swarmer's own loader. `swarmer.sh update`
+keeps the folder. To remove it: `bash swarmer/swarmer.sh extensions --remove ecc`, then delete the folder. Change
+nothing inside the folder: the engine refuses to run (`engine-unpinned`, exit 2) when a file is added, changed or
+missing. To repair it, delete the folder and copy it again (step 1).
+
+**Where the package comes from.** Until the user decides how swarmer-ecc ships (swarmer's repository or the Agensi
+edition), PACKAGE is the candidate's folder that holds `ecc/`, the README and `tests/`. Check it before step 1: in
+PACKAGE, `LC_ALL=C bash tests/pinrule.sh` must print the sha256 that line 1 of its README names. The engine then
+checks the copied folder at every run (`engine-unpinned`).
+
+**An Italian installation** (`swarmer.sh install --language it`) names the swarm folder `sciame/`, its command
+`sciame/sciame.sh` and the state folder `.sciame/`: type `sciame` where this guide says `swarmer` (the Italian guide,
+`ecc/docs/it/ECC.md`, is written for it).
+
+## First use
+
+Every `swarmer ecc …` below is typed in the project folder as `bash swarmer/swarmer.sh ecc …`: an installation puts
+no `swarmer` command on PATH. C is the full 40-digit commit id, never a short form: for ECC 2.2.3 it is
+`4adeee6732a12d1540f49a4d50a38ce8c97f9a53`, and `git -C DIR rev-parse HEAD` prints the one of the clone.
+
+1. `git clone https://github.com/affaan-m/ECC DIR`: the user's own command. swarmer never clones or runs ECC.
+2. `swarmer ecc sync --from DIR --commit C` verifies the clone at the commit C (its 40 hex digits).
+3. `swarmer ecc pin --move C --yes` makes C the active pin.
+4. `swarmer ecc ledger --from DIR` writes the ledger. The research tables it reads are shipped in the extension
+   (`data/research/`; `data/RESEARCH_PROVENANCE.tsv` names each source file, its sha256 and its convening).
+   `--research DIR` reads another folder instead.
+5. `swarmer ecc check`, then `swarmer ecc route ITEM`.
+6. `swarmer ecc install --plan --from DIR`, then `swarmer ecc snapshot`. The user then runs ECC's official command,
+   the dry run first, and `swarmer ecc record-install`. The plan's `run` prints these commands with your paths:
+   - the fresh copy, never the verified clone (npm adds `node_modules/` and rewrites `yarn.lock` where it runs, and
+     the clone would then be refused): `cp -a DIR DIR_run`, with no DIR_run yet (`cp -a` into a folder that exists
+     nests the copy inside it; the plan says `copy_exists` then);
+   - npm's step, as Q2 ran it (it downloads from the hosts the plan names; `install.sh` runs it itself when
+     `node_modules` is absent): `cd DIR_run && npm install --ignore-scripts --no-audit --no-fund --loglevel=error`;
+   - the dry run, then the install, typed in the project folder with the copy's absolute path (for claude-project ECC
+     takes the project from the folder it runs in): `cd PROJECT && node DIR_run/scripts/ecc.js install --profile
+     minimal --target T --dry-run`, then `cd PROJECT && DIR_run/install.sh --profile minimal --target T`.
+
+   **The install window.** Between `swarmer ecc snapshot` and `swarmer ecc record-install` nothing but ECC's
+   installer may change the roots: no edit of yours and no Claude Code session in the project (an «always allow»
+   writes its settings), and `record-install` is typed once. The restore takes every change of that window as ECC's
+   and puts back the snapshot's state, so a change of yours made there is lost (K-120). The plan (`run.premise`) and
+   `snapshot` print this. `snapshot` also says when it finds ECC already installed (`ecc_found`): if ECC's installer
+   ran after your last snapshot, type `record-install`, not `snapshot`.
+
+   A profile with ECC's hook runtime (core and above) needs the user's hook decision: ECC's installer refuses the
+   plain command (its consent rule, `scripts/lib/install/hook-consent.js`). swarmer-ecc 1.0 supports `--no-hooks`
+   only, and the plan prints that command and its write set as a bound, «at most» (for core, minimal's: no hook and
+   no `hooks` key; Q2 saw ECC write 11 paths fewer); the disclosure names the command too
+   (`official_command_no_hooks`). `--enable-hooks` is not supported, since 1.0 is verified without ECC's hook runtime.
+
+   What an install puts in every session: ECC's common rules, `rules/ecc/README.md` and `AGENTS.md` load into every
+   session and every subagent of the project, before any brief, and the language rules on a read of a matching file
+   (the python rules on a read of a .py). Their orders (proactive agents, parallel tasks, web search, commit and push)
+   contradict swarmer's briefs; `install --plan` and `status` list them (`context`). Measured once (f5_27, model
+   claude-opus-5-5, Claude Code 2.1.337, claude-project minimal): they cost 15 176 tokens at every session start, and
+   about 1 400 more at the first read of a .py. The python rules load once per session, at the first Read, Edit or
+   Write of a .py, or at a Bash read of one .py (cat, sed -n, head, tail or nl, with no pipe, redirect or second
+   command). Your own switch: `claudeMdExcludes` in your Claude Code settings, with `<project>/.claude/rules/**` and
+   `<project>/.claude/AGENTS.md`, drops them all (verified for claude-project). swarmer never writes it.
+7. Optional: `swarmer ecc pack ITEM --from DIR` writes one item as data when the ledger disposes it «as E02»,
+   «as E09» or «as E14» (for example `rules/golang/testing.md`). Any other item is refused by name (`pack-family`).
+
+**A clone that is not at C.** swarmer-ecc 1.0 is verified with ECC 2.2.3 at 4adeee67 only: at another pin `sync`,
+`status` and `install --plan` say so, and the plan marks its `programs` table unverified when the sources it cites
+differ. A fresh `git clone` sits at upstream's HEAD: put it at C with `git -C DIR checkout C` (the refused `sync`
+names that command). When files were changed or added in the clone (npm run there adds `node_modules/`, which git
+ignores), the refusal names them (`changed`, `extra`) and gives, each whole in `commands`:
+`git -C DIR checkout C --force`, then `git -C DIR clean -xdffn`, which lists what the next command removes, then
+`git -C DIR clean -xdff` (the second `f` also removes a git repository nested in the clone), then
+`git -C DIR status --ignored --short`, which must list nothing; or clone ECC again into a new folder. A key another
+tool wrote in the clone's `.git/config` is refused by name, with the command that removes it.
+
+**`ecc status` with ECC absent** prints «absent» and exits 0, or exits 2 when your own settings have a `hooks` key or
+MCP servers: each such conflict says that these are your own settings and names no ECC command. Both exit 0 or 2
+with «absent» are a correct install of the extension.
+
+`ecc audit` reads the D7 channels: front-matter keys of agents, skills and commands, in every subfolder and in any
+case (a key it cannot spell is `unparsable-key`, a TOML agent outside its strict reader `unparsable`, on
+every Python), settings `hooks`, the settings keys Claude Code runs as commands
+(`statusLine`, `apiKeyHelper` and the others), the names in settings `env`, a `headersHelper` and a `command` plugin
+source (all `command`), plugin hooks, MCP and LSP servers, monitors, channels, workflows
+(`.js`, also `.claude/workflows/`), themes and output styles, MCP servers in `.mcp.json` and
+`~/.claude.json`, and git's `core.hooksPath`. A channel it cannot read («not
+read») gives exit 2, never «clean». An ECC installed through Claude Code's plugin route (`/plugin install`) is outside
+the snapshot: `ecc restore` does not reverse it.
+
+## The way back
+
+The order is fixed: U0, then ECC's official uninstaller, then the restore. Every command is typed in the project
+folder; `swarmer ecc …` stands for `bash swarmer/swarmer.sh ecc …`.
+
+1. `swarmer ecc uninstall --plan --from DIR`. Despite its name it is a step that writes: `ecc uninstall --plan` writes U0.tsv (the
+   state right before ECC's uninstall) into the store, runs nothing of ECC, and prints ECC's uninstall with the
+   copy's absolute path. Take it right before the next step: only ECC's uninstaller runs between U0 and the restore,
+   and the restore attributes every change in between to it (a settings change Claude Code makes meanwhile reads
+   DRIFTED). If `install --plan` was run again with another profile or target after the install, `uninstall --plan`
+   and `restore` stop and name the store that holds the install: run that install's plan again first.
+2. ECC's own uninstaller, run by the user, the dry run first, typed in the project folder with the absolute path of
+   the copy the install ran from: `cd PROJECT && node COPY/scripts/ecc.js uninstall --target T --dry-run`, then the
+   same without `--dry-run` (COPY is `DIR_run` when the plan's `run` was followed). The relative `node
+   scripts/ecc.js …` of the disclosure works only inside the copy, which for claude-project is the wrong project.
+3. `swarmer ecc restore`: the plan, read only; exit 0, or 2 with the DRIFTED or refused paths named.
+4. `swarmer ecc restore --yes` writes it; it closes the install interval.
+
+**What restore recreates and what it leaves.** It puts back the files and folders the snapshot had (from the
+store's copies) and removes what ECC added under the recorded roots, its state store `~/.claude/ecc/state.db`
+included. A path that is neither the snapshot's, nor ECC's, nor U0's is DRIFTED: named with its four sha256 and left
+as it is, exit 2; an empty folder you made after the install stays. A file of yours that you delete after U0 is
+recreated from the snapshot, since the restore attributes the deletion to ECC's uninstaller. A settings.json that
+was absent before and holds only the keys the disclosure names as ECC's is removed. `ecc restore --yes --force PATH`
+writes PATH back from the snapshot anyway, and it loses every change made to PATH since the snapshot.
+
+**What stays outside the restore.** The run copy (`DIR_run`, with `node_modules/`), the clone (DIR), `~/.npm`, and the
+store itself (`.swarmer/ecc/state/`, which holds plaintext copies of your settings, CLAUDE.md, agents, commands and
+skills): delete them yourself when the restore is done. Keep the interval history `.swarmer/ecc/INTERVALS.tsv`:
+`affected` reads it. Observed once (Q2, f5_27): after ECC's uninstaller `~/.claude/ecc` holds `state.db` only, with
+no SQLite file beside it, and the restore removes it; a lock that a crashed ECC process would leave there was not
+exercised.
+
+<!-- coordinator -->
+**ecc**: only if the state folder holds `ecc/ACTIVE`, run `swarmer ecc status`; on exit 2 show its conflicts
+and record the user's choice (`crossroads decide`). Never run ECC code.
+<!-- /coordinator -->
+#==== swarmer.sh: file extensions/ecc/docs/en/SKILL.md ====
+Use `swarmer ecc status` to see whether ECC is absent, installed at the pin, partial, at another version or ambiguous,
+and the conflicts with swarmer's guarantees. `ecc install --plan` prints what ECC's official installer would execute
+and change, item by item, before the user's yes. `ecc update --check` shows a new upstream pin with its diff.
+
+swarmer-ecc 1.0: the bridge advises and decides nothing; installing ECC is the user's own commands (swarmer never
+launches ECC's installer); verified on Linux only. First use, each command through `swarmer ecc`: `sync --from DIR
+--commit C`, `pin --move C --yes`, `ledger --from DIR`, then `check` and `route ITEM`; a command that stops names the
+missing step and the command that provides it. What 1.0 holds, what arrives later (owner records and opt-ins,
+certificates, the brief assembler and the learned checks in the 5.5 step, the provider layer, a guided install)
+and how the extension is installed: ECC.md.
+#==== swarmer.sh: file extensions/ecc/docs/it/ECC.md ====
+# swarmer-ecc
+
+ECC ([affaan-m/ECC](https://github.com/affaan-m/ECC), MIT, © i suoi autori) per swarmer: un pin verificato, il
+registro delle disposizioni, l'installazione su richiesta dalla via ufficiale di ECC, il ponte e gli aggiornamenti.
+swarmer non esegue mai codice di ECC; un ECC installato gira solo come l'utente l'ha installato.
+
+Stato, nella cartella di stato del progetto: `ecc/pins/` (una cartella per pin verificato: MANIFEST.tsv, PIN.json),
+`ecc/DISPOSITIONS.tsv` (il registro generato), `ecc/state/` (le istantanee di un'installazione, per il ripristino) e
+`ecc/packs/`, `ecc/references/` (`ecc pack VOCE --from DIR`: una voce E02, E14 o E09 del pin verificato, come dati;
+un brief la serve solo con un certificato e il record del proprietario).
+
+L'archivio delle istantanee `ecc/state/` tiene copie in chiaro dei file sotto le radici (i valori delle chiavi
+segrete sono sostituiti dal loro sha256): non va mai messo in un commit. `ecc snapshot` vi scrive un `.gitignore`
+che contiene `*`, così git lo ignora, e lo dice. `ecc snapshot` rifiuta, per nome e prima di ogni scrittura, un link
+simbolico sotto le radici il cui bersaglio esce da ogni radice e un hard link: sostituiscilo con una copia semplice del
+file o della cartella, poi rifai lo snapshot. ecc tiene il suo stato solo in cartelle semplici: una cartella di stato,
+o un file in una di esse, che sia un link simbolico è rifiutato per nome (uscita 2). Ogni file di stato è scritto per
+rinomina. `ecc ledger` registra lo sha256 del registro accanto a esso (`DISPOSITIONS_SHA256.txt`), e route, check e
+pack rifiutano un registro i cui byte differiscono, o senza quel file accanto: il registro di uno swarmer-ecc
+precedente non è letto, quindi dopo aver aggiornato l'estensione esegui una volta `sciame ecc ledger --from DIR`
+(status lo dice). L'archivio registra lo sha256 di SNAPSHOT.tsv, ROOTS.json, POST.tsv e U0.tsv (`STORE_SHA256.txt`), e
+un passo successivo rifiuta per nome un file cambiato. Registra anche l'intervallo dell'installazione
+(`INTERVAL.json`: `ecc snapshot` lo apre, `ecc record-install` registra l'installazione, `ecc restore --yes` lo
+chiude), e ciascuno di questi passi lo aggiunge alla storia degli intervalli `ecc/INTERVALS.tsv`, accanto agli
+archivi: nessun passo successivo riscrive una riga, così un secondo snapshot e la cancellazione di un archivio
+conservano ogni intervallo passato. `sciame ecc coinvolti` (in inglese `affected`) elenca le convocazioni e i gate
+dello sciame del progetto che cadono dentro uno di essi (`--since T --until T` dà un altro intervallo), e nomina un
+archivio che non ne registra nessuno. Uno snapshot rimasto senza installazione (un nuovo piano con un altro profilo o
+destinazione, o il suo archivio cancellato) lascia aperto il suo intervallo, così `affected` elenca ogni convocazione
+successiva: `status` nomina quell'archivio (`interval_open`), e `--since T --until T` dà la risposta limitata. `--until`
+prima di `--since` è rifiutato, come un'apertura di `--seed` nel futuro; la 1.0 non ha un comando che corregga
+un'apertura registrata male da `--seed`: `--since T --until T` dà l'intervallo che conosci. La storia è scritta da un
+comando alla volta; una storia che è una cartella è rifiutata per nome, una che non si può leggere è nominata, e niente
+è scritto.
+
+**Aggiornare l'estensione** (da uno swarmer-ecc precedente, come 912ba348): cancella la vecchia cartella `ecc/` e
+copia la nuova (passo 1 qui sotto), poi, una volta, `sciame ecc ledger --from DIR` (il registro e il file del suo
+sha256 sono riscritti) e `sciame ecc affected --seed`. Un archivio scritto prima della 1.0 non registra alcun
+intervallo: `--seed` lo registra nella storia dagli orari dei file dell'archivio stesso (quello di SNAPSHOT.tsv per
+l'apertura, quello di POST.tsv per record-install), oppure da `--seed ARCHIVIO --since T` se conosci l'apertura;
+controlla gli orari che stampa. Un `record-install` o un `restore` scritto prima di `--seed` registra prima, allo
+stesso modo, l'intervallo dell'archivio. `status` nomina ogni passo finché non è fatto.
+
+Codici di uscita di ogni comando: 0 fatto (un piano stampato vale), 1 non eseguibile (uso, oppure manca il pin,
+il registro, la divulgazione o lo snapshot), 2 rifiutato o trovato (un clone o un aggiornamento rifiutato, un pin
+che non si verifica, conflitti, rilievi di check o audit, percorsi DRIFTED o rifiutati in un ripristino). Un comando
+che si ferma perché manca un passo precedente nomina quel passo e il comando che lo fornisce: nessun clone (uscita 1
+senza `--from`; uscita 2, clone rifiutato, se la cartella di `--from` non è un clone git), nessun pin attivo, nessun
+registro, nessuna divulgazione, nessuno snapshot (uscita 1).
+
+## Che cosa contiene swarmer-ecc 1.0
+
+- Il pin verificato del clone di ECC dell'utente (`ecc sync`, `ecc pin`), il registro (`ecc ledger`, `ecc check`),
+  il ponte (`ecc status`, `ecc route VOCE`), la divulgazione di ciò che l'installatore ufficiale di ECC eseguirebbe
+  e cambierebbe (`ecc install --plan`), l'istantanea e il ripristino attorno a un'installazione che esegue l'utente
+  (`ecc snapshot`, `ecc record-install`, `ecc uninstall --plan`, `ecc restore`), il controllo degli aggiornamenti
+  (`ecc update --check`), l'ispezione (`ecc audit`), le collisioni di nomi (`ecc names`) e i pacchetti come dati
+  (`ecc pack`).
+- Il ponte consiglia e non decide nulla. `ecc route VOCE` stampa `native`, `ecc` o `unavailable` per una voce.
+  swarmer non lo consulta da solo, e nessuna convocazione cambia per causa sua. Senza registro dice che il ponte non
+  è disponibile e non dà alcun consiglio.
+- Installare ECC è fatto dai comandi dell'utente. swarmer non lancia mai l'installatore di ECC né il suo
+  disinstallatore: `ecc install --plan` stampa i comandi ufficiali, e li esegue l'utente.
+- Verificato solo su Linux (CPython da 3.8 a 3.14, le destinazioni claude e claude-project, ECC 2.2.3 al commit
+  4adeee67). Non è verificato su macOS né su Windows.
+- Ciò che `route`, `status` e `names` dicono «installato» è verificato per un'installazione fatta dall'installatore
+  di ECC, come la stampa il piano. Per un ECC installato dalla via dei plugin di Claude Code (`/plugin install`) non è
+  verificato.
+
+## Che cosa arriva dopo
+
+- I record del proprietario e gli opt-in. Un record di crossroads che indica una voce come ecc-first è elencato da
+  `ecc route` e mai applicato, finché crossroads non ha un canale che solo l'utente può scrivere.
+- I certificati. `ecc pack` scrive un pacchetto; un brief lo serve solo con un certificato e il record del
+  proprietario, e la 1.0 non ne ammette nessuno.
+- L'assemblatore dei brief e i controlli appresi del gate (H-042 e H-049 del progetto): nel passo 5.5 di swarmer.
+- Lo strato dei provider. `src/llm` di ECC è mantenuto attraverso lo strato dei provider di swarmer, ogni provider
+  con l'opt-in dell'utente. Lo strato non è costruito nella 1.0; il suo progetto viene dopo quello di agent-uid.
+- Un'installazione guidata. Nella 1.0 l'installazione è fatta dai comandi qui sotto, scritti dall'utente.
+
+## Installare l'estensione
+
+swarmer 5.3.2 carica un'estensione da `<swarm>/extensions/<nome>/`, dove `<swarm>` è la cartella dello sciame nel
+progetto; crossroads sta lì. Nessun file di swarmer cambia. Un'installazione in italiano (`swarmer.sh install
+--language it`) chiama la cartella dello sciame `sciame/`, il suo comando `sciame/sciame.sh` e la cartella di stato
+`.sciame/`: questa guida è scritta per lei. In un'installazione in inglese si scrive `swarmer` al posto di `sciame`
+negli stessi comandi.
+
+1. Copia lì la cartella `ecc/` del pacchetto swarmer-ecc: `cp -R PACCHETTO/ecc sciame/extensions/ecc`, scritto nella
+   cartella del progetto (PACCHETTO: la cartella in cui il pacchetto swarmer-ecc è stato estratto).
+2. Abilitala: `bash sciame/sciame.sh extensions --add ecc` (o, con i nomi italiani, `bash sciame/sciame.sh estensioni
+   --aggiungi ecc`).
+3. Controllala: `bash sciame/sciame.sh ecc status` stampa «absent» ed esce con 0 (o con 2: vedi sotto, «Con ECC
+   assente»).
+
+In un'installazione in inglese gli stessi tre passi sono `cp -R PACCHETTO/ecc swarmer/extensions/ecc`,
+`bash swarmer/swarmer.sh extensions --add ecc` e `bash swarmer/swarmer.sh ecc status`.
+
+`sciame.sh ecc …` esegue poi `extensions/ecc/engine/ecc.py` attraverso il caricatore di swarmer. `sciame.sh
+update` conserva la cartella. Per toglierla: `bash sciame/sciame.sh extensions --remove ecc`, poi cancella la
+cartella. Non cambiare nulla dentro la cartella: il motore rifiuta di partire (`engine-unpinned`, uscita 2) se un
+file è aggiunto, cambiato o mancante, e nomina la riparazione con la cartella del progetto (`rm -rf
+sciame/extensions/ecc`, poi di nuovo il passo 1).
+
+**Da dove viene il pacchetto.** Finché l'utente non decide come si distribuisce swarmer-ecc (il repository di
+swarmer o l'edizione Agensi), PACCHETTO è la cartella del candidato che contiene `ecc/`, il README e `tests/`.
+Controllala prima del passo 1: in PACCHETTO, `LC_ALL=C bash tests/pinrule.sh` deve stampare lo sha256 che la riga 1
+del suo README nomina. Il motore poi controlla la cartella copiata a ogni esecuzione (`engine-unpinned`).
+
+## Primo uso
+
+Ogni `sciame ecc …` qui sotto si scrive nella cartella del progetto come `bash sciame/sciame.sh ecc …` (in
+un'installazione in inglese, nella cartella del progetto come `bash swarmer/swarmer.sh ecc …`): un'installazione non
+mette alcun comando nel PATH. In un'installazione in italiano i comandi hanno anche nomi italiani (`stato`,
+`sincronizza`, `registro`, `controlla`, `instrada`, `ripristina`, …); qui si usano quelli inglesi, che valgono in ogni
+lingua. C è l'id completo del commit,
+40 cifre, mai una forma breve: per ECC 2.2.3 è `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`, e `git -C DIR rev-parse
+HEAD` stampa quello del clone.
+
+1. `git clone https://github.com/affaan-m/ECC DIR`, poi `git -C DIR checkout C`: sono comandi dell'utente. swarmer
+   non clona e non esegue mai ECC.
+2. `sciame ecc sync --from DIR --commit C` verifica il clone al commit C (le sue 40 cifre esadecimali).
+3. `sciame ecc pin --move C --yes` rende C il pin attivo.
+4. `sciame ecc ledger --from DIR` scrive il registro (in `.sciame/ecc/`). Le tabelle di ricerca che legge sono
+   distribuite nell'estensione (`data/research/`; `data/RESEARCH_PROVENANCE.tsv` nomina ogni file sorgente, il suo
+   sha256 e la sua convocazione). `--research DIR` legge invece un'altra cartella.
+5. `sciame ecc check` (stampa lo sha256 del registro e il numero di righe), poi `sciame ecc route VOCE`.
+6. `sciame ecc install --plan --from DIR`, poi `sciame ecc snapshot`. L'utente esegue quindi il comando ufficiale
+   di ECC, prima la prova a vuoto, e poi `sciame ecc record-install`. La voce `run` del piano stampa questi comandi
+   con i tuoi percorsi:
+   - la copia fresca, mai il clone verificato (npm aggiunge `node_modules/` e riscrive `yarn.lock` dove gira, e il
+     clone sarebbe poi rifiutato): `cp -a DIR DIR_run`, senza un DIR_run già esistente (`cp -a` in una cartella che
+     esiste annida la copia al suo interno; il piano lo dice con `copy_exists`);
+   - il passo di npm, come l'ha eseguito Q2 (scarica dagli host che il piano nomina; `install.sh` lo esegue da solo
+     se manca `node_modules`): `cd DIR_run && npm install --ignore-scripts --no-audit --no-fund --loglevel=error`;
+   - la prova a vuoto, poi l'installazione, scritte nella cartella del progetto con il percorso assoluto della copia
+     (per claude-project ECC prende il progetto dalla cartella in cui gira): `cd PROGETTO && node
+     DIR_run/scripts/ecc.js install --profile minimal --target T --dry-run`, poi `cd PROGETTO && DIR_run/install.sh
+     --profile minimal --target T`.
+
+   **La finestra dell'installazione.** Tra `sciame ecc snapshot` e `sciame ecc record-install` solo l'installatore
+   di ECC può cambiare le radici: nessuna tua modifica e nessuna sessione di Claude Code nel progetto (un «consenti
+   sempre» scrive le sue impostazioni), e `record-install` si scrive una volta sola. Il ripristino prende ogni
+   cambiamento di quella finestra come di ECC e rimette lo stato dell'istantanea, quindi una tua modifica fatta lì va
+   persa (K-120). Il piano (`run.premise`) e `snapshot` lo stampano. `snapshot` dice anche quando trova ECC già
+   installato (`ecc_found`): se l'installatore di ECC è girato dopo il tuo ultimo snapshot, scrivi `record-install`, non
+   `snapshot`.
+
+   Un profilo con il runtime degli hook di ECC (core e superiori) richiede la decisione dell'utente sugli hook:
+   l'installatore di ECC rifiuta il comando semplice (la sua regola di consenso,
+   `scripts/lib/install/hook-consent.js`). swarmer-ecc 1.0 supporta solo `--no-hooks`, e il piano stampa quel comando
+   e il suo insieme di scrittura come limite, «al più» (per core, quello di minimal: nessun hook e nessuna chiave
+   `hooks`; Q2 ha visto ECC scrivere 11 percorsi in meno); anche la divulgazione nomina il comando
+   (`official_command_no_hooks`). `--enable-hooks` non è supportato, perché la 1.0 è verificata senza il runtime degli
+   hook di ECC.
+
+   Che cosa un'installazione mette in ogni sessione: le regole comuni di ECC, `rules/ecc/README.md` e `AGENTS.md`
+   entrano in ogni sessione e in ogni subagente del progetto, prima di ogni brief, e le regole di linguaggio alla
+   lettura di un file che corrisponde (le regole python alla lettura di un .py). I loro ordini (agenti proattivi,
+   compiti in parallelo, ricerche sul web, commit e push) contraddicono i brief di swarmer; `install --plan` e
+   `status` li elencano (`context`). Misurato una volta (f5_27, modello claude-opus-5-5, Claude Code 2.1.337,
+   claude-project minimal): costano 15 176 token all'inizio di ogni sessione, e circa 1 400 in più alla prima
+   lettura di un .py. Le regole python entrano una volta per sessione, al primo Read, Edit o Write di un .py, o a una
+   lettura Bash di un solo .py (cat, sed -n, head, tail o nl, senza pipe, redirezione o secondo comando). Il tuo
+   interruttore: `claudeMdExcludes` nelle tue impostazioni di Claude Code, con `<progetto>/.claude/rules/**` e
+   `<progetto>/.claude/AGENTS.md`, le toglie tutte (verificato per claude-project). swarmer non lo scrive mai.
+7. Facoltativo: `sciame ecc pack VOCE --from DIR` scrive una voce come dati quando il registro la dispone «as E02»,
+   «as E09» o «as E14» (per esempio `rules/golang/testing.md`). Ogni altra voce è rifiutata per nome (`pack-family`).
+
+**Un clone che non è a C.** swarmer-ecc 1.0 è verificato con ECC 2.2.3 solo a 4adeee67: a un altro pin `sync`,
+`status` e `install --plan` lo dicono, e il piano segna come non verificata la sua tabella `programs` quando le
+sorgenti che cita sono diverse. Un `git clone` fresco sta alla HEAD di upstream: portalo a C con `git -C DIR checkout
+C` (il `sync` rifiutato nomina quel comando). Quando nel clone sono stati cambiati o aggiunti file (npm eseguito lì
+aggiunge `node_modules/`, che git ignora), il rifiuto li nomina (`changed`, `extra`) e dà, ciascuno intero in
+`commands`: `git -C DIR checkout C --force`, poi `git -C DIR clean -xdffn`, che elenca che cosa toglie il comando
+seguente, poi `git -C DIR clean -xdff` (la seconda `f` toglie anche un repository git annidato nel clone), poi
+`git -C DIR status --ignored --short`, che non deve elencare nulla; oppure clona di nuovo ECC in una cartella
+nuova. Una chiave che un altro strumento ha scritto nel `.git/config` del clone è rifiutata per nome, con il comando
+che la toglie.
+
+**Con ECC assente** `sciame ecc status` stampa «absent» ed esce con 0, oppure esce con 2 quando le tue impostazioni
+hanno una chiave `hooks` o server MCP: ogni conflitto di questo tipo dice che sono le tue impostazioni e non nomina
+alcun comando di ECC. «absent» con uscita 0 o 2 è in entrambi i casi un'installazione corretta dell'estensione.
+
+`ecc audit` legge i canali di D7: le chiavi del front matter di agenti, skill e comandi, in ogni sottocartella e con
+qualsiasi maiuscola (una chiave che non sa scrivere è `unparsable-key`, un agente TOML fuori dal suo lettore stretto
+`unparsable`, su ogni Python), gli `hooks` dei settings, le chiavi dei
+settings che Claude Code esegue come comandi (`statusLine`, `apiKeyHelper` e le altre), i nomi in `env` dei settings,
+un `headersHelper` e una sorgente di plugin `command` (tutti `command`), gli hook, i server MCP e LSP e i monitor dei
+plugin, i canali, i workflow (`.js`, anche `.claude/workflows/`), i temi e gli stili di output, i server MCP in `.mcp.json` e `~/.claude.json`, e `core.hooksPath` di git. Un
+canale che non riesce a leggere («not read») dà uscita 2, mai «clean». Un ECC installato dalla via dei plugin di Claude
+Code (`/plugin install`) è fuori dall'istantanea: `ecc restore` non lo annulla.
+
+## La via del ritorno
+
+L'ordine è fisso: U0, poi il disinstallatore ufficiale di ECC, poi il ripristino. Ogni comando si scrive nella
+cartella del progetto; `sciame ecc …` sta per `bash sciame/sciame.sh ecc …`.
+
+1. `sciame ecc uninstall --plan --from DIR`. Nonostante il nome è un passo che scrive: `ecc uninstall --plan` scrive U0.tsv (lo stato
+   subito prima della disinstallazione di ECC) nell'archivio, non esegue nulla di ECC, e stampa la disinstallazione
+   di ECC con il percorso assoluto della copia. Fallo subito prima del passo seguente: tra U0 e il ripristino gira
+   solo il disinstallatore di ECC, e il ripristino gli attribuisce ogni cambiamento avvenuto in mezzo (un'impostazione
+   che Claude Code cambia nel frattempo risulta DRIFTED). Se dopo l'installazione `install --plan` è stato rieseguito
+   con un altro profilo o un'altra destinazione, `uninstall --plan` e `restore` si fermano e nominano l'archivio che
+   tiene l'installazione: riesegui prima il piano di quell'installazione.
+2. Il disinstallatore di ECC, lanciato dall'utente, prima la prova a vuoto, nella cartella del progetto con il
+   percorso assoluto della copia da cui è partita l'installazione: `cd PROGETTO && node COPIA/scripts/ecc.js uninstall
+   --target T --dry-run`, poi lo stesso senza `--dry-run` (COPIA è `DIR_run` se si è seguito `run` del piano). Il
+   relativo `node scripts/ecc.js …` della divulgazione funziona solo dentro la copia, che per claude-project è il
+   progetto sbagliato.
+3. `sciame ecc restore`: il piano, in sola lettura; uscita 0, o 2 con i percorsi DRIFTED o rifiutati nominati.
+4. `sciame ecc restore --yes` lo scrive; chiude l'intervallo dell'installazione.
+
+**Che cosa ricrea il ripristino e che cosa lascia.** Rimette i file e le cartelle che l'istantanea aveva (dalle copie
+dell'archivio) e toglie ciò che ECC ha aggiunto sotto le radici registrate, compreso il suo archivio di stato
+`~/.claude/ecc/state.db`. Un percorso che non è né dell'istantanea, né di ECC, né di U0 è DRIFTED: nominato con i suoi
+quattro sha256 e lasciato com'è, uscita 2; una cartella vuota che hai creato dopo l'installazione resta. Un tuo file
+che cancelli dopo U0 viene ricreato dall'istantanea, perché il ripristino attribuisce la cancellazione al
+disinstallatore di ECC. Un settings.json che prima non c'era e contiene solo le chiavi che la divulgazione nomina come
+di ECC viene tolto. `ecc restore --yes --force PERCORSO` riscrive comunque PERCORSO dall'istantanea, e perde ogni
+modifica fatta a PERCORSO dopo l'istantanea.
+
+**Che cosa resta fuori dal ripristino.** La copia di esecuzione (`DIR_run`, con `node_modules/`), il clone (DIR),
+`~/.npm` e l'archivio stesso (`.sciame/ecc/state/`, che tiene copie in chiaro delle tue impostazioni, di CLAUDE.md, di
+agenti, comandi e skill): cancellali tu a ripristino fatto. Conserva la storia degli intervalli
+`.sciame/ecc/INTERVALS.tsv`: `affected` la legge. Osservato una volta (Q2, f5_27): dopo il disinstallatore di ECC
+`~/.claude/ecc` contiene solo `state.db`, senza alcun file SQLite accanto, e il ripristino lo toglie; un lock che un
+processo di ECC interrotto lascerebbe lì non è stato provato.
+
+<!-- coordinator -->
+**ecc**: solo se la cartella di stato contiene `ecc/ACTIVE`, esegui `sciame ecc status`; se esce con 2 mostra
+i conflitti e registra la scelta dell'utente (`crossroads decide`). Mai eseguire codice di ECC.
+<!-- /coordinator -->
+#==== swarmer.sh: file extensions/ecc/docs/it/SKILL.md ====
+Usa `sciame ecc status` per vedere se ECC è assente, installato al pin, parziale, a un'altra versione o ambiguo, e i
+conflitti con le garanzie di swarmer. `ecc install --plan` stampa che cosa eseguirebbe e cambierebbe l'installatore
+ufficiale di ECC, voce per voce, prima del sì dell'utente. `ecc update --check` mostra un nuovo pin con il suo diff.
+
+swarmer-ecc 1.0: il ponte consiglia e non decide nulla; installare ECC è fatto dai comandi dell'utente (swarmer non
+lancia mai l'installatore di ECC); verificato solo su Linux. Primo uso, ogni comando con `sciame ecc`: `sync --from
+DIR --commit C`, `pin --move C --yes`, `ledger --from DIR`, poi `check` e `route VOCE`; un comando che si ferma
+nomina il passo mancante e il comando che lo fornisce. Che cosa contiene la 1.0, che cosa arriva dopo (i record del
+proprietario e gli opt-in, i certificati, l'assemblatore dei brief e i controlli appresi nel passo 5.5, lo strato
+dei provider, un'installazione guidata) e come si installa l'estensione: ECC.md.
+#==== swarmer.sh: file extensions/ecc/engine/ecc.py ====
+#!/usr/bin/env python3
+"""swarmer-ecc 1.0: ECC (affaan-m/ECC, MIT) for swarmer, pinned, verified and bridged. Nothing of ECC is run here.
+
+ecc status | sync --from DIR --commit C | ledger --from DIR [--research DIR] [--merge TSV] | check [--research DIR] |
+install --plan --from DIR [--profile P --target T] | snapshot | record-install | uninstall --plan | restore [--yes] |
+update --check --from DIR [--research DIR] | pin --move C [--yes] | pin --rollback [--yes] | audit | names | route ITEM |
+pack ITEM --from DIR
+
+Exit codes: 0 done (a plan printed counts); 1 cannot run (usage, or a missing prerequisite: no pin, no ledger, no
+disclosure, no snapshot); 2 refused or found (a refused clone or update, a pin that does not verify, conflicts,
+check or audit findings, DRIFTED or refused paths in a restore, a snapshot refused before any write).
+f4_18 (AMENDMENT_26, AMENDMENT_27): without --research the ledger reads the research tables shipped in data/research/
+(data/RESEARCH_PROVENANCE.tsv names each source file, its sha256 and its convening); a command that stops because an
+earlier step is missing names that step and the command that provides it (no clone: without --from exit 1, with a --from
+folder that is no git clone exit 2 as a refused clone; no active pin, no ledger, no disclosure, no snapshot: exit 1);
+`route` without a ledger says the bridge is unavailable and gives no advice (no `use` key).
+"""
+# AMENDMENT_13 (K-075, sentinel11-1): no `from __future__` import (it imports the module __future__ at run time, before
+# any check), and only os and sys, which the interpreter has loaded before any script runs (os: unless -S, f4_14 K-080
+# below), until the engine folder is placed after the standard library on sys.path: a sibling with a stdlib name can
+# then never shadow the stdlib
+# >>> pathguard 1 (AMENDMENT_17, K-086): one text, byte-equal in H-035, H-049 and H-042; the sha256 of the lines from
+# this one to the closing marker line, both included, is checked by each branch's test. Only sys is used until os is
+# imported. Base: H-035's round-14 helper (f4_14 d4d0018f), plus vm-14-1 and K-087 (legacy finders), K-084 (the real
+# file of a launcher link) and vm-14-3 (Windows separators); round 15 R15: debugger15-1 (only the stdlib FileFinder is
+# trusted by its .path) and debugger15-2 (a finder cached under a non-text key is judged).
+import sys
+if "os" not in sys.modules:
+    # K-080: under -S (with or without -I) the interpreter has not loaded os, so `import os` would search sys.path,
+    # whose first entry may be the engine folder (the script folder, or one a loader inserted): os is imported with
+    # sys.path holding only the stdlib folder the interpreter itself names (sys._stdlib_dir, 3.11+) or the folder it
+    # loaded its codec package `encodings` from at start-up, before any script ran; with neither, sys.path is empty for
+    # that import (fail closed: an ImportError, never a sibling os.py); sys.path is then restored. vm-14-3: on Windows
+    # that file name is split on both separators (not verified on a Windows host).
+    _p = list(sys.path)
+    _e = getattr(sys.modules.get("encodings"), "__file__", None)
+    if isinstance(_e, str) and sys.platform == "win32":
+        _e = _e.replace("\\", "/")
+    _s = getattr(sys, "_stdlib_dir", None) or (_e.rsplit("/", 2)[0] if isinstance(_e, str) and _e.count("/") >= 2 else None)
+    sys.path[:] = [_s] if _s else []
+    try:
+        import os
+    finally:
+        sys.path[:] = _p
+        del _p, _e, _s
+import os
+
+# K-084: the engine folder and the name the folder always holds come from the real file, a launcher link resolved (the
+# interpreter puts the link target's folder at sys.path[0]), never from the text of __file__.
+_ENG = os.path.dirname(os.path.realpath(__file__))
+_PROBE = os.path.splitext(os.path.basename(os.path.realpath(__file__)))[0]
+_NO = object()      # nothing cached for an entry
+_BAD = object()     # K-087: a finder that cannot be judged; never trusted, so its entry is dropped
+_FF = getattr(sys.modules.get("_frozen_importlib_external"), "FileFinder", None)   # the stdlib class
+
+
+def _rp(p):
+    """The real path of a sys.path entry, or None. A relative entry or '' resolves against the cwd; when the cwd has been
+    removed, os.path.realpath raises FileNotFoundError and the entry resolves nowhere by its name, so the name cannot be
+    the engine folder: None (K-077). A non-text entry, or one with a NUL, is None as well. Never an exception. A relative
+    entry whose finder CPython cached earlier is judged by that finder's folder (_cached)."""
+    if not isinstance(p, (str, bytes)):
+        return None
+    try:
+        return os.path.realpath(os.fsdecode(p) or os.curdir)
+    except (OSError, ValueError):
+        return None
+
+
+def _cached(p):
+    """The real path of the folder that the finder for the sys.path entry p serves; None when it serves none that can be
+    named (no finder, or nothing for _PROBE); _BAD when it cannot be judged. The finder is the one CPython cached for p
+    in sys.path_importer_cache or, with nothing cached yet, the one sys.path_hooks gives now, as PathFinder would (not
+    stored: the host's first import through p caches its own). A finder with a text .path serves that folder (a '.'
+    cached while the cwd was the engine folder still serves it after a chdir); only the stdlib FileFinder class itself
+    is trusted by its .path. Any other finder (DB14-1, a host hook) is judged by result, by the folder of the absolute
+    file it serves for _PROBE, a name the engine folder always holds: through find_spec or, for a legacy finder
+    (vm-14-1, K-087: CPython 3.8-3.11 still serve one), through find_loader or find_module and the loader's
+    get_filename; a text .path it reports must name that folder, else _BAD (debugger15-1: a .path that misreports its
+    folder), and with nothing served for _PROBE its .path is taken. A non-text entry is None (PathFinder skips it),
+    unless a finder is cached under it, which is judged the same way (debugger15-2: _uncache pops it). A hook or finder
+    that raises, an answer for _PROBE without an absolute file, and a finder with none of these methods are _BAD (K-087:
+    never trusted). A host finder that answers per name is host code (K-078, K71-SELF (3))."""
+    if not isinstance(p, (str, bytes)):     # PathFinder skips it; a finder cached under it is still judged (_uncache)
+        try:
+            if p not in sys.path_importer_cache:
+                return None
+        except Exception:                   # unhashable, or a host __hash__/__eq__ that raises: nothing can be cached
+            return None
+    try:
+        f = sys.path_importer_cache.get(p, _NO)
+        if f is _NO and isinstance(p, str) and p:
+            for h in sys.path_hooks:
+                try:
+                    f = h(p)
+                    break
+                except ImportError:
+                    continue
+            else:
+                f = None
+        q = getattr(f, "path", None)
+        if f is None or f is _NO or (isinstance(q, (str, bytes)) and type(f) is _FF):
+            return _rp(q)
+        q = _rp(q) if isinstance(q, (str, bytes)) else _NO     # another finder's .path is checked against its result
+        fs = getattr(f, "find_spec", None)
+        if fs is not None:
+            s = fs(_PROBE)
+            if s is None:
+                return None if q is _NO else q
+            o = s.origin
+        else:
+            fl = getattr(f, "find_loader", None)
+            ld = fl(_PROBE)[0] if fl is not None else f.find_module(_PROBE)
+            if ld is None:
+                return None if q is _NO else q
+            o = ld.get_filename(_PROBE)
+        o = _rp(o) if isinstance(o, str) and os.path.isabs(o) else None
+        o = os.path.dirname(o) if o else _BAD
+        return o if q is _NO or o == q else _BAD
+    except Exception:
+        return _BAD
+
+
+def _off(path, here):
+    """sys.path without any entry that resolves to the folder here, by its name now (_rp, K-076) or by the folder its
+    finder serves (_cached, AMENDMENT_16), and without any entry whose finder cannot be judged (_BAD, K-087)."""
+    return [p for p in path if _rp(p) != here and _cached(p) not in (here, _BAD)]
+
+
+def _uncache(here):
+    """After the check: every sys.path_importer_cache key whose name or whose finder's folder resolves to the folder
+    here, or whose finder cannot be judged (K-087), is popped, so no such finder stays cached for a later entry."""
+    for k in list(sys.path_importer_cache):
+        if _rp(k) == here or _cached(k) in (here, _BAD):
+            sys.path_importer_cache.pop(k, None)
+# <<< pathguard 1
+sys.dont_write_bytecode = True     # debugger f4_11 D3: no sibling pyc is written by a launch without -B
+
+
+def _place_here(path, here):
+    """AMENDMENT_13: sys.path without any entry that resolves to the engine folder (the script folder python puts
+    first, the folder a loader such as swarmer's extensions.entry or a test harness inserts at 0; AMENDMENT_16: or an
+    entry whose cached finder serves it, as _off), and with the engine folder once, right after the last
+    standard-library entry (the stdlib folder, its lib-dynload, the pythonXY.zip beside it), so before site-packages
+    and dist-packages; at the end when no stdlib entry is found. Never before the stdlib."""
+    std = os.path.realpath(getattr(sys, "_stdlib_dir", None) or os.path.dirname(os.__file__))
+    rp = _rp
+    keep = _off(path, here)
+    last = -1
+    for i, p in enumerate(keep):
+        q = rp(p)
+        if q is None:
+            continue
+        if q == std or (os.path.dirname(q) == std and os.path.basename(q).startswith("lib-dynload")) or \
+                (q.endswith(".zip") and os.path.dirname(q) == os.path.dirname(std)):
+            last = i
+    keep.insert(last + 1 if last >= 0 else len(keep), here)
+    return keep
+
+
+# debugger f4_12 DB12-1: the engine folder is off sys.path while the standard library loads (pathlib and ntpath try
+# `nt` and `_winapi` in try/except ImportError: with the folder on the path a sibling of that name runs before the allow-list)
+sys.path[:] = _off(sys.path, _ENG)
+import argparse, json, re, hashlib, stat, marshal, importlib.machinery, importlib.util
+from pathlib import Path
+sys.path[:] = _place_here(sys.path, _ENG)
+HERE = Path(__file__).resolve().parent
+
+COMMANDS = ("status", "sync", "ledger", "check", "install", "snapshot", "record-install", "uninstall", "restore",
+            "update", "pin", "audit", "names", "route", "pack", "affected")
+
+
+class Usage(Exception):
+    pass
+
+
+class Layout(Exception):
+    pass
+
+
+class StatePath(Exception):
+    """f4_19 (AMENDMENT_29 item 7, vm-18-3): a state path that is not a plain folder (or a state file that is a link)."""
+
+
+class _Parser(argparse.ArgumentParser):
+    """f4_2 AT-035-3: a usage error is exit 1 (argparse's own 2 would read as «refused or found»)."""
+
+    def error(self, message):
+        raise Usage(message)
+
+
+def build_parser(al=None):
+    p = _Parser(prog="ecc", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd")
+    # f4_19 revision RV2 (avversario R2, debugger D2): the localized names of i18n/<lang>.json `commands`, which swarmer
+    # passes in ctx["i18n"], are aliases of each subcommand; p.canon maps every name typed back to its command
+    al = al if isinstance(al, dict) else {}
+    p.canon, used = {}, set(COMMANDS)
+    for c in COMMANDS:
+        names = al.get(c) or []
+        names = [x for x in ([names] if isinstance(names, str) else names if isinstance(names, list) else [])
+                 if isinstance(x, str) and x and not x.startswith("-") and x not in used]
+        used.update(names); p.canon.update({x: c for x in names})
+        q = sub.add_parser(c, aliases=names)
+        q.add_argument("--from", dest="src"); q.add_argument("--commit"); q.add_argument("--profile", default="minimal")
+        q.add_argument("--target", default="claude"); q.add_argument("--plan", action="store_true")
+        q.add_argument("--yes", action="store_true"); q.add_argument("--check", action="store_true")
+        q.add_argument("--move"); q.add_argument("--rollback", action="store_true")
+        q.add_argument("--research"); q.add_argument("--merge"); q.add_argument("--force", action="append", default=[])
+        q.add_argument("--since"); q.add_argument("--until")      # f4_19 (AMENDMENT_30 item 15): ecc affected
+        q.add_argument("--seed", action="store_true")      # f4_20 (AMENDMENT_31 item 7): ecc affected --seed
+        q.add_argument("--enable-hooks", dest="enable_hooks", action="store_true")    # RV7 (I3, D6): named, then refused
+        q.add_argument("item", nargs="?")
+    return p
+
+
+def out(o) -> None:
+    """f4_6 K-040 (VERDICT §6.2, V5-3b): ASCII JSON, so a name that is not UTF-8 (a surrogate escape) is printed as
+    \\udcxx under any locale and the finding is delivered, never a UnicodeEncodeError with 0 bytes on stdout."""
+    print(json.dumps(o, ensure_ascii=True, sort_keys=True))
+
+
+def state_name() -> str:
+    """The extension's state folder name, as extension.json declares it (`state: ["ecc"]`), never a literal."""
+    return json.loads((HERE.parent / "extension.json").read_text(encoding="utf-8"))["state"][0]
+
+
+def state_of(ctx: dict) -> Path:
+    """f4_2 AT-035-1 (K-035-1, H-A): swarmer passes ctx["state"] = paths.state_dir(root, lang) (.swarmer, .sciame);
+    the extension's own folder is <that>/<state name>. Without a ctx state there is no project: exit 1."""
+    if not ctx.get("state"):
+        raise Usage("no state folder: run it as `swarmer ecc …` in an installed project")
+    base = Path(ctx["state"]); own = base / state_name()
+    if not own.exists() and any((base / n).exists() for n in ("ACTIVE", "pins", "DISPOSITIONS.tsv")):
+        # fail closed: a caller that passes the extension's own folder (the f3 layout) must not read «absent»
+        raise Layout(f"{base} holds ecc's own files: ctx state must be swarmer's state folder, not {base.name}/")
+    return own
+
+
+def _plain_state(own: Path) -> None:
+    """f4_19 (AMENDMENT_29 item 7, vm-18-3). Security: the adversary is the author of a repository the user clones, who
+    commits .swarmer/ecc (or a folder or file below it) as a symlink; the boundary is the project folder → any folder the
+    user can write (`sync` and `pin` wrote 4 files of swarmer's state there). Before any command reads or writes, swarmer's
+    state folder, ecc's own folder and every entry ecc keeps in it, down to pins/<C>/ and state/<id>/, must be a plain
+    folder, or a file that is no link; anything else is refused by name (exit 2). objects/ is checked as a folder; its
+    entries are content addresses, each hashed before use. packs/ and references/, which only `ecc pack` touches, keep
+    that command's own refusal by name (pack-layout, f4_9 K-068: a folder that is a link or a file, a pack name that is
+    not a regular file), applied before any write."""
+    def bad(p, what):
+        raise StatePath(f"{p} is {what}, not a plain folder or file: ecc keeps its state only in plain folders (a cloned "
+                        "repository may carry such a link); remove it, then run the command again")
+
+    def kind(p):
+        try:
+            st = os.lstat(p)
+        except FileNotFoundError:
+            return None
+        if stat.S_ISLNK(st.st_mode):
+            bad(p, f"a symlink to {os.readlink(p)}")
+        return "dir" if stat.S_ISDIR(st.st_mode) else "file" if stat.S_ISREG(st.st_mode) else bad(p, "neither a folder nor a regular file")
+
+    for p in (own.parent, own):
+        k = kind(p)
+        if k is None:
+            return
+        if k != "dir":
+            bad(p, "a file")
+    todo = [(own, 0)]
+    while todo:
+        d, depth = todo.pop()
+        for n in sorted(os.listdir(d)):
+            q = d / n
+            if depth == 0 and n in ("packs", "references"):
+                continue
+            if depth == 0 and n == INTERVALS and kind(q) == "dir":     # f4_20 revision RV1 (debugger D1, avversario N11a)
+                raise StatePath(f"{q} is a folder, where ecc keeps its install-interval history as a plain file (a cloned "
+                                "repository may carry such a folder); remove it, then run the command again")
+            if kind(q) == "dir" and depth < 2 and n != "objects":
+                todo.append((q, depth + 1))
+
+
+def _env(ctx):
+    return ctx.get("env")
+
+
+def _home(ctx) -> Path:
+    return Path(ctx.get("home") or os.path.expanduser("~"))
+
+
+def _pin(state: Path):
+    """The active pin (PIN.json + MANIFEST) when it verifies; else the empty pin, so that any ECC found is «other-version»."""
+    import ecc_update, ecc_util as U
+    act = state / "ACTIVE"
+    if os.path.lexists(act) and not act.is_file():      # debugger F1 (N02): present but not a file
+        return "<ACTIVE is not a regular file>", {"commit": None, "version": None}, {}
+    c = act.read_text(encoding="utf-8").strip() if act.is_file() else ""
+    if act.is_file() and not (len(c) == 40 and all(x in "0123456789abcdef" for x in c)):
+        return c or "<ACTIVE is empty>", {"commit": None, "version": None}, {}
+    if c and ecc_update.stored_ok(state, c)[0]:
+        d = state / "pins" / c
+        pin = json.loads((d / "PIN.json").read_text(encoding="utf-8"))
+        man = {r["path"]: (r["sha256"], r["mode"]) for r in U.read_tsv(d / "MANIFEST.tsv")}
+        return c, pin, man
+    return c, {"commit": None, "version": None}, {}
+
+
+def _need_pin(state: Path):
+    import ecc_util as U
+    active, pin, man = _pin(state)
+    if not active:
+        raise Usage("no active pin: ecc sync --from DIR --commit C, then ecc pin --move C --yes")
+    if not pin["commit"]:
+        return active, None, None
+    return active, pin, U.read_tsv(state / "pins" / active / "MANIFEST.tsv")
+
+
+def _verified_clone(src, commit):
+    """The clone, verified at the pin before any of its bytes is read as data (f4 C03)."""
+    import ecc_pin as P
+    if not src:
+        raise Usage("no clone: --from DIR (the user's ECC clone) is needed; " + CLONE_CMD)
+    rep = P.verify(Path(src), commit)
+    return rep
+
+
+# f4_18 (AMENDMENT_27, arbitro-25-1): the command that provides a missing clone; swarmer never runs it
+CLONE_CMD = "git clone https://github.com/affaan-m/ECC DIR provides it (the user's own command)"
+
+
+def _no_clone(src) -> dict:
+    """The `next` of a refusal whose --from folder is no git clone at all (no .git folder in it): the missing step, named."""
+    if src and not os.path.isdir(os.path.join(str(src), ".git")):
+        return {"next": f"no clone at {src}: " + CLONE_CMD + ", then ecc sync --from DIR --commit C"}
+    return {}
+
+
+# f4_19 (AMENDMENT_29 item 5, f4_18 VERDICT §6 items 2 and 4, vm-18-2, avversario-18-10): swarmer-ecc 1.0 is verified
+# with ECC 2.2.3 at this commit only; `sync`, `status` and `install --plan` say so at any other pin
+VERIFIED_AT = "4adeee6732a12d1540f49a4d50a38ce8c97f9a53"
+# the sources the disclosure's `programs` table was read from (ecc_disclose.PROGRAMS), with their sha256 at VERIFIED_AT
+# (its MANIFEST.tsv); `install --plan` marks `programs` unverified at a pin where one of them differs
+PROGRAM_SOURCES = {
+    "install.sh": "d34996035ca0fb0fa8bedb3926cf06aa7bd25b559f9a456d2d7b8a95ea3589cb",
+    "scripts/ecc.js": "0031d5a40aad4dc2cdddaeed915dd7a6fecc6f333230a9957512178b8fc5fba1",
+    "scripts/install-apply.js": "4dd71bae4ce1a8b1c50c3238b6888bfa6f319d025c4c05f43686fc5d7d2058dd",
+    "scripts/lib/install-executor.js": "209ef15218d0051f910bb3c45cc53c3d1a44e5d412361ec3d9efda0f8a676896",
+    "scripts/lib/install/plan.js": "fbe124c0264e94616039787cf7d7c6e2517e2acc96f87b8af65a8e4afc844c79",
+    "scripts/uninstall.js": "2496764c5593bad4bbacbe60aa031cb902ac72145fac7d8c3b0863a06fdece90",
+}
+
+
+def _pin_note(c) -> dict:
+    """The sentence for a pin that is not the one 1.0 was verified at ({} at VERIFIED_AT or with no pin)."""
+    if not c or c == VERIFIED_AT:
+        return {}
+    return {"verified_at": VERIFIED_AT,
+            "pin_note": f"swarmer-ecc 1.0 is verified with ECC 2.2.3 at {VERIFIED_AT} only, not at {c}: the disclosure's "
+                        "programs table is the one read there, and ecc install --plan compares the sources it cites; to use "
+                        f"the verified commit: git -C DIR checkout {VERIFIED_AT}, then ecc sync --from DIR --commit "
+                        f"{VERIFIED_AT}"}
+
+
+def _q(p) -> str:
+    import shlex
+    return shlex.quote(str(p))
+
+
+def _clone_next(src, commit, problems, rep=None) -> dict:
+    """The `next` of a refused clone (f4_19 item 5): no clone at all (_no_clone); a clone whose files are another
+    commit's (avversario-18-10): `git -C DIR checkout C`; a tool's own key in the clone's git config (vm-18-4): its removal.
+    f4_19 revision RV3 (avversario R3, debugger D3): the paths verify found are named (`changed`, `extra`), and the
+    repair covers changed and extra files, git-ignored ones too (node_modules/ after npm ran in the clone), which
+    `checkout C` and a plain `git status` never show, so the printed repair cannot loop."""
+    nc = _no_clone(src)
+    if nc or not src:
+        return nc
+    d = _q(src)
+    for pr in problems or []:
+        if re.match(r"\d+ mismatched, \d+ missing, \d+ extra", pr):
+            rep = rep if isinstance(rep, dict) else {}
+            ch = sorted(set(rep.get("mismatch") or []) | set(rep.get("missing") or []))
+            ex = sorted(rep.get("extra") or [])
+            nm = lambda l: ", ".join(l[:5]) + (f" and {len(l) - 5} more" if len(l) > 5 else "")
+            # f4_20 (AMENDMENT_31 item 3): N1, a git repository nested in the clone survives `clean -xdf` (git needs a
+            # second -f), so the repair is `clean -xdff`; N6, no command sits inside parentheses (a fragment pasted with
+            # its parenthesis is a bash syntax error), and `commands` holds each one whole, in order
+            cmds = [f"git -C {d} checkout {commit} --force"]
+            fix = [f"to put back the files of {commit}, discarding the changes" + (f" to {nm(ch)}" if ch else "")
+                   + f": {cmds[0]}"]
+            if ex:
+                cmds += [f"git -C {d} clean -xdffn", f"git -C {d} clean -xdff"]
+                fix += [f"to list what the next command removes, every file {commit} does not hold, git-ignored files and "
+                        f"nested repositories too, such as {nm(ex)}: {cmds[1]}", f"to remove them: {cmds[2]}"]
+            cmds.append(f"git -C {d} status --ignored --short")
+            fix.append(f"to see that nothing is left, it must list nothing: {cmds[-1]}")
+            return {"next": f"the clone's files are not those of {commit}, because another commit is checked out or files "
+                            "were changed or added; " + "; then ".join(fix) + "; then this command again. Or clone ECC "
+                            "again into a new folder",
+                    "commands": cmds, "changed": ch[:20], "extra": ex[:20]}
+        if pr.startswith("git config keys outside the allowlist: "):
+            keys = [k.strip() for k in pr.split(": ", 1)[1].split(",") if k.strip()]
+            return {"next": "another tool wrote a key in the clone's .git/config, and swarmer reads only git's own keys; "
+                            "to remove it: " + "; then ".join(f"git -C {d} config --unset-all {_q(k)}" for k in keys) +
+                            "; then this command again"}
+        if pr == "the pin is not a commit":
+            return {"next": f"{commit} is not in the clone: git -C {d} fetch origin, then git -C {d} checkout {commit}"}
+    return {}
+
+
+def _front_paths(text: str):
+    """The `paths:` globs of a rule file's front matter ([] when it has none: the harness loads it in every session)."""
+    if not text.startswith("---\n"):
+        return []
+    end = text.find("\n---", 4)
+    globs, on = [], False
+    for l in text[4:end if end > 0 else 0].split("\n"):
+        if re.match(r"paths\s*:", l):
+            on = True; v = l.split(":", 1)[1].strip()
+            if v.startswith("["):
+                globs += [x.strip().strip("'\"") for x in v.strip("[]").split(",") if x.strip()]
+            continue
+        if on and re.match(r"\s+-\s*", l):
+            globs.append(l.split("-", 1)[1].strip().strip("'\""))
+        elif on and l.strip():
+            on = False
+    return globs
+
+
+def _context(files) -> dict:
+    """f4_19 (AMENDMENT_30 item 13, llm-2-R4): what an ECC install puts in the context of every session and subagent of
+    the project. files: (installed path, text or None) of the rule files, rules/ecc/README.md and AGENTS.md."""
+    every, on, py = [], {}, []
+    for path, text in files:
+        g = _front_paths(text or "") if "/rules/ecc/" in path and not path.endswith("/rules/ecc/README.md") else []
+        if g:
+            lang = path.rsplit("/rules/ecc/", 1)[1].split("/", 1)[0]
+            on[lang] = on.get(lang, 0) + 1
+            if any(x in ("**/*.py", "*.py") for x in g):
+                py.append(path)
+        else:
+            every.append(path)
+    return {"every_session": sorted(every), "on_read": dict(sorted(on.items())), "python_on_any_py_read": sorted(py),
+            "says": f"{len(every)} files of ECC (its common rules, rules/ecc/README.md, AGENTS.md) load into every session "
+                    "and every subagent of the project, before any brief, under the harness's own heading; "
+                    f"{sum(on.values())} language rules load when a session reads a matching file "
+                    f"({len(py)} python rules on a read of any .py). Their orders (proactive agents, parallel tasks, web "
+                    "search, commit and push) contradict swarmer's sealed briefs; a brief that says it is above them holds "
+                    "them off (lab self-check ecc-selfcheck, n = 3; f5_27 LAB, 10 + 10 runs)",
+            **CONTEXT_MEASURED}
+
+
+# f4_20 (AMENDMENT_31 item 6, valutazione-1; K-119 settled by f5_27/LAB): the measured cost of the files above, the
+# trigger of the language rules, and the user's own switch; measured on one model and one CLI, as stated
+CONTEXT_MEASURED = {
+    "measured": {"session_start_tokens": 15176, "first_py_read_tokens": "about 1 400 (1 378 to 1 418)",
+                 "model": "claude-opus-5-5", "cli": "Claude Code 2.1.337", "target": "claude-project, profile minimal",
+                 "how": "the usage fields of 10 + 10 lab runs with and without these files (f5_27/LAB): 61 059 against "
+                        "45 883 input tokens at the first prompt of every run"},
+    "triggers": "the language rules load once per session, at the first Read, Edit or Write of a matching file, or at a "
+                "Bash read of one such file (cat, sed -n, head, tail or nl, with no pipe, redirect or second command); "
+                "a read of two files in one command did not load them (K-119, f5_27/LAB)",
+    "switch": "claudeMdExcludes, in your own Claude Code settings, drops them all: for claude-project the globs "
+              "<project>/.claude/rules/** and <project>/.claude/AGENTS.md (verified on 10 runs and a probe, f5_27/LAB; "
+              "for target claude, ~/.claude/rules/** and ~/.claude/AGENTS.md, not measured); it is your switch, and "
+              "swarmer never writes it"}
+
+
+def _installed_context(root: Path) -> dict:
+    """_context over an installed harness folder (status)."""
+    fs = []
+    r = root / "rules" / "ecc"
+    for q in sorted(r.rglob("*.md")) if r.is_dir() else []:
+        try:
+            fs.append((str(q), q.read_text(encoding="utf-8", errors="replace")[:4096]))
+        except OSError:
+            fs.append((str(q), None))
+    if (root / "AGENTS.md").is_file():
+        fs.append((str(root / "AGENTS.md"), None))
+    return _context(fs) if fs else {}
+
+
+def _cited(state: Path) -> dict:
+    """{ECC source path: never-adopt number} for every ledger row whose original_disposition cites a never-adopt item
+    (f4_19 item 12: status names instinct-import, #4 by its entry); {} without a readable ledger."""
+    if not (state / "DISPOSITIONS.tsv").is_file():
+        return {}
+    try:
+        rows = _ledger(state)
+    except Usage:
+        return {}
+    out_ = {}
+    for r in rows:
+        m = re.match(r"never-adopt#(\d+)", r.get("original_disposition", ""))
+        if m and r["source"].startswith("manifest@"):
+            out_[r["item"].split("#", 1)[0]] = m.group(1)
+    return out_
+
+
+def status(state: Path, ctx: dict) -> int:
+    """f4 C37, E10: the state word and the conflicts, from detect and conflicts; exit 2 on any conflict (APPENDIX §1)."""
+    import ecc_bridge as B, ecc_util as U
+    home = _home(ctx); project = Path(ctx.get("root", "."))
+    active, pin, man = _pin(state)
+    det = B.detect(home, project, pin, man, env=_env(ctx))
+    na = U.read_tsv(HERE.parent / "data" / "NEVER_ADOPT.tsv")
+    cf = B.conflicts(home, project, det, na, env=_env(ctx), cited=_cited(state) if det["state"] != "absent" else None)
+    word = det["state"]
+    if active and not pin["commit"]:
+        cf.append({"id": "pin-unverified", "what": f"ACTIVE {active} does not verify", "guarantee": "a verified pin",
+                   "where": str(state / "pins" / active), "choices": ["ecc sync again", "ecc pin --rollback"]})
+        word = "unverified"     # f4_3 (VERDICT must-fix 4, N02 residual): never the word «absent» beside pin-unverified
+    if det.get("why"):
+        cf.append({"id": "ecc-unreadable", "what": det["why"], "guarantee": "every ECC root named",
+                   "where": "CLAUDE_CONFIG_DIR", "choices": ["set CLAUDE_CONFIG_DIR to an absolute path", "unset it"]})
+    roots = [r["root"] for r in det["roots"]]
+    extra = {}
+    if det["state"] != "absent":
+        # f4_19 (AMENDMENT_30 item 12, slice 1): ECC's state store (state.db) is a root of the install too
+        eccd = Path(os.path.realpath(home / ".claude")) / "ecc"
+        # f4_20 (AMENDMENT_31 item 4, Q2 proposal 8): named for target claude too, where ~/.claude holds it
+        if eccd.is_dir() and str(eccd) not in roots:
+            roots.append(str(eccd))
+        if det["roots"] and det["roots"][0]["channel"] != "plugin":
+            ctxf = _installed_context(Path(det["roots"][0]["root"]))
+            if ctxf:
+                extra["context"] = ctxf          # f4_19 (AMENDMENT_30 item 13)
+    if det["state"] == "absent" and cf:
+        extra["owner"] = "the conflicts come from your own settings: ECC is absent (exit 2 says only that they meet a guarantee)"
+    if (state / "DISPOSITIONS.tsv").is_file():
+        try:        # f4_19 RV1: a ledger status cannot read is said (its never-adopt rows are then not listed); no exit change
+            _ledger(state)
+        except Usage as e:
+            extra["ledger"] = f"{e}; until then route, check and pack refuse it and status lists no ledger row"
+    try:            # f4_20 revision RV1 (debugger D1): an unreadable history is said; status keeps its shape and exit
+        ivs_ = _intervals(state)[0]
+    except Usage as e:
+        ivs_ = []; extra["interval_history"] = str(e)
+    uns = [x["store"] for x in ivs_ if x.get("source") == "unseeded"]
+    try:
+        cur = json.loads((state / "DISCLOSURE.json").read_text(encoding="utf-8"))["sha256"][:12]
+    except (OSError, ValueError, KeyError, TypeError):
+        cur = None
+    opn = [x["store"] for x in ivs_ if x.get("source") == "history" and not x.get("closes") and x["store"] != cur
+           and not (state / "state" / x["store"] / "POST.tsv").is_file()]
+    if opn:         # f4_20 revision RV6 (debugger D6, avversario N7): a snapshot left without an install; no exit change
+        extra["interval_open"] = (f"the install interval of the store {', '.join(opn)} is still open: its snapshot is not "
+                                  "this plan's and no install was recorded in it, so ecc affected lists every later "
+                                  "convening; ecc affected --since T --until T gives the bounded answer")
+    if uns:         # f4_20 (AMENDMENT_31 item 7): a store of an earlier swarmer-ecc records no install interval; no exit change
+        extra["interval"] = (f"the store {', '.join(uns)} records no install interval (written by an earlier swarmer-ecc): "
+                             "ecc affected --seed records it from the store's own file times, or ecc affected --seed STORE --since T "
+                             "from the opening you know")
+    out({"ecc": word, "detected": det["state"], "active": active or None, "roots": roots,
+         "other_targets": det["other_targets"], "conflicts": cf, "state_folder": str(state),
+         "note": "nothing of ECC is run by swarmer; install on request: ecc install --plan", **_pin_note(active), **extra})
+    return 2 if cf else 0
+
+
+def _records_store(ctx: dict) -> "list[Path]":
+    """The crossroads record folders of the project, under their localized names (crossroads i18n `files`)."""
+    names = {"crossroads"}
+    sw = ctx.get("swarm")
+    for f in sorted((Path(sw) / "extensions" / "crossroads" / "i18n").glob("*.json")) if sw else []:
+        try:
+            names.add(json.loads(f.read_text(encoding="utf-8")).get("files", {}).get("crossroads", "crossroads"))
+        except ValueError:
+            pass
+    return [Path(ctx["state"]) / n / "records" for n in sorted(names)]
+
+
+def owner_records_for(ctx: dict, item: str) -> "list[str]":
+    """f4 C39 (K-035-4), under U-b96c56db6828: route reads the U records that name this item as ecc-first, and until
+    crossroads' user-only channel (U-2) exists an owner record fails closed: it is listed, never applied."""
+    ids = []
+    for d in _records_store(ctx):
+        for f in sorted(d.glob("U-*.md")) if d.is_dir() else []:
+            t = f.read_text(encoding="utf-8", errors="replace")
+            stem = item.rsplit("/", 1)[-1].rsplit(".", 1)[0] if not item.endswith("/SKILL.md") else item.split("/")[-2]
+            if "ecc-first" in t and (item in t or re.search(r"(?<![\w/.-])" + re.escape(stem) + r"(?![\w/-])", t)):   # F5 (N13)
+                ids.append(f.stem)
+    return ids
+
+
+# f4_19 (AMENDMENT_29 item 10, f4_18 §6 item 7): `ecc ledger` stores the ledger's sha256 beside it, in the form
+# `sha256sum -c` reads; route, check and pack refuse a ledger whose bytes differ. f4_19 revision RV1 (avversario R1,
+# debugger D1): a ledger with no such file (an earlier version's, kept by an upgrade, or placed by hand) is refused too,
+# never read unverified: `ecc ledger --from DIR` writes both again
+LEDGER_SUM = "DISPOSITIONS_SHA256.txt"
+
+
+def _ledger(state: Path) -> list:
+    """debugger-18 D4: the stored ledger as route, check and pack read it. A file that is cut, empty, not UTF-8 or not a
+    ledger (an interrupted `ecc ledger`, a hand edit) is a missing prerequisite: exit 1, the step named, never a traceback."""
+    import ecc_util as U, ecc_ledger as L
+    s = state / LEDGER_SUM      # f4_19 (AMENDMENT_29 item 10): the sha256 `ecc ledger` stored beside the ledger
+    if not s.is_file():         # f4_19 RV1: no sha256 beside it, so its bytes cannot be checked
+        raise Usage(f"no readable ledger (no {LEDGER_SUM} beside it: a ledger of an earlier swarmer-ecc, kept by an "
+                    "upgrade, or placed by hand): ecc ledger --from DIR writes it again")
+    if s.is_file():
+        try:
+            m = re.fullmatch(r"([0-9a-f]{64})  DISPOSITIONS\.tsv\n", s.read_text(encoding="utf-8"))
+            ok = bool(m) and U.sha256_file(state / "DISPOSITIONS.tsv") == m.group(1)
+        except (OSError, ValueError):
+            ok = False
+        if not ok:      # a ledger cut at a line end, a hand edit, an interrupted write: never read as a shorter table
+            raise Usage(f"no readable ledger (its bytes differ from the sha256 stored beside it in {LEDGER_SUM}): "
+                        "ecc ledger --from DIR writes it again")
+    try:
+        rows = U.read_tsv(state / "DISPOSITIONS.tsv")
+        if rows and any(h not in rows[0] for h in L.HEADER):
+            raise ValueError("not a ledger: a column of DISPOSITIONS.tsv is missing")
+    except (ValueError, OSError) as e:      # TSVRefused and UnicodeDecodeError are ValueError
+        raise Usage(f"no readable ledger ({type(e).__name__}: {str(e)[-120:]}): ecc ledger --from DIR writes it again") from None
+    return rows
+
+
+def route_cli(state: Path, ctx: dict, item: str) -> int:
+    """economista E14 (the CLI was a stub): the route of one item, from DISPOSITIONS.tsv of the active pin. An entry
+    is named by its MANIFEST path or, for a command, by its bare name (`ecc route pr`)."""
+    import ecc_bridge as B, ecc_util as U
+    led = state / "DISPOSITIONS.tsv"
+    if not led.is_file():
+        # f4_18 (AMENDMENT_27, arbitro-25-1): without a ledger the bridge has no route to give: no advice, no `use` key
+        out({"item": item, "bridge": "unavailable", "why": "no ledger: the bridge is unavailable and gives no advice "
+             "until the ledger exists", "next": "ecc sync, then ecc pin --move C --yes, then ecc ledger --from DIR"}); return 1
+    try:
+        rows = _ledger(state)
+    except Usage as e:      # debugger-18 D4: as without a ledger: no advice, no `use` key
+        out({"item": item, "bridge": "unavailable", "why": str(e), "next": "ecc ledger --from DIR"}); return 1
+    # f4_19 (AMENDMENT_29 item 10, f4_18 §6 item 5, avversario-18-11): route checks the pin as check does; a ledger with
+    # no verified pin, or of another pin, gives no advice
+    active, pin, man = _pin(state)
+    if not active:
+        out({"item": item, "bridge": "unavailable", "why": "no active pin: the ledger on disk is checked against no pin, "
+             "so the bridge gives no advice", "next": "ecc sync --from DIR --commit C, then ecc pin --move C --yes"}); return 1
+    if not pin["commit"]:
+        out({"item": item, "bridge": "unavailable", "why": f"ACTIVE {active} does not verify: no advice",
+             "next": "ecc sync --from DIR --commit C again, or ecc pin --rollback"}); return 2
+    other = sorted({r["ecc_pin"] or "(none named)" for r in rows if r["source"].startswith("manifest@") and r["ecc_pin"] != active})
+    if other:
+        out({"item": item, "bridge": "unavailable", "why": f"the ledger is of the pin {other[0]}, the active pin is "
+             f"{active}: no advice", "next": "ecc ledger --from DIR"}); return 1
+    hit = [r for r in rows if r["item"] == item]
+    if not hit and "/" not in item:
+        # debugger F5 (N14), f4_3 K-012: a bare name is a command, an agent or a skill; with more than one of them
+        # (13 commands have a skill twin at 4adeee67, e.g. security-scan) it is ambiguous: rc 1, every entry listed
+        want = (f"commands/{item}.md", f"agents/{item}.md", f"skills/{item}/SKILL.md")
+        hit = sorted((r for r in rows if r["item"] in want), key=lambda r: want.index(r["item"]))
+        if len(hit) > 1:
+            out({"item": item, "use": "unavailable", "why": "ambiguous: " + ", ".join(r["item"] for r in hit),
+                 "candidates": [{"item": r["item"], "disposition": r["disposition"], "default": r["default"],
+                                 "path": r["path"]} for r in hit],
+                 "hint": "name the entry by its path: ecc route " + hit[0]["item"]}); return 1
+    if not hit:
+        out({"item": item, "use": "unavailable", "why": "no row"}); return 1
+    row = hit[0]
+    home = _home(ctx); project = Path(ctx.get("root", "."))
+    det = B.detect(home, project, pin, man, env=_env(ctx))
+    try:
+        mp = json.loads((state / "MODULE_PATHS.json").read_text(encoding="utf-8")) if (state / "MODULE_PATHS.json").is_file() else {}
+    except ValueError:      # debugger-18 D4, same class
+        raise Usage("MODULE_PATHS.json does not parse: ecc install --plan --from DIR writes it again") from None
+    res = {"item": row["item"], **B.route(row, det, mp)}
+    rec = owner_records_for(ctx, row["item"])
+    if rec:
+        res["records_not_applied"] = rec
+        res["records_why"] = "owner records fail closed until crossroads' user-only channel exists (U-b96c56db6828)"
+    out(res)
+    return 0
+
+
+def _research(a):
+    """f4_18 (AMENDMENT_26): without --research, the research tables the extension ships (data/research/, with their
+    source sha256 in data/RESEARCH_PROVENANCE.tsv); with it, the folder is read as before."""
+    if not a.research:
+        import ecc_ledger as L
+        return L.shipped_research(HERE.parent / "data")
+    R = Path(a.research)
+    fs = R / "gap-3.md", R / "gap-5.md", R / "gap-5" / "UNITS.tsv", R / "gap-6" / "UNITS.tsv"
+    miss = [str(p.relative_to(R)) for p in fs if not p.is_file()]      # architetto f4_10 E14: a named Usage, never a traceback
+    if miss:
+        raise Usage(f"--research {R}: missing or not a regular file: {', '.join(miss)}")
+    return fs
+
+
+def _check(state: Path, rows, a, man_rows) -> "list[str]":
+    import ecc_ledger as L, ecc_util as U
+    D = HERE.parent / "data"
+    na = U.read_tsv(D / "NEVER_ADOPT.tsv"); cw = U.read_tsv(D / "CROSSWALK.tsv")
+    ef, ef_new = _entry_family(state)
+    g3, _, g5u, g6u = _research(a)      # f4_18: the shipped tables without --research (the same expected items)
+    exp = L.expected_items(g3, g5u, g6u, [])
+    g3ids = {i for s, i in exp if s == "gap-3"}
+    # arbitro f4_9 K-069: every ECC row's original_disposition re-derived at the pin (no --research needed)
+    return ef_new + L.check(rows, exp, {r["path"] for r in man_rows}, na, cw, g3ids, ef) + L.derivation(rows, man_rows, na, ef,
+                                                                                    U.read_tsv(D / "MERGE_DECISIONS.tsv"))
+
+
+def _entry_family(state: Path, derived=None):
+    """f4_3 K-014: data/ENTRY_FAMILY.tsv joined with the table `ecc ledger` derived at the active pin
+    (<state>/pins/<active>/ENTRY_FAMILY.tsv), and an ENTRY-FAMILY-NEW finding for every name only the pin has."""
+    import ecc_ledger as L, ecc_util as U
+    shipped = U.read_tsv(HERE.parent / "data" / "ENTRY_FAMILY.tsv")
+    if derived is None:
+        act = state / "ACTIVE"
+        c = act.read_text(encoding="utf-8").strip() if act.is_file() else ""
+        f = state / "pins" / c / "ENTRY_FAMILY.tsv" if c else None
+        derived = U.read_tsv(f) if f and f.is_file() else []
+    return L.family_union(shipped, derived)
+
+
+def cmd_ledger(state, ctx, a) -> int:
+    import ecc_ledger as L, ecc_util as U, ecc_inventory as I
+    active, pin, man_rows = _need_pin(state)
+    if pin is None:
+        out({"ledger": "refused", "why": f"ACTIVE {active} does not verify"}); return 2
+    g3, g5, g5u, g6u = _research(a)
+    rep = _verified_clone(a.src, active)
+    if rep["verdict"] != "verified":
+        out({"ledger": "refused", "problems": rep["problems"], **_clone_next(a.src, active, rep["problems"], rep)}); return 2
+    D = HERE.parent / "data"; pd = state / "pins" / active
+    feats = I.inventory(man_rows, Path(a.src))
+    try:        # f4_3 K-014: the family table of this pin, derived from its bytes by the engine's rules
+        derived = L.derive_entry_family(man_rows, lambda p: (Path(a.src) / p).read_bytes())
+    except (OSError, ValueError) as e:
+        out({"ledger": "refused", "why": f"entry family not derivable at the pin: {e}"}); return 2
+    U.write_tsv(pd / "ENTRY_FAMILY.tsv", L.EF_HEAD, derived)
+    ef, _ = _entry_family(state, derived)
+    rows = L.build(g3, g5, g5u, g6u, D / "CROSSWALK.tsv", D / "NEVER_ADOPT.tsv", pd / "MANIFEST.tsv", pd / "PIN.json",
+                   feats, ef)
+    log = []
+    if a.merge:
+        rows, log = L.merge(rows, U.read_tsv(a.merge), U.read_tsv(D / "MERGE_DECISIONS.tsv"), active)
+    (state / LEDGER_SUM).unlink(missing_ok=True)        # f4_19 item 10: no sha of the old ledger beside the new one
+    sha = U.write_tsv(state / "DISPOSITIONS.tsv", L.HEADER, rows)
+    U.write_text(state / LEDGER_SUM, f"{sha}  DISPOSITIONS.tsv\n")
+    f = _check(state, rows, a, man_rows)
+    out({"ledger": str(state / "DISPOSITIONS.tsv"), "sha256": sha, "rows": len(rows), "merged": len(log),
+         "findings": f[:50], "findings_count": len(f)})
+    return 2 if f else 0
+
+
+def cmd_check(state, ctx, a) -> int:
+    import ecc_util as U
+    led = state / "DISPOSITIONS.tsv"
+    if not led.is_file():
+        raise Usage("no ledger: ecc ledger --from DIR first")
+    active, pin, man_rows = _need_pin(state)
+    if pin is None:
+        out({"check": "refused", "why": f"ACTIVE {active} does not verify"}); return 2
+    rows = _ledger(state)
+    # f4_20 (AMENDMENT_31 item 3, N3): a ledger whose rows name another pin is refused, as route refuses it
+    other = sorted({r["ecc_pin"] or "(none named)" for r in rows if r["source"].startswith("manifest@") and r["ecc_pin"] != active})
+    if other:
+        out({"check": "refused", "why": f"the ledger is of the pin {other[0]}, the active pin is {active}",
+             "next": "ecc ledger --from DIR"}); return 1
+    try:
+        f = _check(state, rows, a, man_rows)
+    except U.TSVRefused as e:       # debugger-18 D4, same class: a stored table of the pin (ENTRY_FAMILY.tsv) cut or edited
+        raise Usage(f"a stored table is unreadable ({str(e)[-120:]}): ecc ledger --from DIR writes it again") from None
+    # f4_19 (AMENDMENT_30 item 12, slice 1): the ledger checked, by its sha256 and its row count
+    out({"check": "findings" if f else "clean", "findings": f[:50], "findings_count": len(f),
+         "ledger_sha256": U.sha256_file(led), "rows": len(rows), "pin": active})
+    return 2 if f else 0
+
+
+def cmd_sync(state, ctx, a) -> int:
+    import ecc_pin as P, ecc_update as Up
+    if not a.src:
+        raise Usage("no clone: ecc sync --from DIR --commit C needs the user's ECC clone; " + CLONE_CMD)
+    if not a.commit:
+        raise Usage("ecc sync --from DIR --commit C")
+    rep = P.verify(Path(a.src), a.commit)
+    if rep["verdict"] != "verified":
+        out({"sync": "refused", "problems": rep["problems"], "admitted": 0, **_clone_next(a.src, a.commit, rep["problems"], rep)})
+        return 2
+    tmp = state / "pins" / f".new-{a.commit}"
+    m = P.write_manifest(rep, tmp)
+    try:
+        c = Up.store_pin(state, tmp / "MANIFEST.tsv", tmp / "PIN.json")
+    finally:
+        for f in (tmp / "MANIFEST.tsv", tmp / "PIN.json"):
+            f.unlink(missing_ok=True)
+        tmp.rmdir()
+    out({"sync": "verified", "commit": c, "entries": m["entries"], "admitted_text": rep["admitted_text"],
+         "manifest_sha256": m["manifest_sha256"], "next": f"ecc pin --move {c} --yes",
+         "record": f"crossroads decide --question \"Adopt the ECC pin {c[:12]}?\" --options \"(a) adopt {c[:12]} | "
+                   f"(b) keep none\" --chose \"(a)\" --reject \"(b) keep none\" --rationale \"pin {c} MANIFEST "
+                   f"{m['manifest_sha256'][:12]}\" --impact extensions", **_pin_note(c)})
+    return 0
+
+
+def cmd_install(state, ctx, a) -> int:
+    import ecc_disclose as X, ecc_inventory as I, ecc_util as U
+    if not a.plan:
+        out({"install": "swarmer never runs ECC's installer", "next": "ecc install --plan --from DIR prints its "
+             "official command, item by item; the user runs it"}); return 1
+    active, pin, man_rows = _need_pin(state)
+    if pin is None:
+        out({"install": "refused", "why": f"ACTIVE {active} does not verify"}); return 2
+    rep = _verified_clone(a.src, active)
+    if rep["verdict"] != "verified":
+        out({"install": "refused", "problems": rep["problems"], **_clone_next(a.src, active, rep["problems"], rep)}); return 2
+    import ecc_bridge as B
+    feats = I.inventory(man_rows, Path(a.src))
+    try:
+        cfg = (_env(ctx) if _env(ctx) is not None else os.environ).get("CLAUDE_CONFIG_DIR", "").strip()
+        cdir = str(B.claude_dir(_home(ctx), _env(ctx))) if cfg else None     # f4_3 K-011: the folder, named
+        d = X.plan(Path(a.src), man_rows, feats, a.profile, a.target, active, claude_dir=cdir)
+    except (X.Refused, KeyError, B.ConfigDirRefused) as e:
+        out({"install": "refused", "why": str(e)}); return 2
+    U.write_text(state / "DISCLOSURE.json", U.jdump(d))
+    try:
+        mods, _ = X.modules_of(Path(a.src), a.profile, a.target, manifest_rows=man_rows)
+        U.write_text(state / "MODULE_PATHS.json", U.jdump({m["id"]: m.get("paths", []) for m in mods}))
+    except Exception as e:      # the routes then serve no module: fail closed, said
+        print(f"ecc: module paths not written: {e}", file=sys.stderr)
+    res = {"install": "plan", "items": len(d["items"]), "official_command": d["official_command"],
+           "official_dry_run": d["official_dry_run"], "run_in": d["run_in"], "sha256": d["sha256"],
+           "conflicts": [i["what"] for i in d["items"] if i.get("conflict")],
+           "next": "ecc snapshot, then the official command (dry run first), then ecc record-install"}
+    hooks = _hooks_consent(Path(a.src), man_rows, d, a.profile, a.target)      # f4_19 item 2
+    res["run"] = _run_steps(ctx, a.src, a.profile, a.target, bool(hooks))      # f4_19 item 1
+    if hooks:
+        hooks["supported"] = res["run"]["steps"][4]
+        res["hooks"] = hooks
+    res.update(_pin_note(active))                                              # f4_19 item 5
+    diff = sorted(p for p, h in PROGRAM_SOURCES.items() if {r["path"]: r["sha256"] for r in man_rows}.get(p) != h)
+    res["programs"] = (f"read at {VERIFIED_AT[:8]}; its cited sources are byte-equal at this pin" if not diff else
+                       f"unverified at this pin: {', '.join(diff)} differ from {VERIFIED_AT[:8]}, where the table was "
+                       "read; the programs ECC's installer runs here may differ")
+    root = next((w[:-len("/ecc/install-state.json")] for w in d["write_set"] if w.endswith("/ecc/install-state.json")), "")
+    srcs = {r["path"] for r in man_rows}
+    cf = []
+    for w in d["write_set"]:            # f4_19 item 13: the files the harness loads into a session, from the write set
+        rel = w[len(root) + 1:] if root and w.startswith(root + "/") else ""
+        if rel == "AGENTS.md" or (rel.startswith("rules/ecc/") and rel.endswith(".md")):
+            src = "rules/" + rel[len("rules/ecc/"):] if rel.startswith("rules/ecc/") else rel
+            t = (Path(a.src) / src).read_text(encoding="utf-8", errors="replace")[:4096] if src in srcs else None
+            cf.append((w, t))
+    res["context"] = _context(cf)
+    out(res)
+    return 0
+
+
+def _run_steps(ctx: dict, src, profile: str, target: str, no_hooks: bool) -> dict:
+    """f4_19 (AMENDMENT_29 item 1, the lab install; AMENDMENT_30 item 14, affidabilita-3-P2): the official commands as a
+    user types them: the fresh copy (`cp -a`), npm's step as Q2 ran it, and the installer, its dry run and its uninstall
+    typed in the project folder with the copy's absolute path (ECC takes the project from the folder it runs in)."""
+    proj = Path(os.path.abspath(str(ctx.get("root", "."))))
+    clone = os.path.abspath(str(src)) if src else "DIR"
+    copy = clone.rstrip(os.sep) + "_run" if src else "COPY"
+    flag = " --no-hooks" if no_hooks else ""
+    # f4_19 revision RV6 (avversario I2, debugger D5): every step is a command as typed (`bash -n` reads it); swarmer's
+    # own steps name swarmer's launcher by its path, never a bare `ecc` (the bin name of ECC's npm package)
+    swp = Path(os.path.abspath(str(ctx["swarm"]))) if ctx.get("swarm") else None
+    sw = f"bash {_q(swp / (swp.name + '.sh'))} ecc" if swp else "bash swarmer/swarmer.sh ecc"
+    # cp -a into a folder that exists nests the copy inside it, and the steps below would run the older copy
+    # f4_20 (AMENDMENT_31 item 3, N6): the command stands outside any parenthesis
+    old = {"copy_exists": f"{copy} exists, and cp -a would nest the new copy inside it, so that the steps below run the "
+                          f"older one; remove it first: rm -rf {_q(copy)}"} if src and os.path.lexists(copy) else {}
+    return {"folder": str(proj), "copy": copy, **old, "premise": INSTALL_WINDOW,
+            "why": "ECC's installer adds node_modules/ (and rewrites yarn.lock) where it runs, and the verified clone would "
+                   "then be refused: it runs from a fresh copy, which must not exist before cp -a; for claude-project ECC "
+                   "takes the project from the folder it runs in, so every command is typed in the project folder with "
+                   "the copy's absolute path (Q2 ran both targets so)",
+            "npm_note": "step 2 downloads from the hosts this plan names; install.sh runs the same step itself when "
+                        "node_modules is absent",
+            "steps": [f"cp -a {_q(clone)} {_q(copy)}",
+                      f"cd {_q(copy)} && npm install --ignore-scripts --no-audit --no-fund --loglevel=error",
+                      f"cd {_q(proj)} && node {_q(copy + '/scripts/ecc.js')} install --profile {profile} --target {target}"
+                      f"{flag} --dry-run",
+                      f"cd {_q(proj)} && {sw} snapshot",
+                      f"cd {_q(proj)} && {_q(copy + '/install.sh')} --profile {profile} --target {target}{flag}",
+                      f"cd {_q(proj)} && {sw} record-install"],
+            "uninstall": _uninstall_steps(proj, copy, target)}
+
+
+# f4_20 (AMENDMENT_31 item 2, K-120, U-5c0e845ed51b): the premise of the install window, stated where the steps are printed
+INSTALL_WINDOW = ("between ecc snapshot (step 4) and ecc record-install (step 6) nothing but ECC's installer may change the "
+                  "roots: no edit of yours and no Claude Code session in the project (an «always allow» writes its "
+                  "settings), and ecc record-install is typed once. restore takes every change of that window as ECC's "
+                  "and puts back the state of the snapshot, so a change of yours made there is lost (K-120)")
+
+
+def _uninstall_steps(proj, copy, target) -> "list[str]":
+    return [f"cd {_q(proj)} && node {_q(str(copy) + '/scripts/ecc.js')} uninstall --target {target} --dry-run",
+            f"cd {_q(proj)} && node {_q(str(copy) + '/scripts/ecc.js')} uninstall --target {target}"]
+
+
+def _hooks_consent(clone: Path, man_rows, d: dict, profile: str, target: str) -> dict:
+    """f4_19 (AMENDMENT_29 item 2, Q2 RUN §6.1, sentinel26-1; HA10, U-ab96aecc1f56): a profile that selects ECC's
+    hooks-runtime module needs the user's hook decision, or ECC's installer refuses the plain command (ECC's consent
+    rule, scripts/lib/install/hook-consent.js assertHookConsentReady, read as text at 4adeee67). swarmer-ecc 1.0
+    supports `--no-hooks` only. Its write set is the disclosure's without what ECC's own rule drops
+    (isHookRuntimeOperation: every operation of hooks-runtime, every hooks/ source, every settings hooks merge)."""
+    import ecc_disclose as X
+    if "hooks-runtime" not in d.get("modules", []):
+        return {}
+    sel, _ = X.modules_of(clone, profile, target, manifest_rows=man_rows)
+    root = next((w[:-len("/ecc/install-state.json")] for w in d["write_set"] if w.endswith("/ecc/install-state.json")), "")
+    hooks_dst, other_dst = set(), set()
+    for m in sel:
+        for p in m.get("paths", []):
+            for r in man_rows:
+                if r["path"] == p or r["path"].startswith(p.rstrip("/") + "/"):
+                    dq = X.destination(r["path"], target, m["id"])
+                    if dq is None:
+                        continue
+                    if m["id"] == "hooks-runtime" or r["path"].startswith("hooks/") or dq.endswith("hooks.json"):
+                        hooks_dst.add(root + "/" + dq)
+                    else:
+                        other_dst.add(root + "/" + dq)
+    if target == "claude-project":
+        hooks_dst |= {root + "/scripts/hooks/package.json", root + "/scripts/lib/package.json"}
+    gone = sorted((hooks_dst - other_dst) & set(d["write_set"]))
+    ws = [w for w in d["write_set"] if w not in set(gone)]
+    return {"consent": "this profile selects ECC's hooks-runtime: ECC's installer refuses ./install.sh --profile "
+                       f"{profile} --target {target} until the user decides about hooks (its consent rule, "
+                       "scripts/lib/install/hook-consent.js; the dry run only warns)",
+            "supported": f"<copy>/install.sh --profile {profile} --target {target} --no-hooks",
+            "no_hooks_write_set": len(ws), "no_hooks_not_written": gone,
+            # f4_20 (AMENDMENT_31 item 4, Q2 proposal 3): a bound, not the count written
+            "no_hooks_write_set_bound": "at most",
+            "no_hooks_write_set_note": f"at most {len(ws)} paths: ECC writes fewer, never more (Q2, f5_27: 11 fewer on "
+                                       "each target, the scripts/lib files of commands-core that hooks-runtime's copy "
+                                       "shadows and its consent rule then drops); the disclosure's write set holds every "
+                                       "one it writes",
+            "no_hooks_settings": "includeCoAuthoredBy: false (only when no attribution preference is set); no hooks key "
+                                 "(ECC drops every settings hooks merge, config-health's included)",
+            "no_hooks_hook_items": f"the {sum(1 for i in d['items'] if i['kind'] == 'hook')} hook items of the disclosure "
+                                   "are not installed",
+            "not_supported": "--enable-hooks: not supported by swarmer-ecc 1.0, which is verified without ECC's hook "
+                             "runtime (HA10, U-ab96aecc1f56)",
+            "verified": "the --no-hooks write set is derived from ECC's rule read as text; one Q2 sandbox run on the final "
+                        "pin shows it (AMENDMENT_29)"}
+
+
+def _roots(state: Path, ctx: dict, target: str) -> "list[Path]":
+    """The write set's roots: the target's harness folder and the project files ECC's installer may write."""
+    import ecc_bridge as B
+    project = Path(ctx.get("root", ".")); home = _home(ctx)
+    # f4_3 K-011 (V2 Q1): the folder ECC's installer writes, CLAUDE_CONFIG_DIR included, the same one the bridge reads;
+    # a value swarmer cannot place raises ConfigDirRefused, and snapshot and restore refuse by name (exit 2)
+    base = B.claude_dir(home, _env(ctx)) if target == "claude" else project / ".claude"
+    # f4_4 K-026 (V2 Q1): a harness folder that is a symlink (stow, chezmoi: ~/.claude → ~/dotfiles/claude) is resolved,
+    # so the scan sees the folder ECC's installer writes through the link; the store records the resolved root
+    # (ROOTS.json) and a later step whose root resolves elsewhere is refused by name (ecc.py _same_roots)
+    base = Path(os.path.realpath(base))
+    # debugger f4_3 D5 (A2): a harness folder that is HOME or holds it (CLAUDE_CONFIG_DIR=~ or /) would snapshot the
+    # whole home into the store: refused by name. f4_4 K-026 (V2 Q2): compared after realpath, normcase and casefold
+    # (a link to HOME, /Users/U against /Users/u on a case-insensitive volume), and by inode against HOME and each
+    # folder above it, so no spelling of HOME passes
+    if _holds_home(home, base):
+        raise B.ConfigDirRefused(f"the harness folder {base} is HOME or holds it: set CLAUDE_CONFIG_DIR to a folder of its own")
+    rts = [base, project / ".mcp.json", project / "AGENTS.md", project / "CLAUDE.md"]
+    # f4_6 sicurezza-difensiva-2 (M13): ECC writes its state store at HOME/.claude/ecc/state.db for every target; when
+    # that folder is not under the harness folder (claude-project, or CLAUDE_CONFIG_DIR elsewhere) it is a root too
+    eccd = Path(os.path.realpath(Path(home) / ".claude")) / "ecc"
+    if not str(eccd).startswith(str(base).rstrip(os.sep) + os.sep):
+        rts.append(eccd)
+    return rts
+
+
+def _holds_home(home, base) -> bool:
+    """f4_4 K-026: True when the folder base is HOME or one of the folders above it, under any spelling."""
+    canon = lambda x: os.path.normcase(os.path.realpath(x)).casefold().rstrip(os.sep) or os.sep
+    h, b = canon(home), canon(base)
+    if h == b or h.startswith(b.rstrip(os.sep) + os.sep) or b == os.sep:
+        return True
+    try:
+        bs = os.stat(base)
+    except OSError:         # a folder that does not exist yet holds nothing
+        return False
+    cur = os.path.realpath(home)
+    while True:
+        try:
+            st = os.stat(cur)
+            if (st.st_dev, st.st_ino) == (bs.st_dev, bs.st_ino):
+                return True
+        except OSError:
+            pass
+        up = os.path.dirname(cur)
+        if up == cur:
+            return False
+        cur = up
+
+
+def _keep(d: dict) -> set:
+    """f4_4 K-027: the top-level names under the harness folder that the disclosure's write set names (its
+    install-state path gives the root); ecc_state.KEEP is added to them in the scan."""
+    ws = d.get("write_set", [])
+    root = next((w[:-len("/ecc/install-state.json")] for w in ws if w.endswith("/ecc/install-state.json")), None)
+    return {w[len(root) + 1:].split("/", 1)[0] for w in ws if root and w.startswith(root + "/")}
+
+
+def _same_roots(store: Path, rts, first: bool):
+    """f4_4 K-026: the snapshot writes ROOTS.json (the resolved roots); every later step must resolve to the same
+    roots, else it is refused by name (a retargeted symlink would make restore act on another folder)."""
+    want = [str(r) for r in rts]
+    f = store / "ROOTS.json"
+    if first:
+        return want
+    if not f.is_file():
+        raise _refused("no ROOTS.json in the store: snapshot again with this version of swarmer-ecc")
+    try:        # debugger f4_4 F7 (A04): an edited ROOTS.json is refused by name, never a traceback
+        have = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError:
+        have = None
+    if not (isinstance(have, list) and have and all(isinstance(x, str) for x in have)):
+        raise _refused("ROOTS.json in the store is not a list of folders (it was edited): snapshot again")
+    if have != want:
+        raise _refused(f"the write set now resolves to {want[0]}, the snapshot was of {have[0]}: the harness folder "
+                        "or its symlink changed; put it back, or snapshot again")
+    return want
+
+
+def _refused(msg):
+    import ecc_bridge as B
+    return B.ConfigDirRefused(msg)
+
+
+def _store(state: Path):
+    p = state / "DISCLOSURE.json"
+    if not p.is_file():
+        raise Usage("no disclosure: ecc install --plan --from DIR first")
+    try:        # debugger f4_4 F7 (same class): a DISCLOSURE.json that does not parse is said, never a traceback
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError:
+        d = None
+    if not (isinstance(d, dict) and isinstance(d.get("sha256"), str) and len(d["sha256"]) == 64
+            and all(x in "0123456789abcdef" for x in d["sha256"]) and "target" in d):
+        raise Usage("DISCLOSURE.json does not parse or has no sha256 and target: ecc install --plan again")
+    return state / "state" / d["sha256"][:12], d
+
+
+# f4_19 (AMENDMENT_30 item 14, affidabilita-3-P3): the store records the sha256 of the files every later step reads, in
+# the form `sha256sum -c` reads; a later step refuses a recorded file whose bytes differ, by name, before it reads it
+STORE_SUM = "STORE_SHA256.txt"
+STORE_FILES = ("SNAPSHOT.tsv", "ROOTS.json", "POST.tsv", "U0.tsv")
+# f4_19 (AMENDMENT_30 item 15, U-8a4eb59a2937): the install interval, from `ecc snapshot` (the last point before ECC's
+# installer could run) through `ecc record-install` to `ecc restore --yes`, which closes it
+INTERVAL = "INTERVAL.json"
+# f4_19 (AMENDMENT_29 item 9; security: no adversary, the user's own `git add -A`; boundary: HOME configuration → the
+# project's repository): the store holds plaintext copies of the user's files, so git ignores it
+GITIGNORE = "# swarmer-ecc: the snapshot store holds plaintext copies of your settings; never commit it\n*\n"
+
+
+def _now() -> str:
+    import datetime
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _store_record(store: Path) -> dict:
+    """{file: sha256} from STORE_SHA256.txt ({} when there is none: a store of an earlier version); a record that does
+    not parse is refused by name. f4_19 revision RV5 (avversario I1, debugger D4's second half): a store with an
+    INTERVAL.json was written by this version, which writes the record first, so a missing record there is refused."""
+    import ecc_state as S
+    f = store / STORE_SUM
+    if not f.is_file():
+        if os.path.lexists(store / INTERVAL):
+            raise S.StateRefused(f"{f} is missing, but {INTERVAL} shows that this version of swarmer-ecc wrote the store "
+                                 "and its record: the store was changed after the step that wrote it; put the file back, "
+                                 "or start again from ecc snapshot (after ECC's install, the snapshot of the state before "
+                                 "it is lost and restore cannot run; ECC's own uninstaller still can)")
+        return {}
+    rec = {}
+    try:
+        lines = f.read_text(encoding="utf-8").split("\n")
+    except (OSError, ValueError):
+        lines = ["?"]
+    for l in lines[:-1] if lines and lines[-1] == "" else lines + ["?"]:
+        m = re.fullmatch(r"([0-9a-f]{64})  (" + "|".join(re.escape(n) for n in STORE_FILES) + ")", l)
+        if not m or m.group(2) in rec:
+            raise S.StateRefused(f"{f} does not parse (it was edited): snapshot again")
+        rec[m.group(2)] = m.group(1)
+    if not rec:         # swarmer-ecc never writes an empty record
+        raise S.StateRefused(f"{f} is empty (it was edited): snapshot again")
+    return rec
+
+
+def _store_check(store: Path) -> dict:
+    """The recorded files, each hashed before any step reads it: a difference is refused by name (exit 2)."""
+    import ecc_state as S, ecc_util as U
+    rec = _store_record(store)
+    for n, h in rec.items():
+        p = store / n
+        have = U.sha256_file(p) if p.is_file() else "absent"
+        if have != h:
+            raise S.StateRefused(f"{p}: its sha256 is {have[:12]}, {STORE_SUM} records {h[:12]}: the store was changed "
+                                 "after the step that wrote it; put the file back, or start again from ecc snapshot")
+    return {"verified": sorted(rec), "unrecorded": [n for n in STORE_FILES if n not in rec and (store / n).is_file()]}
+
+
+def _store_write(store: Path, rec: dict) -> None:
+    import ecc_util as U
+    U.write_text(store / STORE_SUM, "".join(f"{rec[n]}  {n}\n" for n in STORE_FILES if n in rec))
+
+
+def _read_interval(store: Path) -> dict:
+    """The store's INTERVAL.json as {snapshot, record_install, restore} (strings only); {} when absent or unreadable."""
+    f = store / INTERVAL
+    try:
+        iv = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except (OSError, ValueError):
+        iv = {}
+    return {k: v for k, v in iv.items() if k in IV_KEYS and isinstance(v, str)} if isinstance(iv, dict) else {}
+
+
+def _interval(state: Path, store: Path, key: str, target: str) -> dict:
+    """Adds `key: now` to the store's INTERVAL.json (written by rename); a snapshot starts a new interval. f4_20 (AMENDMENT_31
+    item 1, V2 vm-19-3): each step also appends its row to the interval history (INTERVALS.tsv), which no later step
+    rewrites; an interval INTERVAL.json holds that the history lacks (a store of round 19's pin) is put there first. A
+    store with no opening at all (an earlier version's, as the lab's a5f96d817a21) is seeded first, as `ecc affected
+    --seed` seeds it, so a record-install or a restore typed before --seed keeps the interval (item 7)."""
+    with _hist_lock(state):     # f4_20 revision RV2: the read, the decision and the writes under one lock
+        return _interval_locked(state, store, key, target)
+
+
+def _interval_locked(state: Path, store: Path, key: str, target: str) -> dict:
+    import ecc_util as U
+    iv = _read_interval(store)
+    hist = _history_rows(state)[0]
+    have = {(r["store"], r["event"], r["time"]) for r in hist}
+    old = [(k, iv[k]) for k in IV_KEYS if k in iv and (store.name, k, iv[k]) not in have] if "snapshot" in iv else []
+    if old and (store.name, "snapshot", iv["snapshot"]) not in have:
+        _history(state, [(t, k, store.name, target, "from INTERVAL.json") for k, t in old])
+    seeded = []
+    if key != "snapshot" and "snapshot" not in iv and (store / "SNAPSHOT.tsv").is_file() \
+            and not any(r["store"] == store.name and r["event"] == "snapshot" for r in hist):
+        seeded = [(_mtime(store / "SNAPSHOT.tsv"), "snapshot", store.name, target, "seeded: the mtime of SNAPSHOT.tsv")]
+        if key == "restore" and "record_install" not in iv and (store / "POST.tsv").is_file():
+            seeded.append((_mtime(store / "POST.tsv"), "record_install", store.name, target, "seeded: the mtime of POST.tsv"))
+        _history(state, seeded)
+    iv = {} if key == "snapshot" else iv
+    iv[key] = _now()
+    U.write_text(store / INTERVAL, U.jdump(iv))
+    _history(state, [(iv[key], key, store.name, target, "recorded")])
+    return dict(iv, seeded=[{"event": r[1], "time": r[0], "how": r[4]} for r in seeded]) if seeded else iv
+
+
+# f4_20 (AMENDMENT_31 item 1, V2 vm-19-3 proposal 3): the install intervals of every store, append-only, beside the stores
+# (<state>/ecc/INTERVALS.tsv), so a second `ecc snapshot` on the same store and the deletion of the store the guide asks
+# for keep every past interval; each write keeps the old bytes as they are and adds rows after them, by rename
+INTERVALS = "INTERVALS.tsv"
+IV_KEYS = ("snapshot", "record_install", "restore")
+IV_HEAD = "time\tevent\tstore\ttarget\thow\n"
+
+
+class _hist_lock:
+    """f4_20 revision RV2 (debugger D2, avversario N8): one writer of the interval history at a time. An exclusive flock
+    on ecc's state folder, held from the history's read to its rename; re-entrant inside one process (a nested use holds
+    the lock already), released when the folder's descriptor is closed, so a killed process leaves no stale lock."""
+    depth = 0; fd = None
+
+    def __init__(self, state: Path):
+        self.state = state
+
+    def __enter__(self):
+        if _hist_lock.depth == 0:
+            import fcntl
+            self.state.mkdir(parents=True, exist_ok=True)
+            fd = os.open(self.state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+            except BaseException:
+                os.close(fd); raise
+            _hist_lock.fd = fd
+        _hist_lock.depth += 1
+        return self
+
+    def __exit__(self, *exc):
+        _hist_lock.depth -= 1
+        if _hist_lock.depth == 0 and _hist_lock.fd is not None:
+            os.close(_hist_lock.fd); _hist_lock.fd = None
+        return False
+
+
+def _hist_read(f: Path) -> bytes:
+    try:
+        return f.read_bytes()
+    except OSError as e:        # f4_20 revision RV1 (debugger D1, avversario N11a): never a traceback
+        raise Usage(f"{f} cannot be read: {e.strerror}. It is the install-interval history that ecc affected reads; give "
+                    "it back its read and write permission, for example chmod u+rw on it, then run the command again") from None
+
+
+def _history(state: Path, rows) -> None:
+    with _hist_lock(state):
+        _history_locked(state, rows)
+
+
+def _history_locked(state: Path, rows) -> None:
+    import ecc_util as U
+    f = state / INTERVALS
+    old = _hist_read(f) if f.is_file() else b""
+    if not old:
+        old = IV_HEAD.encode()
+    elif not old.endswith(b"\n"):
+        old += b"\n"
+    add = "".join("\t".join(re.sub(r"[\t\n\r]", " ", str(c)) for c in r) + "\n" for r in rows)
+    U.write_bytes(f, old + add.encode("utf-8"))
+
+
+def _history_rows(state: Path):
+    """(rows, unreadable): the history's rows in order, each {time, event, store, target, how}; a line that is not a row
+    (a cut write, a hand edit) is listed by its number and never read as an interval."""
+    import datetime
+    f = state / INTERVALS
+    if not f.is_file():
+        return [], []
+    lines = _hist_read(f).decode("utf-8", errors="replace").split("\n")
+    rows, bad = [], []
+    for i, l in enumerate(lines[1:], 2):
+        if not l:
+            continue
+        c = l.split("\t")
+        try:
+            ok = len(c) == 5 and c[1] in IV_KEYS and re.fullmatch(r"[0-9a-f]{12}", c[2]) is not None \
+                and datetime.datetime.fromisoformat(c[0]).tzinfo is not None
+        except ValueError:
+            ok = False
+        if ok:
+            rows.append(dict(zip(("time", "event", "store", "target", "how"), c)))
+        else:
+            bad.append(f"{f}:{i}")
+    if lines[0] + "\n" != IV_HEAD:
+        bad.insert(0, f"{f}:1")
+    return rows, bad
+
+
+def _intervals(state: Path):
+    """(intervals, unreadable): every install interval this project's stores record. From the history: each `snapshot` row
+    opens one, the later `record_install` and `restore` rows of that store complete its latest; a store's interval still
+    open at that store's next `snapshot` row closes there (the next one opens at the same instant, so no time between is
+    left out, vm-19-4's snapshot typed after the install included). Then each store's
+    INTERVAL.json whose opening the history lacks (round 19's pin). Then every store with a SNAPSHOT.tsv and no interval
+    at all is named (`unseeded`: written by an earlier swarmer-ecc), with the step that records it."""
+    rows, bad = _history_rows(state)
+    ivs, last = [], {}
+    for r in rows:
+        if r["event"] == "snapshot":
+            prev = last.get(r["store"])
+            if prev is not None and prev["closes"] is None:
+                prev["closes"], prev["closed_by"] = r["time"], "the next ecc snapshot of the store"
+            last[r["store"]] = iv = {"source": "history", "store": r["store"], "target": r["target"], "opens": r["time"],
+                                     "record_install": None, "closes": None, "how": r["how"]}
+            ivs.append(iv)
+        elif r["store"] in last and last[r["store"]]["closes"] is None:
+            last[r["store"]]["record_install" if r["event"] == "record_install" else "closes"] = r["time"]
+    sd = state / "state"
+    for s in sorted(p for p in sd.iterdir() if p.is_dir() and not p.is_symlink()) if sd.is_dir() else []:
+        iv = _read_interval(s)
+        if iv.get("snapshot") and not any(x["store"] == s.name and x["opens"] == iv["snapshot"] for x in ivs):
+            ivs.append({"source": "recorded", "store": s.name, "opens": iv["snapshot"],
+                        "record_install": iv.get("record_install"), "closes": iv.get("restore")})
+        elif not iv.get("snapshot") and (s / "SNAPSHOT.tsv").is_file() and not any(x["store"] == s.name for x in ivs):
+            ivs.append({"source": "unseeded", "store": s.name,
+                        "why": "the store records no install interval (written by an earlier swarmer-ecc)",
+                        "next": f"ecc affected --seed {s.name} records it from the store's own file times; or give the "
+                                "opening you know: ecc affected --seed " + s.name + " --since T"})
+    return ivs, bad
+
+
+def _mtime(p: Path):
+    import datetime
+    return datetime.datetime.fromtimestamp(p.stat().st_mtime).astimezone().isoformat(timespec="seconds")
+
+
+def _gitignore(store: Path) -> str:
+    """The store's parent folder (<state>/ecc/state/) gets a .gitignore holding «*» when it has none."""
+    import ecc_util as U
+    g = store.parent / ".gitignore"
+    if not g.exists():
+        U.write_text(g, GITIGNORE)
+    ign = g.is_file() and "*" in g.read_text(encoding="utf-8", errors="replace").splitlines()
+    return (f"ignored by git ({g} holds «*»)" if ign else f"not ignored by git ({g} is not swarmer-ecc's)") + \
+        ": never commit the store, it holds plaintext copies of your settings"
+
+
+def _elsewhere(state: Path, store: Path) -> str:
+    """f4_20 (AMENDMENT_31 item 2, V2 vm-19-4): the other stores that hold an install (a POST.tsv), named with the step
+    that makes this plan's store theirs again; "" when there is none."""
+    sd = state / "state"; hold = []
+    for s in sorted(p for p in sd.iterdir() if p.is_dir() and not p.is_symlink()) if sd.is_dir() else []:
+        if s != store and (s / "POST.tsv").is_file():
+            try:
+                r = json.loads((s / "ROOTS.json").read_text(encoding="utf-8"))[0]
+            except (OSError, ValueError, IndexError, KeyError, TypeError):
+                r = "?"
+            hold.append(f"{s.name} (harness folder {r})")
+    if not hold:
+        return ""
+    return (f"; the install is recorded in the store {', '.join(hold)}, not in this plan's store {store.name}: ecc install "
+            "--plan was run again with another profile or target. ecc install --plan --from DIR with the profile and target "
+            "of that install writes its plan again (its sha256 begins with the store's name), then this command again")
+
+
+def cmd_snap(state, ctx, a, name) -> int:
+    import ecc_state as S, ecc_util as U
+    store, d = _store(state)
+    if name != "U0.tsv":
+        _history_rows(state)        # f4_20 revision RV1 (debugger D1): an unreadable history stops the step before it writes
+    if name != "SNAPSHOT.tsv" and not (store / "SNAPSHOT.tsv").is_file():
+        raise Usage("no snapshot: ecc snapshot before the install" + _elsewhere(state, store))
+    import ecc_bridge as B
+    found = {}
+    try:
+        rec = {} if name == "SNAPSHOT.tsv" else _store_record(store)
+        chk = None if name == "SNAPSHOT.tsv" else _store_check(store)       # f4_19 item 14: before ROOTS.json is read
+        if name == "U0.tsv":    # f4_20 (AMENDMENT_31 item 3, N2): the files restore needs are read before the step speaks
+            S.load(store, "SNAPSHOT.tsv")
+            if (store / "POST.tsv").is_file():
+                S.load(store, "POST.tsv")
+        if name == "SNAPSHOT.tsv":      # f4_20 (AMENDMENT_31 item 2, V2 vm-19-4): an ECC already installed is said
+            _a, pin, man = _pin(state)
+            det = B.detect(_home(ctx), Path(ctx.get("root", ".")), pin, man, env=_env(ctx))
+            if det["state"] != "absent":
+                found = {"ecc_found": det["state"],
+                         "warning": f"ECC is already installed, ecc status reads it as {det['state']}: this snapshot takes ECC's "
+                                    "files as yours, so restore would keep them, and the install interval opens after the "
+                                    "install. If ECC's installer ran after your last ecc snapshot, that snapshot holds the "
+                                    "state before it: run ecc record-install instead of ecc snapshot"
+                                    + _elsewhere(state, store)}
+        rts = _roots(state, ctx, d["target"]); want = _same_roots(store, rts, name == "SNAPSHOT.tsv")
+        snap = S.scan(rts, harness=rts[0], keep=_keep(d))
+        out_links = S.links_out(snap, rts) if name == "SNAPSHOT.tsv" else []
+        if out_links:       # debugger f4_4 F5 (A01): ECC would write through it where no later scan looks
+            raise S.StateRefused(f"{out_links[0]} is a symlink to {os.path.realpath(out_links[0])}, outside the write set: "
+                                 "ECC's installer would write through it and restore could not see it; replace the link "
+                                 "by the folder or file it points to, then snapshot again")
+        hl = S.hard_links(snap) if name == "SNAPSHOT.tsv" else []
+        if hl:              # f4_5 K-032 (AMENDMENT_6 D2): a hard link is refused like a symlink, before any write
+            raise S.hard_link_refusal(hl, "the snapshot")
+        before = S.load(store, "SNAPSHOT.tsv") if name == "POST.tsv" else None
+        sha = S.save(store, name, snap)
+        rec[name] = sha
+        if name == "SNAPSHOT.tsv":      # f4_4 K-026: the resolved roots the later steps must match
+            rec["ROOTS.json"] = U.write_text(store / "ROOTS.json", U.jdump(want))
+        _store_write(store, rec)        # f4_19 item 14: the sha256 of every file this step wrote, by rename
+    except (S.StateRefused, B.ConfigDirRefused) as e:
+        out({"snapshot": "refused", "why": str(e), "written": 0}); return 2
+    except ValueError as e:     # f4_19 (AMENDMENT_29 item 5, avversario-18-8): a cut store file names the step that repairs
+        raise Usage(_store_unreadable(store, e)) from None
+    res = {"store": str(store), "file": name, "sha256": sha, "paths": len(snap), "recorded_in": STORE_SUM,
+           "store_git": _gitignore(store)}
+    if chk is not None:
+        res["store_record"] = chk
+    res.update(found)
+    if name == "SNAPSHOT.tsv":
+        res["premise"] = INSTALL_WINDOW     # f4_20 (AMENDMENT_31 item 2, K-120)
+    if name in ("SNAPSHOT.tsv", "POST.tsv"):        # f4_19 item 15: the interval opens at the snapshot
+        res["interval"] = _interval(state, store, "snapshot" if name == "SNAPSHOT.tsv" else "record_install", d["target"])
+    if name == "POST.tsv":      # f4_19 (AMENDMENT_29 item 3, Q2 RUN §6.2): a refused or absent install is said
+        changed = sum(1 for p in set(before) | {p for p in snap} if before.get(p) != (snap[p][:3] if p in snap else None))
+        res["changed_paths"] = changed
+        if not changed:
+            res["installed"] = "nothing"
+            res["why"] = ("POST.tsv equals SNAPSHOT.tsv: no path under the roots changed since ecc snapshot, so ECC's "
+                          "installer was refused, failed or was not run")
+            res["next"] = "run ECC's official command, which ecc install --plan names, then ecc record-install again"
+    if name == "U0.tsv":
+        # f4_19 (AMENDMENT_30 item 14, affidabilita-3-P4): `uninstall --plan` runs nothing of ECC and writes U0.tsv
+        res["wrote"] = (f"{store / name}: the state right before ECC's uninstall; ecc uninstall --plan writes it and "
+                        "runs nothing, so take it right before ECC's uninstall")
+        res["official_uninstall"] = d["official_uninstall"]
+        # f4_19 (AMENDMENT_30 item 14, affidabilita-3-P2): typed in the project folder with the copy's absolute path
+        proj = Path(os.path.abspath(str(ctx.get("root", "."))))
+        copy = os.path.abspath(str(a.src)).rstrip(os.sep) + "_run" if a.src else "COPY"
+        res["type_in_project"] = _uninstall_steps(proj, copy, d["target"])
+        if not a.src:
+            res["copy"] = ("COPY: the absolute path of the copy you installed from, which ecc install --plan --from DIR "
+                           "names DIR_run and ecc uninstall --plan --from DIR prints")
+        res["next"] = ("run ECC's uninstall now, nothing in between (dry run first), then ecc restore, then ecc restore "
+                       "--yes; only ECC's uninstaller may change the roots between this step and the restore")
+    out(res)
+    return 0
+
+
+def cmd_restore(state, ctx, a) -> int:
+    import ecc_state as S
+    store, d = _store(state)
+    for n in ("SNAPSHOT.tsv", "POST.tsv", "U0.tsv"):
+        if not (store / n).is_file():
+            raise Usage(f"no {n}: ecc snapshot, ecc record-install and ecc uninstall --plan come first"
+                        + _elsewhere(state, store))
+    import ecc_bridge as B
+    if a.yes:
+        _history_rows(state)        # f4_20 revision RV1 (debugger D1): read before the restore writes anything
+    try:
+        chk = _store_check(store)       # f4_19 item 14: SNAPSHOT, ROOTS, POST and U0 as their steps wrote them
+        rts = _roots(state, ctx, d["target"]); _same_roots(store, rts, False)
+        rep = S.restore(store, rts, yes=a.yes, force=a.force, harness=rts[0], keep=_keep(d), ecc_keys=_ecc_keys(d))
+    except (S.StateRefused, B.ConfigDirRefused) as e:
+        out({"restore": "refused", "why": str(e)}); return 2
+    except ValueError as e:     # f4_19 item 5 (avversario-18-8)
+        raise Usage(_store_unreadable(store, e)) from None
+    res = {"restore": "done" if a.yes else "plan", **{k: v for k, v in rep.items() if k != "ok"}, "ok": len(rep["ok"]),
+           "store_record": chk}
+    if a.yes:       # f4_19 (AMENDMENT_30 item 15): the restore closes the install interval
+        res["interval"] = _interval(state, store, "restore", d["target"])
+        res["store_git"] = _gitignore(store)
+    out(res)
+    return 2 if rep["drifted"] or rep["refused"] else 0
+
+
+def _store_unreadable(store: Path, e) -> str:
+    return (f"a file of the snapshot store {store} is unreadable ({type(e).__name__}: {str(e)[-120:]}): the store is "
+            "written by ecc snapshot (SNAPSHOT.tsv, ROOTS.json), ecc record-install (POST.tsv) and ecc uninstall --plan "
+            "(U0.tsv); ecc ledger and ecc install --plan do not repair it. Before ECC's install: ecc snapshot again. After "
+            "it: the snapshot of the state before the install is lost, and restore cannot run; ECC's own uninstaller "
+            "still can")
+
+
+def _ecc_keys(d: dict) -> list:
+    """f4_19 (AMENDMENT_29 item 4): the settings.json keys the disclosure names as ECC's (its «settings keys written»
+    item: «includeCoAuthoredBy: false (…); hooks (…)»), by name; [] when it names none."""
+    keys = set()
+    for it in d.get("items") if isinstance(d.get("items"), list) else []:
+        if isinstance(it, dict) and it.get("what") == "settings keys written" and isinstance(it.get("detail"), str):
+            for part in it["detail"].split(";"):
+                m = re.match(r"\s*([A-Za-z][A-Za-z0-9]*)\b", part)
+                if m and m.group(1) != "none":
+                    keys.add(m.group(1))
+    return sorted(keys)
+
+
+def cmd_affected(state, ctx, a) -> int:
+    """f4_19 (AMENDMENT_30 item 15, U-8a4eb59a2937): the convenings and gates of this project's swarm that fall inside an
+    ECC install interval: from `ecc snapshot` to `ecc restore --yes` (now while it is open). With --since T [--until T]
+    the interval is the one given; without, every interval the stores record, past ones included (f4_20: the interval
+    history INTERVALS.tsv, then INTERVAL.json, and a store with none is named). A convening is listed when it was created
+    inside the interval or has a gate inside it. Read only (but --seed, which appends to the history); exit 1 when no
+    interval is known."""
+    import datetime
+
+    def when(s, what):
+        try:
+            t = datetime.datetime.fromisoformat(s)
+        except (TypeError, ValueError):
+            t = None
+        if t is None or t.tzinfo is None:
+            raise Usage(f"{what} {s!r}: a time with its offset, as `date -Is` prints it (2026-12-05T17:10:27+01:00)")
+        return t
+    now = datetime.datetime.now().astimezone()
+    if a.seed:
+        return _seed(state, a, when)
+    ivs, hbad = [], []
+    if a.since:
+        t0 = when(a.since, "--since"); t1 = when(a.until, "--until") if a.until else now
+        if t1 < t0:     # f4_20 revision RV3 (debugger D3, avversario N9)
+            raise Usage(f"--until {a.until or 'now'} is before --since {a.since}: an interval closes after it opens")
+        ivs.append({"source": "given", "opens": a.since, "closes": a.until, "t": (t0, t1)})
+    elif a.until:
+        raise Usage("ecc affected --since T [--until T]")
+    else:
+        # f4_20 (AMENDMENT_31 items 1 and 7): the history first, then INTERVAL.json, then the stores with no interval
+        ivs, hbad = _intervals(state)
+        for iv in ivs:
+            if iv["source"] == "unseeded":
+                continue
+            try:
+                iv["t"] = (when(iv["opens"], "opens"), when(iv["closes"], "closes") if iv.get("closes") else now)
+            except Usage:
+                iv["why"] = "its times do not parse: give --since T"
+    known = [iv for iv in ivs if "t" in iv]
+    if not known:
+        out({"affected": [], "intervals": ivs, "why": "no install interval is known", "unreadable": hbad,
+             "next": "ecc snapshot records one; a store of an earlier swarmer-ecc: ecc affected --seed; or give it: ecc "
+                     "affected --since T [--until T]"}); return 1
+    base = state.parent; rows, unread = [], list(hbad)
+    # f4_20: one row per convening, its gates once each, whatever the number of intervals it falls in
+    for c in sorted(base.iterdir()) if base.is_dir() else []:
+        m = c / "MANIFEST.json"
+        if c.is_symlink() or not c.is_dir() or not m.is_file():
+            continue
+        try:
+            created = when(json.loads(m.read_text(encoding="utf-8")).get("created"), "created")
+        except (OSError, ValueError, AttributeError, Usage):
+            unread.append(str(m)); continue
+        gates = []
+        for g in sorted(c.glob("GATE_*.json")):
+            try:
+                gj = json.loads(g.read_text(encoding="utf-8")); gt = when(gj.get("time"), "time")
+            except (OSError, ValueError, AttributeError, Usage):
+                unread.append(str(g)); continue
+            gates.append((g.name, gj.get("phase"), gj.get("time"), gt))
+        row = None
+        for iv in known:
+            t0, t1 = iv["t"]
+            inside = [{"gate": n, "phase": ph, "time": ts} for n, ph, ts, gt in gates if t0 <= gt <= t1]
+            if t0 <= created <= t1 or inside:
+                if row is None:
+                    row = {"convening": c.name, "created": created.isoformat(), "created_inside": False,
+                           "interval_opens": iv["opens"], "gates": []}
+                    rows.append(row)
+                row["created_inside"] = row["created_inside"] or t0 <= created <= t1
+                row["gates"] += [g for g in inside if g["gate"] not in {x["gate"] for x in row["gates"]}]
+        if row is not None:
+            row["gates"].sort(key=lambda g: g["gate"])
+    for iv in ivs:
+        iv.pop("t", None)
+    out({"affected": rows, "convenings": len({r["convening"] for r in rows}), "gates": sum(len(r["gates"]) for r in rows),
+         "intervals": ivs, "unreadable": unread, "state_folder": str(base)})
+    return 0
+
+
+def _seed(state: Path, a, when) -> int:
+    """f4_20 (AMENDMENT_31 item 7): `ecc affected --seed [STORE] [--since T] [--until T]` records, in the interval history
+    only, the interval of each store that has none (written by an earlier swarmer-ecc, as the lab's a5f96d817a21): it
+    opens at --since T, or at the time SNAPSHOT.tsv was written (its mtime: `ecc snapshot` writes it once); record-install
+    is the time POST.tsv was written; --until T closes it. The store itself is not touched (an INTERVAL.json there would
+    make the store's missing record a refusal). Prints what it recorded, so the user can check it against their own.
+    f4_20 revision: under the history's lock (RV2); an opening after its close or in the future is refused, nothing
+    written (RV3); bare --seed also copies into the history an interval only INTERVAL.json holds (a store of round 19's
+    pin), so deleting that store keeps it (RV4, debugger D4, avversario N10)."""
+    with _hist_lock(state):
+        return _seed_locked(state, a, when)
+
+
+def _seed_locked(state: Path, a, when) -> int:
+    import datetime
+    now = datetime.datetime.now().astimezone()
+    ivs, _ = _intervals(state)
+    todo = [x["store"] for x in ivs if x["source"] == "unseeded"]
+    carry = [] if a.item or a.since or a.until else [(x["store"], k, x[k]) for x in ivs if x["source"] == "recorded"
+                                                   for k in ("opens", "record_install", "closes") if x.get(k)]
+    if a.item:
+        if a.item not in todo:
+            raise Usage(f"ecc affected --seed {a.item}: no store of that name without an interval"
+                        + (f" (stores without one: {', '.join(todo)})" if todo else ""))
+        todo = [a.item]
+    if (a.since or a.until) and len(todo) != 1:
+        raise Usage("--since and --until give the times of one store: ecc affected --seed STORE --since T [--until T]")
+    for t, what in ((a.since, "--since"), (a.until, "--until")):
+        if t:
+            when(t, what)
+    try:
+        d = json.loads((state / "DISCLOSURE.json").read_text(encoding="utf-8"))
+        cur = (d["sha256"][:12], d["target"]) if isinstance(d, dict) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        cur = None
+    rows, done = [], []
+    for sid in todo:
+        s = state / "state" / sid
+        tg = cur[1] if cur and cur[0] == sid else "unknown"
+        op = (a.since, "seeded: given --since") if a.since else (_mtime(s / "SNAPSHOT.tsv"), "seeded: the mtime of SNAPSHOT.tsv")
+        t_op = when(op[0], "the opening")       # f4_20 revision RV3: before anything is written
+        if t_op > now:
+            raise Usage(f"the opening {op[0]} of the store {sid} is in the future: give the opening you know, ecc affected "
+                        f"--seed {sid} --since T")
+        if a.until and when(a.until, "--until") < t_op:
+            raise Usage(f"--until {a.until} is before the opening {op[0]} of the store {sid}: an interval closes after it opens")
+        new = [(op[0], "snapshot", sid, tg, op[1])]
+        if (s / "POST.tsv").is_file():
+            new.append((_mtime(s / "POST.tsv"), "record_install", sid, tg, "seeded: the mtime of POST.tsv"))
+        rs = _read_interval(s).get("restore")      # a restore an earlier version recorded alone (no opening)
+        if a.until or rs:
+            new.append((a.until, "restore", sid, tg, "seeded: given --until") if a.until else
+                       (rs, "restore", sid, tg, "from INTERVAL.json"))
+        rows += new
+        done.append({"store": sid, "target": tg, "opens": op[0], "how": op[1],
+                     "record_install": next((r[0] for r in new if r[1] == "record_install"), None),
+                     "closes": next((r[0] for r in new if r[1] == "restore"), None)})
+    ev = {"opens": "snapshot", "record_install": "record_install", "closes": "restore"}
+    for sid in sorted({c[0] for c in carry}):       # RV4: in the order snapshot, record_install, restore
+        tg = cur[1] if cur and cur[0] == sid else "unknown"
+        rows += [(t, ev[k], sid, tg, "from INTERVAL.json") for s_, k, t in carry if s_ == sid]
+        done.append({"store": sid, "target": tg, "carried": "from INTERVAL.json",
+                     **{k: t for s_, k, t in carry if s_ == sid}})
+    if rows:
+        _history(state, rows)
+    out({"seeded": done, "history": str(state / INTERVALS),
+         **({"next": "ecc affected lists the convenings and gates inside it; check the opening against your own record "
+                     "; a copy that did not keep the file times gives them wrong, and then --since T gives the opening"} if done else
+            {"why": "every store already records its interval"})})
+    return 0
+
+
+def cmd_update(state, ctx, a) -> int:
+    import ecc_update as Up, ecc_pin as P, ecc_inventory as I, ecc_util as U
+    if not a.check:
+        raise Usage("ecc update --check --from DIR")
+    if not a.src:
+        raise Usage("no clone: ecc update --check --from DIR needs the user's ECC clone; " + CLONE_CMD)
+    act = state / "ACTIVE"
+    if os.path.lexists(act) and not act.is_file():      # r2 (DEFECTS D1, same class): never «no pin»
+        out({"update": "refused", "why": "ACTIVE is not a regular file"}); return 2
+    active = act.read_text(encoding="utf-8").strip() if act.is_file() else ""
+    if act.is_file() and not (len(active) == 40 and all(x in "0123456789abcdef" for x in active)):
+        out({"update": "refused", "why": "ACTIVE does not hold a 40-hex commit id"}); return 2
+    try:
+        det = Up.detect_upstream(Path(a.src), active)
+    except Up.UpdateRefused as e:
+        out({"update": "refused", "why": str(e)}); return 2
+    if not det["new"]:
+        out({"update": "up to date", **det}); return 0
+    rep = P.verify(Path(a.src), det["head"])
+    if rep["verdict"] != "verified":
+        out({"update": "refused", "head": det["head"], "problems": rep["problems"]}); return 2
+    tmp = state / "pins" / f".new-{det['head']}"
+    m = P.write_manifest(rep, tmp)
+    try:
+        Up.store_pin(state, tmp / "MANIFEST.tsv", tmp / "PIN.json")
+    finally:
+        for f in (tmp / "MANIFEST.tsv", tmp / "PIN.json"):
+            f.unlink(missing_ok=True)
+        tmp.rmdir()
+    new_rows = U.read_tsv(state / "pins" / det["head"] / "MANIFEST.tsv")
+    fe = lambda rows: [{"item": r["path"], "sha256": r["sha256"], **dict(zip(("kind", "family"), I.kind_family(r["path"], r["mode"]))),
+                        "executes": "y" if I.executes(r["path"], r["mode"]) else "n"} for r in rows]
+    old_rows = U.read_tsv(state / "pins" / active / "MANIFEST.tsv") if active and Up.stored_ok(state, active)[0] else []
+    df = Up.diff(fe(old_rows), fe(new_rows))
+    res = {"update": "new", **det, "manifest_sha256": m["manifest_sha256"],
+           "diff": {k: (len(v) if isinstance(v, list) else v) for k, v in df.items() if k in ("added", "removed", "changed")},
+           "renamed": df["renamed"][:50], "executes": {k: len(v) for k, v in df["executes"].items()},
+           "next": f"ecc ledger --from DIR on the new pin, ecc check, then ecc pin --move {det['head']} --yes"}
+    out(res)
+    return 0
+
+
+def cmd_pin(state, ctx, a) -> int:
+    import ecc_update as Up
+    if a.rollback:
+        r = Up.rollback(state, a.yes); out(r)
+        return 0 if r["rolled_back"] or r.get("why") == "needs the user's yes" else 2
+    if not a.move:
+        raise Usage("ecc pin --move C [--yes] | ecc pin --rollback [--yes]")
+    r = Up.move(state, a.move, a.yes)
+    if r.get("why") == "pin not stored":       # f4_18 (AMENDMENT_27): the missing step, named
+        r["next"] = f"ecc sync --from DIR --commit {a.move}"
+    out(r)
+    return 0 if r["moved"] or r.get("why") == "needs the user's yes" else 2
+
+
+def cmd_audit(state, ctx, a) -> int:
+    import ecc_audit as A
+    r = A.audit(Path(ctx.get("root", ".")), env=_env(ctx), home=_home(ctx)); out(r)
+    # f4_6 K-041 (VERDICT §6.3): «not read» fails closed, as «set» does: rc 0 only for no finding and hooksPath «clean»
+    return 0 if not r["findings"] and r["hooksPath"].get("state") == "clean" else 2
+
+
+def cmd_names(state, ctx, a) -> int:
+    import ecc_names as N, ecc_util as U
+    active, pin, man_rows = _need_pin(state)
+    if pin is None:
+        out({"names": "refused", "why": f"ACTIVE {active} does not verify"}); return 2
+    if not ctx.get("swarm"):
+        raise Usage("no swarmer register (ctx swarm)")
+    en = N.ecc_names([r["path"] for r in man_rows])
+    c = N.collisions(en, N.register(Path(ctx["swarm"])))
+    # f4_19 (AMENDMENT_30 item 12, slice 1, llm-2-R2): which entries are installed, and the name the target serves
+    import ecc_bridge as B
+    det = B.detect(_home(ctx), Path(ctx.get("root", ".")), pin, {r["path"]: (r["sha256"], r["mode"]) for r in man_rows},
+                   env=_env(ctx))
+    ch = det["roots"][0]["channel"] if len(det.get("roots", [])) == 1 else ""
+    inst = set(det.get("installed", [])) if det["state"] in ("at-pin", "partial") else set()
+    path_of = {(e["kind"], e["name"]): e["path"] for e in en}
+    for x in c:
+        x["installed"] = path_of.get((x["ecc_kind"], x["ecc"])) in inst
+        x["served_as"] = (f"ecc:{x['ecc']}" if ch == "plugin" else x["ecc"] if ch else
+                          f"{x['ecc']} (a manual install: claude, claude-project) or ecc:{x['ecc']} (the plugin)")
+    out({"collisions": c, "count": len(c), "installed_count": sum(x["installed"] for x in c), "ecc": det["state"],
+         "rule": "the bare word stays swarmer's. A plugin install serves ECC's item as ecc:<name>; a manual install "
+                 "(claude, claude-project) serves it under its bare name, so call swarmer's roles by their swarmer-* "
+                 "agent name and type swarmer's commands as swarmer.sh …"})
+    return 0
+
+
+def cmd_pack(state, ctx, a) -> int:
+    """architetto f4_9 JT-1 (U-d38154353c66): one E02, E09 or E14 item of the active pin's ledger, as data, at the path
+    H-042 serves as ecc_pack or ecc_reference (ecc_pack.py). The stored pin must verify and the clone's bytes of the
+    item must equal its MANIFEST row; nothing of ECC is run."""
+    import ecc_pack as K, ecc_util as U
+    if not a.item:
+        raise Usage("ecc pack ITEM --from DIR (ITEM: a ledger item whose original_disposition is E02, E09 or E14)")
+    if not a.src:
+        raise Usage("no clone: ecc pack ITEM --from DIR needs the user's ECC clone; " + CLONE_CMD)
+    led = state / "DISPOSITIONS.tsv"
+    if not led.is_file():
+        raise Usage("no ledger: ecc ledger --from DIR first")
+    active, pin, man_rows = _need_pin(state)
+    if pin is None:
+        out({"pack": "refused", "why": f"ACTIVE {active} does not verify"}); return 2
+    row = next((r for r in _ledger(state) if r["item"] == a.item), None)
+    fam = K.FAMILIES.get(row["original_disposition"]) if row else None
+    try:
+        if fam is None:
+            raise K.PackRefused("pack-family", f"{a.item}: the ledger does not dispose it as E02, E09 or E14"
+                                if row else f"{a.item}: no row in the ledger")
+        man = {r["path"]: r["sha256"] for r in man_rows}
+        src = Path(a.src); q = src / a.item
+        if a.item not in man or not os.path.lexists(q) or not U.safe_regular(q, src):
+            raise K.PackRefused("pack-sha", f"{a.item}: not a regular file of the pin in the clone")
+        mrow = next(r for r in man_rows if r["path"] == a.item)
+        if os.lstat(q).st_size != int(mrow["bytes"]):    # debugger f4_10 DB-2: the size before the read, never a whole big file
+            raise K.PackRefused("pack-sha", f"{a.item}: its size differs from the pin {active[:12]}")
+        data = q.read_bytes()
+        if U.sha256_bytes(data) != man[a.item]:
+            raise K.PackRefused("pack-sha", f"{a.item}: its bytes differ from the pin {active[:12]}")
+        import ecc_inventory as I      # debugger f4_9 PK-LED: the family the engine derives at the pin, not the ledger column alone
+        ff = [f for f in I.inventory(man_rows, src) if f["item"] == a.item]
+        if len(ff) != 1 or ff[0]["family"] != fam[0] or ff[0].get("executes") == "y":
+            raise K.PackRefused("pack-family", f"{a.item}: the ledger says {fam[0]}, the engine derives "
+                                f"{ff[0]['family'] if len(ff) == 1 else 'no single entry'} at the pin")
+        import ecc_ledger as L       # arbitro f4_9 K-069: the row as `check` re-derives it, the same rule
+        ef, _ = _entry_family(state)
+        dv = L.derivation([row], man_rows, U.read_tsv(HERE.parent / "data" / "NEVER_ADOPT.tsv"), ef,
+                          U.read_tsv(HERE.parent / "data" / "MERGE_DECISIONS.tsv"))     # arbitro f4_10 K-070
+        if dv:
+            raise K.PackRefused("pack-family", dv[0])
+        pid = K.pack_id(fam[0], a.item)
+        b = K.render(fam[0], a.item, active, data)
+        try:
+            p = K.write(state, fam[0], fam[1], pid, a.item, b)
+        except OSError as e:        # arbitro f4_9 K-068: any write error is a named refusal, never a traceback
+            raise K.PackRefused("pack-layout", f"{state / fam[1]}: the pack cannot be written ({type(e).__name__}: {e})") from None
+    except K.PackRefused as e:
+        out({"pack": "refused", "code": e.code, "why": str(e)}); return 2
+    st = K.stale_temps(state, fam[1])
+    out({"pack": str(p), "family": fam[0], "item": a.item, "pin": active, "bytes": len(b), "sha256": U.sha256_bytes(b),
+         "class": "U", "next": "served as data only with an H-042 CERT.json admitting this sha256 and the owner's U record",
+         **({"stale_temp": st, "note": "temporary files of an earlier run left in the folder; remove them when no ecc "
+             "pack is running"} if st else {})})
+    return 0
+
+
+def bytecode(roots) -> "list[str]":
+    """f5_10 K-071 (a): every `__pycache__` folder and every .pyc/.pyo file under the given folders, recursively, links
+    not followed. Python reads a timestamp-valid .pyc in place of its .py even under -I -B, so a planted one would run
+    instead of the pinned source; the engine refuses to run while any is there (no sibling module is imported first)."""
+    hits = []
+    own = _own_cache()
+    pfx = getattr(sys, "pycache_prefix", None)      # debugger f4_11 D5: -X pycache_prefix survives -I
+    if pfx:
+        roots = list(roots) + [pfx + os.path.realpath(r) for r in roots]
+    for root in roots:
+        if os.path.islink(root):        # debugger f4_11 D1: a linked root is refused, never skipped (and never followed)
+            hits.append(root); continue
+        if not os.path.isdir(root):
+            continue
+        for dp, dns, fns in os.walk(root, followlinks=False):
+            for n in sorted(dns) + sorted(fns):
+                q = os.path.join(dp, n)
+                if (n == "__pycache__" or n.lower().endswith((".pyc", ".pyo"))) and q not in own:
+                    hits.append(q)
+                elif n in dns and os.path.islink(q):
+                    hits.append(q)      # debugger f4_11 D2: a linked subfolder is refused (the pin and the install hold none)
+            dns[:] = [d for d in dns if d != "__pycache__"]
+    return sorted(hits)
+
+
+def _own_cache() -> set:
+    """debugger f4_11 D3: the one pyc importlib wrote for this very module while loading it (a launch without -B), and its
+    folder when it holds nothing else, are not refused when that pyc holds exactly the code of ecc.py as it is now.
+    A forged one (other code) is still refused; it has already run (K71-SELF, the limit stays)."""
+    c = globals().get("__cached__")
+    if not c or not os.path.isfile(c) or os.path.islink(c):
+        return set()
+    try:
+        import marshal
+        with open(c, "rb") as f:
+            b = f.read()
+        src = Path(__file__).read_bytes()
+        if marshal.loads(b[16:]) != compile(src, __file__, "exec", dont_inherit=True):
+            return set()
+    except Exception:
+        return set()
+    d = os.path.dirname(c)
+    return {c, d} if os.listdir(d) == [os.path.basename(c)] else {c}
+
+
+def _refuse_bytecode(ctx) -> "int | None":
+    """f5_10 K-071 (a), the folders: the installed extension folder (engine, data, docs, i18n) and the pinned folders (<state>/ecc/pins)."""
+    roots = [str(HERE.parent)]
+    if ctx.get("state"):
+        roots.append(os.path.join(str(ctx["state"]), state_name(), "pins"))
+    hits = bytecode(roots)
+    if not hits:
+        return None
+    out({"ecc": "refused", "refused": "engine-bytecode", "paths": hits[:50], "paths_count": len(hits),
+         "conflicts": [{"id": "engine-bytecode", "what": f"{len(hits)} __pycache__ folder(s), .pyc file(s) or linked folder(s) in the installed "
+                        "or pinned folders: Python could run them in place of the pinned source, since a launch without -B writes "
+                        "__pycache__ and swarmer runs python3 -I -B",
+                        "guarantee": "only the pinned .py sources run", "where": hits[0],
+                        "choices": ["remove them (rm -r), then run the command again"] +
+                                   (["a linked folder listed here: replace the link by a real folder holding a copy of its "
+                                     "content, or remove the link (rm -r removes the link only, and the engine then no longer "
+                                     "sees what it pointed to)"] if any(os.path.islink(h) for h in hits) else [])}]})     # V11-5
+    return 2
+
+
+# AMENDMENT_13 (K-075, sentinel11-1): the run-time allow-list. ENGINE_MANIFEST.tsv lists every file of the installed
+# extension folder (path, bytes, sha256), ecc.py by name only; its own sha256 is this constant, so the list cannot be
+# edited without editing ecc.py, which is the trust root (K71-SELF). tests/gen_engine_manifest.py writes both.
+ENGINE_MANIFEST = "ENGINE_MANIFEST.tsv"
+ENGINE_MANIFEST_SHA256 = "005df998c66620c716c2b83b00c25fb2f6a4aa4db594d3a6ca6cfd3bd763451f"
+
+
+def unpinned(root) -> "list[str]":
+    """AMENDMENT_13: every entry of the installed extension folder that the pinned ENGINE_MANIFEST.tsv does not list as
+    it is: an extra file (a sibling with a stdlib name, an extension module .so/.pyd), an extra folder (a package
+    folder), any link (a linked file or folder), a non-regular file, a listed file that is missing or whose size or
+    sha256 differs; then every engine module that the import system would not load from this folder. Links are never
+    followed. A manifest that is missing, linked, unreadable or not the pinned one is itself a hit (fail closed)."""
+    import hashlib, stat
+    root = str(root); mp = os.path.join(root, ENGINE_MANIFEST)
+    try:
+        st = os.lstat(mp)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > (1 << 20):
+            return [mp]
+        with open(mp, "rb") as f:
+            mb = f.read()
+    except OSError:
+        return [mp]
+    if hashlib.sha256(mb).hexdigest() != ENGINE_MANIFEST_SHA256:
+        return [mp]
+    want = {}
+    for ln in mb.decode("utf-8", "replace").splitlines()[1:]:
+        c = ln.split("\t")
+        if len(c) == 3:
+            want[c[0]] = (c[1], c[2])
+    dirs = {""}
+    for q in want:
+        parts = q.split("/")[:-1]
+        dirs |= {"/".join(parts[:i]) for i in range(1, len(parts) + 1)}
+    own = _own_cache(); hits = []; seen = set(); blobs = {}
+    if os.path.islink(root) or not os.path.isdir(root):
+        return [root]
+    for dp, dns, fns in os.walk(root, followlinks=False):
+        rel = os.path.relpath(dp, root); rel = "" if rel == "." else rel.replace(os.sep, "/")
+        keep = []
+        for n in sorted(dns):
+            q = os.path.join(dp, n); r = (rel + "/" if rel else "") + n
+            if q in own:
+                continue
+            if os.path.islink(q) or r not in dirs:
+                hits.append(q)
+            else:
+                keep.append(n)
+        dns[:] = keep
+        for n in sorted(fns):
+            q = os.path.join(dp, n); r = (rel + "/" if rel else "") + n
+            if q in own or r == ENGINE_MANIFEST:
+                continue
+            seen.add(r)
+            try:
+                st = os.lstat(q)
+            except OSError:
+                hits.append(q); continue
+            w = want.get(r)
+            if w is None or not stat.S_ISREG(st.st_mode):
+                hits.append(q); continue
+            if w[1] == "-":         # ecc.py itself: by name only (K71-SELF)
+                continue
+            if str(st.st_size) != w[0]:
+                hits.append(q); continue
+            with open(q, "rb") as f:
+                b = f.read()
+            if hashlib.sha256(b).hexdigest() != w[1]:
+                hits.append(q)
+            else:
+                blobs[os.path.realpath(q)] = b      # debugger f4_12 DB12-2: the bytes hashed are the bytes run
+    hits += [os.path.join(root, *q.split("/")) for q in sorted(set(want) - seen)]
+    if not hits:        # the modules: each engine sibling must resolve to its pinned file, never to another sys.path entry
+        import importlib.machinery as M
+        eng = os.path.realpath(os.path.join(root, "engine"))
+        for q in sorted(want):
+            if not (q.startswith("engine/") and q.endswith(".py") and q.count("/") == 1) or q == "engine/ecc.py":
+                continue
+            m = q[len("engine/"):-3]; f = os.path.join(eng, m + ".py")
+            spec = M.PathFinder.find_spec(m)
+            got = getattr(sys.modules.get(m), "__file__", None)
+            if spec is None or not spec.origin or os.path.realpath(spec.origin) != f or \
+                    (got is not None and os.path.realpath(got) != f):
+                hits.append(f + " (resolves to " + str(spec.origin if spec else None) + ("" if got is None else ", loaded from " + str(got)) + ")")
+            else:
+                _PINNED[m] = (f, blobs[f], want[q][1])
+    return sorted(hits)
+
+
+_PINNED = {}
+
+
+class _PinnedLoader(importlib.machinery.SourceFileLoader):
+    """debugger f4_12 DB12-2 (AX-RACE): an engine module is compiled from the very bytes unpinned() hashed, never
+    re-read from disk after the check (no check-then-use window), and no pyc is read or written for it.
+    f4_13 K-076: the sha256 test below is defence only, outside the guarantee: _PINNED holds only bytes whose sha256
+    already equals the manifest's, so it can fail only after an in-process write to _PINNED (debugger f4_13 DP-5, an
+    equivalent mutant: no test can fail without it)."""
+    def get_code(self, fullname):
+        f, b, h = _PINNED[fullname]
+        if hashlib.sha256(b).hexdigest() != h:
+            raise ImportError("engine-unpinned: " + f)
+        return compile(b, self.path, "exec", dont_inherit=True)
+
+
+class _PinnedFinder:
+    """The only finder that serves an engine module once the check passes (meta_path[0]); the engine folder is then off
+    sys.path (f4_13 K-076), so no other name can be served from it, whatever is written there later. f4_13 DB13-1/DB13-2:
+    asked for any name it does not serve, it takes off sys.path again every entry that resolves to the engine folder
+    now (a relative entry or '' that does so only after a chdir of the host), before PathFinder looks; side effect: such
+    an entry is then gone from the host's sys.path."""
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        e = _PINNED.get(name)
+        if e is None:       # debugger f4_13 DB13-1: a relative entry (or '') that resolves to the folder only after a chdir
+            sys.path[:] = _off(sys.path, _ENG)
+        return importlib.util.spec_from_file_location(name, e[0], loader=_PinnedLoader(name, e[0])) if e else None
+
+
+def _refuse_unpinned(root=None) -> "int | None":
+    """AMENDMENT_13: rc 2 `engine-unpinned` when the installed extension folder is not exactly the pinned list.
+    f4_13 K-076 + sentinel12-1 (AMENDMENT_14): the check runs with the engine folder right after the stdlib (placed again,
+    so a second main() in one process checks as the first), and whatever its outcome the folder is then taken off
+    sys.path before anything else is imported: an engine module is served only by _PinnedFinder from its verified
+    bytes, and a name the running stdlib lacks (msvcrt, tomllib on 3.8-3.10, fcntl, nt, _winapi, any other) can no
+    longer fall through to a file written in the folder after the check."""
+    _PINNED.clear()
+    sys.path[:] = _place_here(sys.path, _ENG)
+    try:
+        hits = unpinned(root or HERE.parent)
+    finally:
+        sys.path[:] = _off(sys.path, _ENG)
+        _uncache(_ENG)      # AMENDMENT_16 (arbitro14-1)
+    if not hits:
+        if _PinnedFinder in sys.meta_path:
+            sys.meta_path.remove(_PinnedFinder)
+        sys.meta_path.insert(0, _PinnedFinder)
+        return None
+    _PINNED.clear()
+    # f4_19 (AMENDMENT_29 item 5, avversario-18-9): the repair names the project's own swarm folder (sciame/ in Italian)
+    ext = HERE.parent
+    sw = f"{ext.parent.parent.name}/extensions/ecc" if ext.parent.name == "extensions" else "swarmer/extensions/ecc"
+    out({"ecc": "refused", "refused": "engine-unpinned", "paths": hits[:50], "paths_count": len(hits),
+         "conflicts": [{"id": "engine-unpinned", "what": f"{len(hits)} entr{'y' if len(hits) == 1 else 'ies'} of the installed "
+                        "extension folder that its pinned ENGINE_MANIFEST.tsv does not list as they are (an extra file, folder "
+                        "or link, a changed or missing file, or an engine module that would load from elsewhere): Python could "
+                        "run them in place of the pinned source",
+                        "guarantee": "only the files of the pinned manifest are in the extension folder, and the engine "
+                                     "modules load from their bytes as checked, with the folder off sys.path after "
+                                     "the check (ecc.py itself is the trust root: K71-SELF)",
+                        "where": hits[0],
+                        "choices": [f"copy the extension folder again from its pin: rm -rf {sw}, then "
+                                    f"cp -R PACKAGE/ecc {sw}, since `extensions --remove` and `--add` do not "
+                                    "change the folder; or remove the extra entries; then run the command again"]}]})
+    return 2
+
+
+def main(argv=None, ctx=None):
+    try:
+        ctx = dict(ctx or {})
+        rb = _refuse_bytecode(ctx)      # f5_10 K-071 (a): before any argument is parsed and any sibling module is imported
+        if rb is None:
+            rb = _refuse_unpinned()     # AMENDMENT_13 (K-075, sentinel11-1): the allow-list, before any sibling import
+        if rb is not None:
+            return rb
+        i18n = ctx.get("i18n") if isinstance(ctx.get("i18n"), dict) else {}
+        ps = build_parser(i18n.get("commands"))     # f4_19 RV2: the aliases of the install's language
+        a = ps.parse_args(list(sys.argv[1:] if argv is None else argv))
+        state = state_of(ctx)
+        _plain_state(state)         # f4_19 (AMENDMENT_29 item 7): before any read or write of ecc's state
+        c = ps.canon.get(a.cmd, a.cmd) or "status"      # f4_19 RV2: an alias runs its command
+        if a.enable_hooks:          # f4_19 RV7 (avversario I3, debugger D6; HA10, U-ab96aecc1f56)
+            raise Usage("--enable-hooks: not supported by swarmer-ecc 1.0, which is verified without ECC's hook runtime "
+                        "(HA10, U-ab96aecc1f56); ecc install --plan names the --no-hooks command")
+        if c == "status":
+            return status(state, ctx)
+        if c == "route":
+            if not a.item:
+                raise Usage("ecc route ITEM")
+            return route_cli(state, ctx, a.item)
+        if c == "uninstall" and not a.plan:
+            raise Usage("ecc uninstall --plan: swarmer never runs ECC's uninstaller")
+        fn = {"sync": cmd_sync, "ledger": cmd_ledger, "check": cmd_check, "install": cmd_install,
+              "snapshot": lambda s, x, y: cmd_snap(s, x, y, "SNAPSHOT.tsv"),
+              "record-install": lambda s, x, y: cmd_snap(s, x, y, "POST.tsv"),
+              "uninstall": lambda s, x, y: cmd_snap(s, x, y, "U0.tsv"),
+              "restore": cmd_restore, "update": cmd_update, "pin": cmd_pin, "audit": cmd_audit, "names": cmd_names,
+              "pack": cmd_pack, "affected": cmd_affected}[c]
+        return fn(state, ctx, a)
+    except StatePath as e:      # f4_19 (AMENDMENT_29 item 7): the status shape, so no reader of status sees «absent»
+        out({"ecc": "refused", "refused": "state path", "roots": [], "other_targets": [],
+             "conflicts": [{"id": "state-path", "what": str(e), "guarantee": "ecc's state stays in the project's plain folders",
+                            "where": str(ctx.get("state")), "choices": ["remove the link or file it names, then run again"]}]})
+        return 2
+    except Usage as e:
+        print(f"ecc: {e}", file=sys.stderr)
+        return 1
+    except PermissionError as e:    # f4_20 revision RV7 (debugger D7): a state file ecc cannot read or write is named
+        print(f"ecc: {e.filename or e} cannot be read or written: {e.strerror}. Give it back its permissions, for example "
+              "chmod u+rw on it, then run the command again", file=sys.stderr)
+        return 1
+    except ValueError as e:     # debugger F3 (N10): a merge without a ruling is a finding, exit 2
+        if type(e).__name__ in ("TSVRefused", "UnicodeDecodeError", "JSONDecodeError"):   # debugger-18 D4: never a traceback
+            print(f"ecc: a stored file is unreadable ({str(e)[-200:]}): run again the command that writes it: ecc ledger "
+                  "--from DIR for the ledger and the pin's tables, ecc install --plan --from DIR for the plan, ecc snapshot "
+                  "for the snapshot store before ECC's install", file=sys.stderr)
+            return 1
+        if not str(e).startswith("MERGE-UNDECIDED"):
+            raise
+        out({"ledger": "unchanged", "findings_count": 1, "findings": [str(e)]})
+        return 2
+    except Layout as e:     # the status shape, so that every reader of status sees a conflict, never «absent»
+        act = Path(ctx["state"]) / "ACTIVE"
+        out({"ecc": "unreadable", "active": act.read_text(encoding="utf-8").strip() if act.is_file() else None,
+             "roots": [], "other_targets": [], "refused": "state layout",
+             "conflicts": [{"id": "state-layout", "what": str(e), "guarantee": "the state folder swarmer passes",
+                            "where": str(ctx["state"]), "choices": ["run it as `swarmer ecc …`"]}]})
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+#==== swarmer.sh: file extensions/ecc/engine/ecc_audit.py ====
+"""swarmer-ecc: the D7 audit across channels and targets (C-10, with H-036's correction).
+
+Front-matter keys are checked against a per-target allowlist; `core.hooksPath` is asked of git itself
+(`git config --show-origin --get-all core.hooksPath`) in the user's project, because only git resolves include,
+includeIf, config.worktree, the global and system files and GIT_CONFIG_*; with no git the answer is «not read»,
+never «clean». git is never run inside the ECC clone.
+"""
+from __future__ import annotations
+import json, os, re, shutil, stat, subprocess
+from pathlib import Path
+
+# the keys swarmer itself writes (generate.py agent()) plus the documented descriptive keys of each target
+CODE_EXT = (".js", ".mjs", ".cjs")      # architetto f4_9 A6: a workflow file, in any case
+ALLOW = {
+    "claude": {"name", "description", "model"},
+    "codex": {"name", "description", "developer_instructions", "model"},
+    "antigravity": {"name", "description", "model", "subagent", "mainAgent"},
+    "gemini": {"name", "description", "model"},
+    "agents": {"name", "description", "license", "metadata", "compatibility"},   # the open Agent Skills format
+    "claude-skills": {"name", "description", "license", "metadata", "compatibility", "argument-hint",
+                      "disable-model-invocation"},   # f4 C14 (4); keys swarmer itself writes
+    # architetto f4_8 K-053 (VERDICT §6.1): Claude Code 2.1.330 loads .claude/commands/**.md through the skill reader
+    # (A9e(…, "Custom command"), which validates «hooks»), so a command has the skill allowlist plus its documented
+    # «model»; «allowed-tools» stays a PRIVILEGE finding, any other key a finding to look at
+    "commands": {"name", "description", "license", "metadata", "compatibility", "argument-hint",
+                 "disable-model-invocation", "model"},
+    # architetto f4_9 A6: Claude Code 2.1.330 also reads the user folders output-styles/ (front matter: name, description,
+    # keep-coding-instructions, force-for-plugin, as its bundle names them) and workflows/ (.js, code: every file is a
+    # finding, no key is allowed)
+    "output-styles": {"name", "description", "keep-coding-instructions", "force-for-plugin"},
+    "workflows": set(),
+}
+PRIVILEGE = {"hooks", "mcpServers", "mcp_servers", "memory", "tools", "allowed-tools", "allowedTools", "permissionMode",
+             "sandbox_mode", "approval_policy", "skills", "isolation", "background"}
+# f4_7 K-043 (VERDICT §6.1, AMENDMENT_8): the settings keys whose value Claude Code runs as a command or a script, read
+# from the settings schema of Claude Code 2.1.330 (its describe() text, read as text, never run): a hook in all but name
+COMMAND_KEYS = ("apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "fileSuggestion", "gcpAuthRefresh", "otelHeadersHelper",
+                "processWrapper", "proxyAuthHelper", "sshHostCommands", "statusLine", "subagentStatusLine")
+# debugger f4_7 F4 (P9, X10's class): Claude Code 2.1.330's own «shellSettings» lists (fUl, Wta in its bundle, read as
+# bytes) add policyHelpers at the top, and the executable paths bwrapPath, ripgrep and socatPath under «sandbox»
+SHELL_KEYS = ("policyHelpers",)
+SANDBOX_COMMAND_KEYS = ("bwrapPath", "ripgrep", "socatPath")
+AGENT_DIRS = {"claude": (".claude/agents", ".md"), "codex": (".codex/agents", ".toml"),
+              "antigravity": (".agents/agents", ".md"), "gemini": (".gemini/agents", ".md"),
+              "agents": (".agents/skills", "SKILL.md"), "claude-skills": (".claude/skills", "SKILL.md"),
+              "commands": (".claude/commands", ".md"), "output-styles": (".claude/output-styles", ".md"),
+              "workflows": (".claude/workflows", CODE_EXT)}
+# architetto f4_8: every target folder is walked recursively (K-053: commands/sub/x.md is «sub:x»; arbitro-6 V7-2:
+# agents/sub/a.md), and a name matches in any case (K-054: CC's /^skill\.md$/i; «.MD», «.Toml»), over-reporting
+FLAT_TARGETS = ("claude", "claude-skills", "commands", "output-styles", "workflows")     # what the harness reads under CLAUDE_CONFIG_DIR
+# architetto f4_8 architetto-7-1 (C15): settings «env» reaches every command the harness starts (NODE_OPTIONS, PATH,
+# LD_PRELOAD, BASH_ENV …); no name list is complete, so every name is reported (never a value), the safe side
+ENV_KEY = "env"
+# architetto f4_8 C13 and its class: what a plugin brings that the harness runs without a model turn, from Claude
+# Code 2.1.330's plugin schema (read as bytes): MCP servers (.mcp.json, «mcpServers»), LSP servers (.lsp.json,
+# «lspServers»), monitors (monitors/monitors.json, «monitors»: «unsandboxed, same trust tier as hooks») and the
+# «settings» a plugin merges into the user's
+PLUGIN_FILES = {".mcp.json": "mcpServers", ".lsp.json": "lspServers"}
+PLUGIN_KEYS = ("mcpServers", "lspServers", "monitors", "channels", "workflows", "themes")
+# architetto f4_9 A6 (f4_8 VERDICT §6.6), from Claude Code 2.1.330's plugin schema read as bytes: «workflows» (a
+# workflows directory or .js file, also «experimental.workflows») is code, a command; «channels» and «themes» are
+# «@internal» and what the harness does with them is not verified, so they are reported (over-reporting); a manifest's
+# «outputStyles» names .md files whose front matter is read like commands (MANIFEST_MD_KEYS)
+PLUGIN_KEY_PRIVILEGE = {"monitors": "command", "workflows": "command", "channels": "mcpServers"}
+# architetto f4_8 architetto-7-1 (X10): a marketplace «headersHelper» (url sources, archive entries) and a plugin
+# source {"source": "command", "command": …} are shell commands the harness runs at add, install, update and refresh
+HELPER_KEYS = ("headersHelper",)
+# architetto f4_8: in a plugin tree, the front matter of commands/, skills/ and agents/ is read for these keys only
+# (CC ignores hooks and mcpServers in plugin agents, k5n, but not in plugin skills and commands: over-reporting)
+PLUGIN_MD_DIRS = ("commands", "skills", "agents", "output-styles")
+MANIFEST_MD_KEYS = ("commands", "skills", "agents", "outputStyles")
+
+
+def _in_md_dir(path: str, base: str, dirs=PLUGIN_MD_DIRS) -> bool:
+    """architetto f4_8 R8 G3 (prestazioni-8c, A-p2): a plugin .md is a component when commands/, skills/ or agents/ is a
+    folder of its path below the walk's base, never an ancestor of the base (a HOME under a folder named «skills»)."""
+    path, base = os.path.normpath(path), os.path.normpath(base)
+    if not path.startswith(base.rstrip(os.sep) + os.sep):
+        return False
+    # architetto f4_9 K-063: a folder name in any case (a case-insensitive file system serves «Commands» as commands)
+    return any(x.lower() in dirs for x in path[len(base.rstrip(os.sep)) + 1:].split(os.sep)[:-1])
+PLUGIN_MD_KEYS = ("hooks", "mcpServers", "unparsable-key")
+
+
+KEY = r"[\"']?([A-Za-z_][A-Za-z0-9_-]*)[\"']?"
+
+# debugger f4_5 F9 (B03, B05): every file the audit reads is opened without blocking, must be a regular file once open
+# (a FIFO, a device or a link to one is not), and is read up to READ_CAP bytes; anything else raises Unreadable, which
+# the caller turns into the finding «unreadable», never a hang, a MemoryError or a traceback.
+READ_CAP = 64 << 20
+
+
+class Unreadable(OSError):
+    pass
+
+
+def _read(p, encoding="utf-8-sig", errors="strict") -> str:
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    except OSError as e:
+        raise Unreadable(f"cannot be opened: {e.strerror}") from None
+    with os.fdopen(fd, "rb") as fh:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise Unreadable("not a regular file")
+        b = fh.read(READ_CAP + 1)
+    if len(b) > READ_CAP:
+        raise Unreadable(f"larger than {READ_CAP} bytes")
+    return b.decode(encoding, errors)
+
+
+def _unreadable(sname, fq, e, priv=("hooks",)) -> dict:
+    return {"target": "claude", "scope": sname, "file": fq, "keys": ["unreadable"], "privilege": list(priv), "why": str(e)[:200]}
+
+
+def _expand(path: str, home) -> str:
+    """debugger f4_5 F12 (P8): «~» is the audit's home, not the process's HOME."""
+    if home is not None and (path == "~" or path.startswith("~/")):
+        return str(Path(home)) + path[1:]
+    return os.path.expanduser(path)
+
+
+def front_keys(p: Path) -> list[str]:
+    """f4 C14: quoted keys, TOML tables and dotted keys (the whole file), YAML flow mappings. Over-reporting is the
+    safe side: a key found where the harness would not read it is a finding to look at, not a silent pass."""
+    t = _read(p, errors="replace")     # debugger f4_5 F9; f4_4 K-029 (V2 Q5b): front matter after a UTF-8 BOM
+    if os.path.splitext(os.path.basename(os.fspath(p)))[1].lower() == ".toml":     # f4_8 (K-054's class): «.TOML» too; R8 G4c: a str or a Path
+        # architetto f4_9 K-062, arbitro-7 (E29p): one strict reader on every interpreter (ecc_toml, stdlib only) gives
+        # the keys; a text it refuses, invalid TOML included, is «unparsable» on 3.10 as on 3.14. Where tomllib exists it
+        # is a second reader: a document it refuses or reads otherwise is «unparsable» too (fail closed, never a pass)
+        import ecc_toml
+        def walk(o):
+            # architetto f4_9 R9 (T9-REC, avversario P1): the same pre-order as the recursive walk of d64bf8c2, with an
+            # explicit stack, so no tree depth can raise RecursionError here
+            out, st = [], [iter(o.items())]
+            while st:
+                try:
+                    k, v = next(st[-1])
+                except StopIteration:
+                    st.pop(); continue
+                out.append(k)
+                if isinstance(v, dict):
+                    st.append(iter(v.items()))
+                elif isinstance(v, list):
+                    st.append(kv for i in v if isinstance(i, dict) for kv in i.items())
+            return out
+        try:
+            doc = ecc_toml.loads(t)
+        except ecc_toml.TomlError as e:     # the keys read before the refusal are listed too
+            return walk(e.partial) + ["unparsable"]
+        except RecursionError:              # architetto f4_9 R9: a guard behind D1's bound, never a traceback
+            return ["unparsable"]
+        ks = walk(doc)
+        try:
+            import tomllib
+        except ImportError:
+            return ks
+        try:
+            same = tomllib.loads(t) == doc
+        except (ValueError, RecursionError):
+            same = False
+        return ks if same else ks + ["unparsable"]
+    if not t.startswith("---"):
+        return []
+    # debugger f4_7 F1 (C11): a bare CR is a line break in YAML 1.1 and 1.2, and NEL, LS and PS are breaks in 1.1;
+    # the regexes below and _plain_top split on «\n» only, so every break is made a «\n» first
+    t = re.sub("\r\n?|[\x85\u2028\u2029]", "\n", t)
+    end = t.find("\n---", 3); fm = t[3:end]
+    ks = [m.group(1) for m in re.finditer(r"^" + KEY + r"\s*:", fm, re.M)]
+    for line in fm.splitlines():
+        if line.lstrip().startswith("{") or (":" in line and "{" in line.split(":", 1)[1]):
+            ks += [m.group(1) for m in re.finditer(r"[{,]\s*" + KEY + r"\s*:", line)]
+    if not _plain_top(fm):
+        ks.append("unparsable-key")
+    return ks
+
+
+TOP_KEY = re.compile(r"^" + KEY + r"\s*:")
+
+
+def _plain_top(fm: str) -> bool:
+    """f4_7 K-045 (VERDICT §6.3, AMENDMENT_8): the top level of the front matter is read by the regex above only when
+    every line is one the regex can spell: blank, a comment, a column-0 key without an escape (KEY), a column-0
+    flow mapping closed on its line, or, after a key, an indented line or a «-» item (its value). Anything else a YAML
+    1.1 reader may turn into a top-level key: a merge key «<<», an explicit «? key», an escape in a quoted key, a tag
+    «!», an anchor «&» or an alias «*» in key position, an indented or flow top level, text after the opening «---».
+    Then the file fails closed (unparsable-key), the safe side the module states."""
+    lines = fm.split("\n")
+    if lines and lines[0].strip():
+        return False        # «--- {hooks: x}» or «---hooks: x»: content on the opening line
+    seen = False
+    for line in lines[1:]:
+        st = line.strip()
+        if not st or st.startswith("#"):
+            continue
+        if line[0] == "\t":
+            return False        # architetto f4_8 arbitro-6 (V7-4): YAML never indents with a tab; a lenient reader may
+                                # read «\thooks: x» after a scalar as a key, so a column-0 tab fails closed
+        if line[0] == " ":
+            if not seen:
+                return False    # an indented first key: the whole top level is indented
+            continue
+        if line[0] == "-" and (len(line) == 1 or line[1] in " \t"):
+            if not seen:
+                return False
+            continue
+        if line[0] == "{":
+            if line.count("{") != line.count("}") or re.search(r"[\\?!&*]", line):
+                return False    # debugger f4_7 F2 (C12): an escape, «?», a tag, an anchor or an alias the flow regex cannot spell
+            seen = True; continue
+        if not TOP_KEY.match(line):
+            return False
+        seen = True
+    return True
+
+
+def hooks_path(project: Path, env=None) -> dict:
+    git = shutil.which("git", path=(env or os.environ).get("PATH"))
+    if not git:
+        return {"state": "not read", "why": "no git on PATH", "values": []}
+    # f4_6 K-041 (VERDICT §6.3): no --show-scope (git 2.26+); --show-origin exists since git 2.8. A git that times out
+    # or cannot be started is «not read», and cmd_audit gives rc 2 for «not read» (fail closed, never «clean»)
+    try:
+        r = subprocess.run([git, "-C", str(project), "config", "--show-origin", "--get-all", "core.hooksPath"],
+                           capture_output=True, text=True, env=env, timeout=20, errors="surrogateescape")
+    except subprocess.TimeoutExpired:
+        return {"state": "not read", "why": "git config timed out (20 s)", "values": []}
+    except OSError as e:
+        return {"state": "not read", "why": f"git could not run: {e.strerror}", "values": []}
+    if r.returncode == 1 and not r.stdout:
+        return {"state": "clean", "values": []}
+    if r.returncode not in (0, 1):
+        return {"state": "not read", "why": r.stderr.strip()[:200], "values": []}
+    vals = [l.split("\t") for l in r.stdout.strip().splitlines()]
+    return {"state": "set", "values": vals}
+
+
+def _hooks_in(o) -> bool:
+    """A plugin manifest that declares hooks: a «hooks» key at the top, or in any entry of a marketplace's «plugins»."""
+    if not isinstance(o, dict):
+        return False
+    return "hooks" in o or any(isinstance(e, dict) and "hooks" in e for e in o.get("plugins", []) if isinstance(o.get("plugins"), list))
+
+
+def _keys_in(o, keys) -> list:
+    """architetto f4_8 C13: the keys of `keys` a plugin manifest declares, at the top or in an entry of «plugins»."""
+    if not isinstance(o, dict):
+        return []
+    ents = [o] + [e for e in (o.get("plugins") if isinstance(o.get("plugins"), list) else []) if isinstance(e, dict)]
+    ks = {k for e in ents for k in keys if e.get(k) is not None}
+    # architetto f4_9 A6: «experimental.workflows» (the schema's own name), at the top or in an entry
+    ks |= {"experimental." + k for e in ents if isinstance(e.get("experimental"), dict)
+           for k in keys if e["experimental"].get(k) is not None}
+    return sorted(ks)
+
+
+def _helpers(o, prefix="") -> list:
+    """architetto f4_8 architetto-7-1 (X10): the JSON paths of every «headersHelper» and every {"source": "command"}
+    anywhere in o (settings, known_marketplaces.json, marketplace.json, plugin.json). Iterative, so a deep file costs
+    no recursion; over-reporting (a helper the harness would not run is a finding to look at)."""
+    out, stack = [], [(prefix, o)]
+    while stack:
+        path, v = stack.pop()
+        if isinstance(v, dict):
+            for k in HELPER_KEYS:
+                if v.get(k) is not None:
+                    out.append(f"{path}.{k}".lstrip("."))
+            if v.get("source") == "command":
+                out.append(f"{path}.source".lstrip(".") + "=command")
+            stack.extend((f"{path}.{k}", x) for k, x in v.items() if isinstance(x, (dict, list)))
+        elif isinstance(v, list):
+            stack.extend((f"{path}[{i}]", x) for i, x in enumerate(v) if isinstance(x, (dict, list)))
+    return sorted(out)
+
+
+def _settings_cmd(so: dict, where="") -> list:
+    """The command channels of one settings object (f4_7 K-043, D4; f4_8 env and helpers): the names, never values."""
+    cmd = [where + k for k in COMMAND_KEYS + SHELL_KEYS if so.get(k) is not None]     # f4_7 K-043: any value but null
+    sb = so.get("sandbox")
+    cmd += [f"{where}sandbox.{k}" for k in SANDBOX_COMMAND_KEYS if isinstance(sb, dict) and sb.get(k) is not None]
+    ev = so.get(ENV_KEY)
+    if isinstance(ev, dict):
+        cmd += [f"{where}env.{k}" for k in sorted(ev)]
+    elif ev is not None:
+        cmd.append(f"{where}env")       # not an object: what the harness would export is not known, the safe side
+    cmd += [where + h for h in _helpers(so)]
+    return cmd
+
+
+# f4_5 K-034 (V2 Q3: a plugin folder linked to /usr took 18.7-20.4 s): the plugin walk is bounded. A link whose target
+# lies under a plugin root (the scope's plugins/ folder, a local extraKnownMarketplaces source, a known_marketplaces.json
+# installLocation) is followed; a link to anywhere else is followed for at most LINK_CAP entries, and one audit walks at
+# most CAP entries. Past either cap the walk stops there and gives a finding (link-cap, audit-cap), never a silent pass.
+# Entry counts, not a clock, so the outcome does not depend on the machine's load.
+LINK_CAP = 20000
+CAP = 400000
+# f4_12 AMENDMENT_13 (PF15-CC (c)): the commands target (.claude/commands in the project, the home and CLAUDE_CONFIG_DIR,
+# one count for all three) has its own entry cap, because each of its .md files is read (front_keys): at CAP it took
+# 9.73 s. Past CMD_CAP the walk stops with the same audit-cap finding (rc 2). An entry count, not a clock: the outcome is
+# the same on every machine. The value is measured (MERGE.md, PF15-CC): the worst case at CMD_CAP stays at or under ~2.5 s.
+CMD_CAP = 85000
+
+
+class Walk:
+    """The state one audit's plugin walks share: the folders already entered (by realpath, so a link loop or a
+    marketplace reached twice is walked once) and the entry count against CAP."""
+    def __init__(self, cap=None):
+        self.seen, self.n, self.capped = set(), 0, False
+        self.cap = CAP if cap is None else cap       # f4_12 AMENDMENT_13: CMD_CAP for the commands target
+
+
+def _under(t: str, roots) -> bool:
+    return any(t == r or t.startswith(r.rstrip(os.sep) + os.sep) for r in roots)
+
+
+def _rel(q: str, rel: Path) -> str:
+    return str(Path(q).relative_to(rel)) if q.startswith(str(rel) + os.sep) else q
+
+
+def plugin_hooks(sd: Path, rel: Path, sname: str, allowed=(), w=None, home=None) -> list:
+    """f4_4 K-028 (V2 Q7): Claude Code loads a plugin's hooks from its hooks/hooks.json (found without any manifest
+    line) and from a «hooks» key of .claude-plugin/plugin.json (or of a marketplace.json entry). Every such file under
+    <harness>/plugins/ (cache/ and marketplaces/ alike, enabled or not: the audit cannot know what the harness enables) is
+    a finding; an unparsable manifest is a finding too, never a silent pass. ECC itself ships both files at 4adeee67."""
+    base = sd / "plugins"
+    return _walk_hooks(base, rel, sname, list(allowed) + [os.path.realpath(base)], w or Walk(), home)
+
+
+def _plugin_sources(o, root: Path, home) -> list:
+    """debugger f4_5 F11 (B04): the folders of a marketplace.json's plugins with a local source (a string path, or a dict
+    with a «path»), relative to the marketplace root; a remote source is fetched under plugins/, walked there."""
+    out = []
+    for e in o.get("plugins", []) if isinstance(o, dict) and isinstance(o.get("plugins"), list) else []:
+        src = e.get("source") if isinstance(e, dict) else None
+        src = src.get("path") if isinstance(src, dict) else src
+        if isinstance(src, str) and src:
+            m = Path(_expand(src, home)); m = m if m.is_absolute() else root / m
+            if m.is_dir():
+                out.append(os.path.normpath(str(m)))
+    return out
+
+
+def _manifest_md(o, root: Path, w: "Walk", rel: Path, sname: str):
+    """debugger f4_8 D2 (C18): the .md files a plugin.json's «commands», «agents» and «skills» name (a path, a list
+    of paths, or an object whose values hold a «source» path), relative to the plugin root; a folder is walked like
+    the targets (any-case .md, bounded by CAP and LINK_CAP). (files, findings): a cap is a finding, never dropped."""
+    out, bad = [], []
+    for k in MANIFEST_MD_KEYS:
+        v = o.get(k)
+        vs = [v] if isinstance(v, str) else v if isinstance(v, list) else \
+             [x.get("source") if isinstance(x, dict) else x for x in v.values()] if isinstance(v, dict) else []
+        for s in vs:
+            if not isinstance(s, str) or not s:
+                continue
+            p = Path(s); p = p if p.is_absolute() else root / p
+            if p.is_dir():
+                fs, cf = _skill_files(p, rel, sname, w, lambda n: n.lower().endswith(".md"))
+                out += [str(x) for x in fs]; bad += [dict(x, privilege=["hooks"]) for x in cf]
+            elif os.path.lexists(p) and str(p).lower().endswith(".md"):
+                out.append(os.path.normpath(str(p)))
+    return out, bad
+
+
+def _walk_hooks(base: Path, rel: Path, sname: str, allowed, w: "Walk", home=None) -> list:
+    """debugger f4_4 F6 (A02a): a linked plugin folder is entered (a link loop is entered once, by realpath).
+    f4_5 K-034: bounded as LINK_CAP and CAP say; folders in sorted order, depth first, files before subfolders."""
+    out = []
+    if w.capped or not base.is_dir():
+        return out
+    stack = [(str(base), None)]
+    while stack:
+        d, link = stack.pop()
+        if link is not None and link["over"]:
+            continue
+        rp = os.path.realpath(d)
+        if rp in w.seen:
+            continue
+        w.seen.add(rp)
+        # f4_5 R5 (prestazioni-5a, PF15-L flat): count while iterating and stop one entry past the nearer cap, so one flat
+        # folder costs O(cap), not O(its size); only the kept entries are sorted. Past a cap the outcome is the same finding.
+        budget = w.cap - w.n + 1
+        if link is not None:
+            budget = min(budget, LINK_CAP - link["n"] + 1)
+        try:
+            ents = []
+            with os.scandir(d) as it:
+                for e in it:
+                    ents.append(e)
+                    if len(ents) >= budget:
+                        break
+            ents.sort(key=lambda e: e.name)
+        except OSError as e:       # debugger f4_5 F9 (B05): an unreadable folder is a finding, never a silent pass
+            if os.path.isdir(d):
+                out.append(_unreadable(sname, _rel(d, rel), f"folder: {e.strerror}"))
+            continue
+        w.n += len(ents)
+        if w.n > w.cap:
+            w.capped = True
+            out.append({"target": "claude", "scope": sname, "file": _rel(d, rel), "keys": ["audit-cap"], "privilege": ["hooks"],
+                        "why": f"the plugin walk passed {w.cap} entries: the rest is not read"})
+            return out
+        if link is not None:
+            link["n"] += len(ents)
+            if link["n"] > LINK_CAP:
+                link["over"] = True
+                out.append({"target": "claude", "scope": sname, "file": _rel(link["path"], rel), "keys": ["link-cap"],
+                            "privilege": ["hooks"], "why": f"a link to {os.path.realpath(link['path'])}, outside the plugin "
+                            f"roots, holds more than {LINK_CAP} entries: the rest is not read"})
+                continue
+        dname = os.path.basename(d).lower(); subs = []     # architetto f4_9 K-063: names compared in lower case
+        for e in ents:
+            try:
+                isdir = e.is_dir()          # a link to a folder is a folder here (followed)
+            except OSError:
+                isdir = False
+            if isdir:
+                lk = link
+                if lk is None and e.is_symlink() and not _under(os.path.realpath(e.path), allowed):
+                    lk = {"n": 0, "over": False, "path": e.path}
+                subs.append((e.path, lk)); continue
+            fn = e.name.lower()
+            hookfile = fn == "hooks.json" and dname == "hooks"
+            manifest = fn in ("plugin.json", "marketplace.json") and dname == ".claude-plugin"
+            # debugger f4_8 D5 (A1): _rel (Path.relative_to, O(depth) Path objects) only for a file that is reported or
+            # read, never for every entry of the walk (18 344 calls under a link to /usr: 0.12 s -> 0.66 s)
+            if fn in PLUGIN_FILES or (fn == "monitors.json" and dname == "monitors"):     # architetto f4_8 C13
+                fq = _rel(e.path, rel)
+                k = PLUGIN_FILES.get(fn, "monitors")
+                out.append({"target": "claude", "scope": sname, "file": fq, "keys": [k],
+                            "privilege": [k if k != "monitors" else "command"], "channel": "plugin"}); continue
+            if fn.endswith(CODE_EXT) and _in_md_dir(e.path, str(base), ("workflows",)):     # architetto f4_9 A6
+                out.append({"target": "claude", "scope": sname, "file": _rel(e.path, rel), "keys": ["workflows"],
+                            "privilege": ["command"], "channel": "plugin"}); continue
+            if _in_md_dir(e.path, str(base), ("themes",)):     # architetto f4_9 A6: not verified, reported
+                out.append({"target": "claude", "scope": sname, "file": _rel(e.path, rel), "keys": ["themes"],
+                            "privilege": ["themes"], "channel": "plugin"}); continue
+            if fn.endswith(".md") and _in_md_dir(e.path, str(base)):     # architetto f4_8 R8 G3
+                fq = _rel(e.path, rel)
+                try:        # architetto f4_8 (K-053's class in a plugin): a plugin command or skill with front-matter hooks
+                    pk = sorted(set(front_keys(Path(e.path))) & set(PLUGIN_MD_KEYS))
+                except Unreadable as x:
+                    out.append(_unreadable(sname, fq, x)); continue
+                if pk:
+                    out.append({"target": "claude", "scope": sname, "file": fq, "keys": pk, "channel": "plugin",
+                                "privilege": sorted({"hooks" if k == "unparsable-key" else k for k in pk})})
+                continue
+            if not (hookfile or manifest):
+                continue
+            fq = _rel(e.path, rel)
+            try:
+                o = json.loads(_read(e.path))
+            except Unreadable as x:     # debugger f4_5 F9 (B03)
+                out.append(_unreadable(sname, fq, x)); continue
+            except (ValueError, OSError, RecursionError) as x:     # debugger f4_6 D2 (C01): nested too deep is unparsable
+                out.append({"target": "claude", "scope": sname, "file": fq, "keys": ["unparsable"],
+                            "privilege": ["hooks"], **({"why": "nested too deep"} if isinstance(x, RecursionError) else {})}); continue
+            if manifest and not isinstance(o, dict):    # f4_6 K-039: a plugin.json or marketplace.json that is not an object
+                out.append({"target": "claude", "scope": sname, "file": fq, "keys": ["unparsable"], "privilege": ["hooks"],
+                            "why": f"not a JSON object ({type(o).__name__})"}); continue
+            if hookfile or _hooks_in(o):
+                out.append({"target": "claude", "scope": sname, "file": fq, "keys": ["hooks"],
+                            "privilege": ["hooks"], "channel": "plugin"})
+            if manifest:        # architetto f4_8 C13, architetto-7-1: servers, monitors, helpers and merged settings
+                pk = _keys_in(o, PLUGIN_KEYS)
+                if pk:
+                    out.append({"target": "claude", "scope": sname, "file": fq, "keys": pk, "channel": "plugin",
+                                "privilege": sorted({PLUGIN_KEY_PRIVILEGE.get(k.rsplit(".", 1)[-1], k) for k in pk})})
+                # debugger f4_8 D3 (C20): a marketplace entry's «settings» too (with «strict»: false the entry is the
+                # manifest), named by its JSON path
+                ents = [("", o)] + [(f"plugins[{i}].", e) for i, e in enumerate(o.get("plugins") if isinstance(o.get("plugins"), list) else [])
+                                     if isinstance(e, dict)]
+                cmd = _helpers(o)
+                for pre, e in ents:
+                    ps = e.get("settings")
+                    cmd += _settings_cmd(ps, pre + "settings.") if isinstance(ps, dict) else []
+                    if isinstance(ps, dict) and "hooks" in ps:
+                        out.append({"target": "claude", "scope": sname, "file": fq, "keys": ["hooks"], "privilege": ["hooks"],
+                                    "channel": "plugin", "settings": [pre + "settings.hooks"]})
+                cmd = sorted(set(cmd))
+                # debugger f4_8 D2 (C18): plugin.json «commands», «agents», «skills» may name files or folders at any path
+                # under the plugin root («When set, the commands/ directory is not auto-loaded»): their .md front matter
+                # is read for PLUGIN_MD_KEYS, bounded by the same walk
+                if fn == "plugin.json":
+                    mf, mbad = _manifest_md(o, Path(d).parent, w, rel, sname); out += mbad
+                    for p in mf:
+                        if _in_md_dir(p, str(base)) and _under(os.path.realpath(p), [os.path.realpath(base)]):     # R8 G3
+                            continue        # already read by the walk of this tree (no duplicate finding)
+                        try:
+                            pk = sorted(set(front_keys(Path(p))) & set(PLUGIN_MD_KEYS))
+                        except Unreadable as x:
+                            out.append(_unreadable(sname, _rel(p, rel), x)); continue
+                        if pk:
+                            out.append({"target": "claude", "scope": sname, "file": _rel(p, rel), "keys": pk, "channel": "plugin",
+                                        "privilege": sorted({"hooks" if k == "unparsable-key" else k for k in pk}),
+                                        "via": "plugin.json"})
+                if cmd:
+                    out.append({"target": "claude", "scope": sname, "file": fq, "keys": ["command"], "privilege": ["command"],
+                                "channel": "plugin", "settings": cmd})
+            if manifest and fn == "marketplace.json":       # debugger f4_5 F11 (B04): a local plugin source is walked
+                for q in _plugin_sources(o, Path(d).parent, home):
+                    lk = link if link is not None or _under(os.path.realpath(q), allowed) else {"n": 0, "over": False, "path": q}
+                    subs.append((q, lk))
+        stack.extend(reversed(subs))
+    return out
+
+
+def _skill_files(base: Path, rel: Path, sname: str, w: "Walk", match=None):
+    """f4_6 K-038 (VERDICT §6.4, V5-1): every SKILL.md under base, descending into linked folders too (Path.rglob does
+    not follow a symlinked skill folder before 3.13). The K-034 bounds hold: a link whose target is outside base is
+    followed for at most LINK_CAP entries, the audit's skill walks share CAP, and the folders entered are kept by
+    realpath (a loop is entered once). (files, findings); past a cap the finding is link-cap / audit-cap.
+    architetto f4_8: the walk of every target (agents, commands, skills); `match` takes a file name, by default
+    K-054's «skill.md in any case»."""
+    match = match or (lambda n: n.lower() == "skill.md")
+    files, out = [], []
+    if w.capped or not base.is_dir():
+        return files, out
+    allowed = [os.path.realpath(base)]
+    seen = set()        # per base: two targets (agents, claude-skills) with different allowlists each read the same folder
+    stack = [(str(base), None)]
+    while stack:
+        d, link = stack.pop()
+        if link is not None and link["over"]:
+            continue
+        rp = os.path.realpath(d)
+        if rp in seen:
+            continue
+        seen.add(rp)
+        budget = w.cap - w.n + 1
+        if link is not None:
+            budget = min(budget, LINK_CAP - link["n"] + 1)
+        try:
+            ents = []
+            with os.scandir(d) as it:
+                for e in it:
+                    ents.append(e)
+                    if len(ents) >= budget:
+                        break
+            ents.sort(key=lambda e: e.name)
+        except OSError as e:
+            if os.path.isdir(d):
+                out.append(_unreadable(sname, _rel(d, rel), f"folder: {e.strerror}", ()))
+            continue
+        w.n += len(ents)
+        if w.n > w.cap:
+            w.capped = True
+            out.append({"target": "claude", "scope": sname, "file": _rel(d, rel), "keys": ["audit-cap"], "privilege": [],
+                        "why": f"the {'commands' if w.cap != CAP else 'skill'} walk passed {w.cap} entries: the rest is not read"})
+            return files, out
+        if link is not None:
+            link["n"] += len(ents)
+            if link["n"] > LINK_CAP:
+                link["over"] = True
+                out.append({"target": "claude", "scope": sname, "file": _rel(link["path"], rel), "keys": ["link-cap"],
+                            "privilege": [], "why": f"a link to {os.path.realpath(link['path'])}, outside the {base.name} "     # R8 G5 (E28)
+                            f"folder, holds more than {LINK_CAP} entries: the rest is not read"})
+                continue
+        subs = []
+        for e in ents:
+            try:
+                isdir = e.is_dir()          # a link to a folder is a folder here (followed)
+            except OSError:
+                isdir = False
+            if isdir:
+                lk = link
+                if lk is None and e.is_symlink() and not _under(os.path.realpath(e.path), allowed):
+                    lk = {"n": 0, "over": False, "path": e.path}
+                subs.append((e.path, lk))
+            elif match(e.name):
+                files.append(e.path)     # architetto f4_8 R8 G4 (A-p1): a str, not a Path, per file found
+        stack.extend(reversed(subs))
+    # R8 G4b: Path's order on posix (by components) is the str order with the separator as the smallest character
+    return sorted(files, key=lambda x: x.replace(os.sep, "\0")), out
+
+
+def _local_sources(so, s: Path, home=None) -> list:
+    """debugger f4_4 F6 (A02b): (name, raw path, folder) of each extraKnownMarketplaces entry with a local source."""
+    out = []
+    ekm = so.get("extraKnownMarketplaces") if isinstance(so, dict) else None
+    for name, e in (ekm.items() if isinstance(ekm, dict) else []):
+        src = e.get("source") if isinstance(e, dict) else None
+        path = src.get("path") if isinstance(src, dict) else None
+        if not isinstance(path, str):
+            continue        # a remote source is fetched under plugins/marketplaces, walked there
+        m = Path(_expand(path, home)); m = m if m.is_absolute() else s.parent / m
+        m = m.parent.parent if m.is_file() else m       # a file source names .claude-plugin/marketplace.json
+        out.append((name, path, m))
+    return out
+
+
+def _known(sd: Path, rel: Path, sname: str, home=None):
+    """f4_5 K-033 (V2 Q2): plugins/known_marketplaces.json records every marketplace Claude Code has added, a
+    directory one at its installLocation outside plugins/ (read in place). (folders to walk, findings): an entry
+    without a readable installLocation, or a file that does not parse, is a finding, never a silent pass."""
+    f = sd / "plugins" / "known_marketplaces.json"
+    if not os.path.lexists(f):      # architetto f4_7 F5 (E23c's class): a non-regular file goes to _read, never «absent»
+        return [], []
+    fq = _rel(str(f), rel)
+    try:
+        o = json.loads(_read(f))
+    except Unreadable as x:     # debugger f4_5 F9
+        return [], [_unreadable(sname, fq, x)]
+    except (ValueError, OSError, RecursionError):     # debugger f4_6 D2 (C01)
+        return [], [{"target": "claude", "scope": sname, "file": fq, "keys": ["unparsable"], "privilege": ["hooks"]}]
+    if not isinstance(o, dict):     # f4_6 K-039 (VERDICT §6.1): anything but an object is «unparsable»
+        return [], [{"target": "claude", "scope": sname, "file": fq, "keys": ["unparsable"], "privilege": ["hooks"],
+                     "why": f"not an object of marketplaces ({type(o).__name__})"}]
+    dirs, bad = [], []
+    hp = _helpers(o)        # architetto f4_8 architetto-7-1: a marketplace's headersHelper or a command source
+    if hp:
+        bad.append({"target": "claude", "scope": sname, "file": fq, "keys": ["command"], "privilege": ["command"], "settings": hp})
+    for name in sorted(o):
+        e = o[name]; loc = e.get("installLocation") if isinstance(e, dict) else None
+        m = Path(_expand(loc, home)) if isinstance(loc, str) and loc else None
+        if m is not None and not m.is_absolute():
+            m = sd / "plugins" / m
+        if m is None or not m.is_dir():
+            bad.append({"target": "claude", "scope": sname, "file": fq, "keys": ["unreadable-marketplace"], "privilege": ["hooks"],
+                        "why": f"known_marketplaces.{name}: installLocation {loc!r}"})
+        else:
+            dirs.append(m)
+    return dirs, bad
+
+
+GLOBAL_NAMES = (".claude.json", ".claude-custom-oauth.json", ".claude-staging-oauth.json", ".claude-local-oauth.json")
+
+
+def _claude_json(p: Path, sname: str, fq: str = ".claude.json") -> list:
+    """f4_7 K-044: ~/.claude.json (and $CLAUDE_CONFIG_DIR/.claude.json) is large and full of state: it is read under
+    READ_CAP and only the places of non-empty «mcpServers» are reported (its top level and projects.<path>), never their
+    values. A file that cannot be read or parsed is a finding, never a silent pass; an absent file is no channel."""
+    if not os.path.lexists(p):     # architetto f4_7 F5 (E23c): a FIFO or a device is not «absent»; _read refuses it
+        return []
+    try:
+        o = json.loads(_read(p))
+    except Unreadable as x:
+        return [_unreadable(sname, fq, x, ("mcpServers",))]
+    except (ValueError, OSError, RecursionError) as x:
+        return [{"target": "claude", "scope": sname, "file": fq, "keys": ["unparsable"], "privilege": ["mcpServers"],
+                 **({"why": "nested too deep"} if isinstance(x, RecursionError) else {})}]
+    if not isinstance(o, dict):
+        return [{"target": "claude", "scope": sname, "file": fq, "keys": ["unparsable"], "privilege": ["mcpServers"],
+                 "why": f"not a JSON object ({type(o).__name__})"}]
+    where = ["mcpServers"] if o.get("mcpServers") not in (None, {}) else []
+    pj = o.get("projects")
+    if isinstance(pj, dict):
+        where += [f"projects.{k}.mcpServers" for k in sorted(pj) if isinstance(pj[k], dict) and pj[k].get("mcpServers") not in (None, {})]
+    elif pj is not None:
+        where.append("projects")        # not an object: what the harness would read is not known, the safe side
+    if not where:
+        return []
+    return [{"target": "claude", "scope": sname, "file": fq, "keys": ["mcpServers"], "privilege": ["mcpServers"], "where": where}]
+
+
+def audit(project: Path, targets=tuple(ALLOW), env=None, home=None) -> dict:
+    """home None → the HOME of env (else the process's), r2 DEFECTS A2: never skipped silently; home False → the
+    project only (f4_4 Q9: no home, no CLAUDE_CONFIG_DIR and no plugin scope, as this line says)."""
+    project_only = home is False
+    if home is None:
+        home = Path((env or os.environ).get("HOME") or Path.home())
+    elif home is False:
+        home = None
+    f = []
+    cdir = None     # debugger f4_3 D3 (R03): the folder the harness reads under CLAUDE_CONFIG_DIR is a scope too
+    import ecc_bridge as B
+    try:
+        if not project_only:
+            c = B.claude_dir(Path(home), env)
+            cdir = c if os.path.abspath(c) != os.path.abspath(Path(home) / ".claude") else None
+    except B.ConfigDirRefused as e:      # a CLAUDE_CONFIG_DIR swarmer cannot place is a finding, never a silent pass
+        f.append({"target": "claude", "scope": "config-dir", "file": "CLAUDE_CONFIG_DIR", "keys": ["unplaceable"],
+                  "privilege": [], "why": str(e)[:200]})
+    scopes = [(project, "project", False)] + ([(home, "home", False)] if home else []) + ([(cdir, "config-dir", True)] if cdir else [])
+    ws = Walk()     # f4_6 K-038: one CAP for every skill walk of this audit
+    wc = Walk(CMD_CAP)      # f4_12 AMENDMENT_13 (PF15-CC): one CMD_CAP for the commands walks of this audit
+    for scope, sname, flat in scopes:     # f4 C14 (7): the home scope too
+        for t in targets:
+            d, ext = AGENT_DIRS[t]
+            if flat and t not in FLAT_TARGETS:
+                continue
+            base = scope / (d[len(".claude/"):] if flat else d)
+            # f4_6 K-038: through linked folders, bounded; architetto f4_8 K-053, K-054, arbitro-6 (V7-2): every target
+            # recursively, the name in any case
+            m = None if ext == "SKILL.md" else (lambda n, x=ext: n.lower().endswith(x))
+            files, capf = _skill_files(base, scope, sname, wc if t == "commands" else ws, m)
+            f += [dict(x, target=t) for x in capf]
+            for p in files:     # R8 G4c: a str; a Path only for a file that is reported
+                if t == "workflows":        # architetto f4_9 A6: code the harness runs, never read as keys
+                    f.append({"target": t, "scope": sname, "file": str(Path(p).relative_to(scope)), "keys": ["workflows"],
+                              "privilege": ["command"]}); continue
+                try:
+                    ks = front_keys(p)
+                except Unreadable as x:     # debugger f4_5 F9 (P2): a FIFO agent file is a finding, never a hang
+                    f.append(_unreadable(sname, str(Path(p).relative_to(scope)), x, ())); continue
+                bad = sorted(set(k for k in ks if k not in ALLOW[t]))
+                if bad:
+                    f.append({"target": t, "scope": sname,
+                              "file": str(Path(p).relative_to(scope)), "keys": bad,     # f4_7 K-045: what it may hide
+                              "privilege": sorted(set(bad) & PRIVILEGE | ({"hooks"} if {"unparsable-key", "unparsable"} & set(bad) else set()))})
+    # debugger f4_3 D3 (R03): the settings the harness reads at home and under CLAUDE_CONFIG_DIR too
+    sdirs = [(project / ".claude", project, "project")] + ([(Path(home) / ".claude", Path(home), "home")] if home else []) + \
+            ([(cdir, cdir, "config-dir")] if cdir else [])
+    w = Walk()      # f4_5 K-034: one bound and one seen set for every plugin walk of this audit
+    for sd, rel, sname in sdirs:
+        local = []      # (settings file, name, raw path, folder) of the local marketplace sources
+        # architetto f4_9 K-063: «Settings.json» is the harness's settings.json on a case-insensitive file system
+        try:
+            sf = sorted(x for x in sd.iterdir() if x.name.lower().startswith("settings") and
+                        x.name.lower().endswith(".json")) if sd.is_dir() else []
+        except OSError as x:        # an unreadable harness folder is a finding (glob dropped it in silence)
+            sf = []; f.append(_unreadable(sname, str(sd.relative_to(rel)), f"folder: {x.strerror}"))
+        for s in sf:
+            try:
+                so = json.loads(_read(s))
+                if not isinstance(so, dict):    # f4_6 K-039 (VERDICT §6.1): null, 42, "hooks", [] are not settings
+                    f.append({"target": "claude", "scope": sname, "file": str(s.relative_to(rel)), "keys": ["unparsable"],
+                              "privilege": ["hooks"], "why": f"not a JSON object ({type(so).__name__})"}); continue
+                if "hooks" in so:
+                    f.append({"target": "claude", "scope": sname, "file": str(s.relative_to(rel)), "keys": ["hooks"], "privilege": ["hooks"]})
+                cmd = _settings_cmd(so)     # f4_7 K-043, D4; architetto f4_8: env names, headersHelper, command sources
+                if cmd:
+                    f.append({"target": "claude", "scope": sname, "file": str(s.relative_to(rel)), "keys": ["command"],
+                              "privilege": ["command"], "settings": cmd})
+                local += [(s,) + x for x in _local_sources(so, s, home)]
+            except Unreadable as x:     # debugger f4_5 F9 (P2, P3): a FIFO or mode-000 settings file
+                f.append(_unreadable(sname, str(s.relative_to(rel)), x))
+            except (ValueError, RecursionError):     # debugger f4_6 D2 (C01): nested too deep is unparsable
+                f.append({"target": "claude", "scope": sname, "file": str(s.relative_to(rel)), "keys": ["unparsable"], "privilege": []})
+        known, kbad = _known(sd, rel, sname, home); f += kbad
+        allowed = [os.path.realpath(x) for x in [m for *_, m in local] + known if x.is_dir()]
+        f += plugin_hooks(sd, rel, sname, allowed, w, home)     # f4_4 K-028 (V2 Q7): the hooks a plugin brings
+        for s, name, path, m in local:      # debugger f4_4 F6 (A02b): read in place, outside plugins/
+            if m.is_dir():
+                f += _walk_hooks(m, rel, sname, allowed, w, home)
+            else:
+                f.append({"target": "claude", "scope": sname, "file": str(s.relative_to(rel)), "keys": ["unreadable-marketplace"],
+                          "privilege": ["hooks"], "why": f"extraKnownMarketplaces.{name}: {path}"})
+        for m in known:                     # f4_5 K-033 (V2 Q2): a directory marketplace at its installLocation
+            f += _walk_hooks(m, rel, sname, allowed, w, home)
+    if os.path.lexists(project / ".mcp.json"):     # architetto f4_7 F5 (E23c's class): any kind of entry is a finding
+        f.append({"target": "all", "file": ".mcp.json", "keys": ["mcpServers"], "privilege": ["mcpServers"]})
+    # f4_7 K-044 (VERDICT §6.2, AMENDMENT_8): the user-scope and per-project MCP servers that `claude mcp add` writes
+    cj = [(Path(home), "home")] + ([(cdir, "config-dir")] if cdir else []) if home else []
+    for d, sname in cj:
+        # debugger f4_7 F3: Claude Code 2.1.330 names its global config `.claude${xI()}.json` (xI() = «-custom-oauth»
+        # when CLAUDE_CODE_CUSTOM_OAUTH_URL is set; «-staging-oauth», «-local-oauth» in other builds) and probes a
+        # legacy `.config.json`; each is read the same way (over-reporting, the safe side)
+        for n in GLOBAL_NAMES:
+            f += _claude_json(d / n, sname, n)
+        lg = (d / ".claude" / ".config.json", ".claude/.config.json") if sname == "home" else (d / ".config.json", ".config.json")
+        f += _claude_json(lg[0], sname, lg[1])
+    return {"findings": f, "hooksPath": hooks_path(project, env)}
+#==== swarmer.sh: file extensions/ecc/engine/ecc_bridge.py ====
+"""swarmer-ecc: the bridge. Reads an installed ECC as data (its install-state, its plugin cache, the harness settings),
+names its state, routes every feature by DISPOSITIONS.tsv, and lists the conflicts with swarmer's guarantees.
+
+It never runs ECC's code, never writes outside swarmer's own state, and never disables anything: a conflict is shown
+with the choices, and the user's choice is a crossroads U record.
+"""
+from __future__ import annotations
+import json, re
+from pathlib import Path
+import ecc_util as U
+
+import os
+
+STATE_FILES = (("home", ".claude/ecc/install-state.json"), ("project", ".claude/ecc/install-state.json"))
+CACHE_GLOBS = (".claude/plugins/cache/ecc/*/*", ".claude/plugins/cache/everything-claude-code/*/*")
+# f4 C22: the other roots ECC's own resolver probes (scripts/lib/resolve-ecc-root.js:76-143), under the claude dir
+PLUGIN_DIRS = ("plugins/ecc", "plugins/ecc@ecc", "plugins/marketplaces/ecc", "plugins/everything-claude-code",
+               "plugins/everything-claude-code@everything-claude-code", "plugins/marketplaces/everything-claude-code")
+PLUGIN_ENV = ("CLAUDE_PLUGIN_ROOT", "ANTIGRAVITY_PLUGIN_ROOT", "GEMINI_PLUGIN_ROOT")
+# f4 C05: the install-state of every other target (scripts/lib/install-targets/*.js rootSegments + installStatePathSegments)
+OTHER_TARGETS = (("home", ".codex/ecc-install-state.json"), ("home", ".gemini/config/plugins/ecc/ecc-install-state.json"),
+                 ("home", ".grok/ecc/install-state.json"), ("home", ".hermes/ecc-install-state.json"),
+                 ("home", ".openclaw/ecc-install-state.json"), ("home", ".config/opencode/ecc-install-state.json"),
+                 ("home", ".qwen/ecc-install-state.json"), ("project", ".adal/ecc-install-state.json"),
+                 ("project", ".agents/ecc-install-state.json"), ("project", ".codebuddy/ecc-install-state.json"),
+                 ("project", ".github/ecc-install-state.json"), ("project", ".cursor/ecc-install-state.json"),
+                 ("project", ".gemini/ecc-install-state.json"), ("project", ".joycode/ecc-install-state.json"),
+                 ("project", ".kimi-code/ecc-install-state.json"), ("project", ".vibe/ecc-install-state.json"),
+                 ("project", ".zed/ecc-install-state.json"))
+INJECTING = {"SessionStart", "UserPromptSubmit", "PreCompact"}
+
+
+class Unparsable(Exception):
+    pass
+
+
+def _json(p: Path, strict: bool = False):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError, RecursionError):     # debugger f4_6 D3 (C01's class)
+        if strict:
+            raise Unparsable(str(p))
+        return None
+
+
+class ConfigDirRefused(ValueError):
+    """f4_3 K-011: a CLAUDE_CONFIG_DIR swarmer cannot place: refused by name, never guessed."""
+
+
+WINPATH = re.compile(r"[A-Za-z]:[\\/]")
+
+
+def is_wsl(proc_version=None) -> bool:
+    """ECC's isWSL (scripts/lib/install-targets/helpers.js:12-24): linux and «microsoft» in /proc/version."""
+    if proc_version is None:
+        if not os.sys.platform.startswith("linux"):
+            return False
+        try:
+            proc_version = Path("/proc/version").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+    return "microsoft" in proc_version.lower()
+
+
+def claude_dir(home: Path, env=None, proc_version=None) -> Path:
+    """f4 C05: CLAUDE_CONFIG_DIR as ECC's installer resolves it (install-targets/claude-home.js:81-96 and
+    helpers.js:51-59, read at 4adeee67), else <home>/.claude. f4_3 K-011: the WSL conversion of a Windows-form value
+    (a drive letter, a colon and a slash or backslash → /mnt/<drive>/…) is ported; a value that is still not absolute (a relative path,
+    or a Windows-form path off WSL) is refused by name: ECC would resolve it against its own working folder, which
+    swarmer cannot know, and a snapshot of the wrong folder would restore nothing."""
+    raw = ((env if env is not None else os.environ).get("CLAUDE_CONFIG_DIR") or "").strip()
+    if not raw:
+        return home / ".claude"
+    if WINPATH.match(raw) and is_wsl(proc_version):
+        raw = "/mnt/" + raw[0].lower() + raw[2:].replace("\\", "/")
+    if raw == "~":
+        return Path(home)
+    if raw.startswith(("~/", "~\\")):
+        return Path(home) / raw[2:]
+    if not os.path.isabs(raw):
+        raise ConfigDirRefused(f"CLAUDE_CONFIG_DIR={raw!r} is not an absolute path (" +
+                               ("a Windows path off WSL" if WINPATH.match(raw) else "relative to an unknown folder") +
+                               "): set it to an absolute path, or unset it")
+    return Path(os.path.normpath(raw))
+
+
+def _sha(q: Path):
+    try:
+        return U.sha256_file(q)
+    except OSError:          # f4 C27 (i): a file swarmer cannot read is «unreadable», never an uncaught error
+        return None
+
+
+def _under(p: Path, bases) -> bool:
+    ap = os.path.abspath(p)
+    return any(ap == os.path.abspath(b) or ap.startswith(os.path.abspath(b) + os.sep) for b in bases)
+
+
+def detect(home: Path, project: Path, pin: dict, manifest: dict, env=None) -> dict:
+    """State word: absent | at-pin | partial | other-version | ambiguous | unreadable."""
+    env = env if env is not None else os.environ
+    try:
+        cdir = claude_dir(home, env)
+    except ConfigDirRefused as e:       # f4_3 K-011: never «absent» for a folder swarmer cannot place
+        return {"roots": [], "missing": [], "modified": [], "foreign": [], "modules": [], "installed": [], "bad_src": {},
+                "commit": None, "version": None, "other_targets": [], "state": "unreadable", "why": str(e)}
+    roots = []
+    for where, rel in STATE_FILES:
+        p = (cdir / rel.split("/", 1)[1]) if where == "home" else project / rel
+        if p.is_file():
+            roots.append({"channel": "manual-" + where, "state_file": str(p), "root": str(p.parent.parent)})
+    plug = set()
+    for g in CACHE_GLOBS:
+        for d in sorted(cdir.glob(g.split("/", 1)[1])):
+            if d.is_dir():
+                plug.add(str(d))
+    for rel in PLUGIN_DIRS:
+        if (cdir / rel / ".claude-plugin").is_dir():
+            plug.add(str(cdir / rel))
+    for k in PLUGIN_ENV:
+        v = (env.get(k) or "").strip()
+        if v and Path(v).is_dir():
+            plug.add(str(Path(v)))
+    roots += [{"channel": "plugin", "state_file": "", "root": d} for d in sorted(plug)]
+    other = [str((home if w == "home" else project) / rel) for w, rel in OTHER_TARGETS
+             if ((home if w == "home" else project) / rel).is_file()]
+    rep = {"roots": roots, "missing": [], "modified": [], "foreign": [], "modules": [], "installed": [], "bad_src": {},
+           "commit": None, "version": None, "other_targets": other}
+    if not roots:
+        rep["state"] = "absent"; return rep
+    if len(roots) > 1:
+        rep["state"] = "ambiguous"; return rep           # s8-4: never pick the first match
+    r = roots[0]
+    if r["channel"] == "plugin":
+        pj = _json(Path(r["root"]) / ".claude-plugin" / "plugin.json") or {}
+        rep["version"] = pj.get("version"); rep["commit"] = None
+        same = 0
+        for path, (sha, _) in manifest.items():
+            q = Path(r["root"]) / path
+            if q.is_file():
+                h = _sha(q)
+                if h is None:
+                    rep["state"] = "unreadable"; rep["modified"].append(path); return rep
+                if h == sha:
+                    same += 1; rep["installed"].append(path)
+                else:
+                    rep["modified"].append(path)
+            else:
+                rep["missing"].append(path)          # f4 C06 / S1 (debugger's patch)
+        # f5_2 sentinel-K2: a plugin carries no commit id, and «version == pin version» does not prove the pin
+        # (tag v2.2.3 c05b2d66 and main@4adeee67 both say 2.2.3). A file whose bytes differ from the pin's MANIFEST is
+        # another version's file: other-version. Only missing files with every present file at the pin read partial.
+        if rep["version"] == pin["version"] and not rep["modified"] and not rep["missing"] and same:
+            rep["state"] = "at-pin"
+        elif rep["version"] != pin["version"] or rep["modified"] or not same:
+            rep["state"] = "other-version"
+        else:
+            rep["state"] = "partial"
+        return rep
+    st = _json(Path(r["state_file"]))
+    if not isinstance(st, dict) or "operations" not in st:
+        rep["state"] = "unreadable"; return rep
+    src = st.get("source") or {}
+    rep["commit"], rep["version"] = src.get("repoCommit"), src.get("repoVersion")
+    rep["modules"] = sorted((st.get("resolution") or {}).get("selectedModules") or [])
+    if not rep["commit"]:                     # f4 C07: a version string alone never proves the pin
+        rep["state"] = "unreadable"; rep["why"] = "install-state has no repoCommit"; return rep
+    if rep["commit"] != pin["commit"]:
+        rep["state"] = "other-version"; return rep
+    bases = (home, project, cdir)
+    for op in st.get("operations", []):
+        dst = Path(op.get("destinationPath", "")); want = op.get("contentSha256")
+        srcp = op.get("sourceRelativePath", "")
+        if srcp not in manifest or not _under(dst, bases):   # f4 C07, C27 (ii): not the pin's, or outside the roots: never read
+            rep["foreign"].append(str(dst)); rep["bad_src"][srcp] = "foreign"; continue
+        if not dst.is_file():
+            rep["missing"].append(str(dst)); rep["bad_src"][srcp] = "missing"; continue
+        h = _sha(dst)
+        if h is None:
+            rep["state"] = "unreadable"; rep["modified"].append(str(dst)); return rep
+        if want and h != want or manifest[srcp][0] != h and op.get("strategy", "copy") == "copy":
+            rep["modified"].append(str(dst)); rep["bad_src"][srcp] = "modified"
+        else:
+            rep["installed"].append(srcp)
+    rep["state"] = "at-pin" if not (rep["missing"] or rep["modified"] or rep["foreign"]) else "partial"
+    return rep
+
+
+def entry_point(row: dict, channel: str) -> str:
+    """The documented entry point of an ECC feature in the harness (README «Install with Claude Code»)."""
+    item = row["item"]; parts = item.split("/"); stem = parts[-1].rsplit(".", 1)[0]
+    ns = "ecc:" if channel == "plugin" else ""
+    if parts[0] == "agents":
+        return f"agent {ns}{stem}"
+    if parts[0] == "commands":
+        return f"/{ns}{stem}"
+    if parts[0] == "skills" and parts[-1] == "SKILL.md":
+        return f"skill {ns}{parts[1]}"
+    if parts[0] == "rules":
+        return f"rule file {item}"
+    return f"file {item}"
+
+
+def module_of(item: str, modules_paths: dict) -> str | None:
+    for m, paths in modules_paths.items():
+        for p in paths:
+            if item == p or item.startswith(p.rstrip("/") + "/"):
+                return m
+    return None
+
+
+def _installed(row: dict, det: dict) -> bool:
+    """f4_19 (AMENDMENT_30 item 12, slice 1): whether this item is installed, from the install's own record: for a
+    manual install, an operation of install-state.json whose sourceRelativePath is the item and whose file is present
+    at the pin (detect's `installed`); for a plugin root, the plugin at the pin. Module membership no longer decides
+    (it called .cursor/, .opencode/ and .pi/ files installed that no install wrote)."""
+    st = det["state"]; it = row["item"].split("#", 1)[0]
+    channel = det["roots"][0]["channel"] if det.get("roots") else ""
+    if channel == "plugin":
+        return st == "at-pin"
+    return st in ("at-pin", "partial") and it in set(det.get("installed", []))
+
+
+def route(row: dict, det: dict, modules_paths: dict) -> dict:
+    """What serves this feature now: native | ecc | unavailable, never an error."""
+    st = det["state"]; path = row["path"]
+    installed = _installed(row, det)
+    if path == "native" or row["disposition"] == "rejected":
+        # f4_19 item 12: an installed rejected file is said (a plugin root: the file present at the pin)
+        if row["disposition"] == "rejected" and installed and row["item"].split("#", 1)[0] in set(det.get("installed", [])):
+            return {"use": "native", "installed": True, "why": "rejected natively; installed by your ECC install and "
+                    "kept as a conflict: ecc status lists it, and your U record decides it"}
+        return {"use": "native", "why": "native form" if row["disposition"] != "rejected" else "rejected natively"}
+    channel = det["roots"][0]["channel"] if det.get("roots") else ""
+    it = row["item"].split("#", 1)[0]
+    mod = module_of(it, modules_paths)
+    ev = row.get("evidence", "")
+    if " mcp;" in " " + ev and re.search(r"\bpinned n\b", ev):
+        return {"use": "unavailable", "why": "an unpinned MCP server is never routed (nothing unpinned)", "hint": ""}
+    # f4_19 (AMENDMENT_29 item 8, U-c2f25e855aea): ECC's src/llm is kept through swarmer's provider layer, not built in 1.0
+    layer = "(B23-LLM, U-c2f25e855aea)" in row.get("original_disposition", "")
+    if layer and not installed:
+        return {"use": "unavailable", "why": "kept through swarmer's provider layer (B23-LLM, U-c2f25e855aea), which is "
+                "not built in swarmer-ecc 1.0; off until then", "hint": "ECC's own module runs only inside an ECC you installed"}
+    if path == "both":
+        if installed and row["precedence"] == "ecc-first":
+            return {"use": "ecc", "entry": entry_point(row, channel), "why": "ecc first, installed"}
+        nin = f" (ecc {st}; this item is not installed)" if st in ("at-pin", "partial") else f" (ecc {st})"
+        return {"use": "native", "also": entry_point(row, channel) if installed else "",
+                "why": "native first" + ("; ecc also available" if installed else nin)}
+    if installed:
+        return {"use": "ecc", "entry": entry_point(row, channel), "why": "only ECC has it; installed by your ECC install" +
+                ("; swarmer's provider layer (B23-LLM) is not built in 1.0" if layer else "")}
+    if st in ("at-pin", "partial"):         # f4_19 item 12: the install has no operation for this item
+        return {"use": "unavailable", "why": f"ECC {st}; this item is not installed",
+                "hint": f"its module {mod} is not installed" if mod and mod not in det.get("modules", []) else
+                "your ECC install did not write it (no operation in install-state.json)"}
+    hint = {"absent": "install ECC on request: ecc install --plan", "other-version": "regenerate the rows: ecc update --check",
+            "ambiguous": "choose one ECC root: ecc status --roots", "partial": f"install its module {mod}" if mod else "not in any module of this install",
+            "unreadable": "repair ECC with its own doctor"}.get(st, "")
+    return {"use": "unavailable", "why": f"ECC {st}", "hint": hint}
+
+
+def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env=None, cited=None) -> list[dict]:
+    """Every point where an installed ECC meets a swarmer guarantee. Read only. f4_19 (AMENDMENT_30 item 12): `cited`
+    ({source path: never-adopt number}, from the ledger's original_disposition) adds every installed row a never-adopt
+    item cites, beside the anchors of NEVER_ADOPT.tsv."""
+    out = []
+    absent = det.get("state") == "absent"
+
+    def add(cid, what, guarantee, where):
+        if absent:
+            # f4_19 (AMENDMENT_29 item 6, f4_18 decision 3 (a), vm-18-1): with ECC absent the settings are the user's own:
+            # said so, and no ECC command is offered; exit 2 stays (swarmer still reports the guarantee it meets)
+            out.append({"id": cid, "what": what, "guarantee": guarantee, "where": where, "owner": "yours (ECC is absent)",
+                        "choices": ["keep it: these are your own settings, not ECC's; swarmer only reports them",
+                                    "change it yourself in that file, if you do not want it"]})
+            return
+        out.append({"id": cid, "what": what, "guarantee": guarantee, "where": where,
+                    "choices": ["keep it (recorded as your U record; affected convenings are marked)",
+                                "turn it off in ECC with ECC's own command", "uninstall ECC: ecc uninstall --plan"]})
+    try:
+        cds = [claude_dir(home, env)]
+    except ConfigDirRefused as e:       # f4_3 K-011
+        cds = []; add("config-dir-refused", str(e), "every read of the harness settings names its folder", "CLAUDE_CONFIG_DIR")
+    for cd in cds + [project / ".claude"]:     # f4 C05: CLAUDE_CONFIG_DIR
+        for s in sorted(cd.glob("settings*.json")) if cd.is_dir() else []:
+            try:
+                d = _json(s, strict=True)
+            except Unparsable:   # f4 C09: a file swarmer cannot parse may still be loaded by the harness: fail closed
+                t = s.read_bytes().decode("utf-8", "replace")
+                add("settings-unparsable", "settings file swarmer cannot parse" + (" (mentions hooks)" if "hooks" in t else ""),
+                    "D7: no hooks in the user's settings (not verifiable)", str(s))
+                continue
+            if isinstance(d, dict) and "hooks" in d:
+                evs = sorted(d["hooks"]) if isinstance(d["hooks"], dict) else []
+                add("d7-hooks-key", f"hooks key ({', '.join(evs)})", "D7: no hooks in the user's settings", str(s))
+                # f4 C23: a hook on any event can return additionalContext; INJECTING names only the documented ones
+                inj = sorted(set(evs) & INJECTING) or ["any event (additionalContext)"] if evs else []
+                if inj:
+                    add("sealed-briefs-injection", f"context may be injected at {', '.join(inj)}",
+                        "every line an agent reads has its provenance; sealed briefs", str(s))
+            if isinstance(d, dict) and "mcpServers" in d:
+                add("mcp-servers", f"{len(d['mcpServers'])} MCP servers configured", "no third-party code run by swarmer", str(s))
+    for base in (home, project):
+        m = base / ".mcp.json"
+        if m.is_file():
+            add("mcp-servers", ".mcp.json present", "no third-party code run by swarmer", str(m))
+    for r in det.get("roots", []):
+        hj = Path(r["root"]) / "hooks" / "hooks.json"
+        if r["channel"] == "plugin" and hj.is_file():
+            d = _json(hj) or {}
+            evs = sorted((d.get("hooks") or {}).keys())
+            add("d7-plugin-hooks", f"plugin-managed hooks ({', '.join(evs)})", "D7: no hooks in the user's settings", str(hj))
+            if evs:   # f4 C23
+                add("sealed-briefs-injection", "plugin hooks may inject context", "sealed briefs", str(hj))
+    if det["state"] == "ambiguous":
+        add("s8-4-first-match", f"{len(det['roots'])} ECC roots", "one pinned, verified root", "; ".join(r["root"] for r in det["roots"]))
+    anchors = {a: n["n"] for n in never_adopt for a in n["anchors"].split(",")}
+    for t in det.get("other_targets", []):   # f4 C05: an ECC install for another harness swarmer also generates for
+        add("ecc-other-target", f"ECC installed for another target: {t}", "the bridge reads only the claude roots", t)
+    for r in det.get("roots", []):
+        if r["channel"] == "plugin":   # f4 C08: a plugin root has no operations; its files are the evidence
+            for a, n in sorted(anchors.items()):
+                if (Path(r["root"]) / a).exists():
+                    add(f"never-adopt-{int(n):02d}", f"installed: {a}",
+                        "rejected natively (gap-3 §5); swarmer never runs it", str(Path(r["root"]) / a))
+            continue
+        st = _json(Path(r["state_file"])) if r["state_file"] else None
+        for op in (st or {}).get("operations", []):
+            n = anchors.get(op.get("sourceRelativePath", ""))
+            how = "rejected natively (gap-3 §5); swarmer never runs it"
+            if not n and cited and op.get("sourceRelativePath", "") in cited:      # f4_19 item 12 (instinct-import)
+                n = cited[op["sourceRelativePath"]]; how = "an entry the ledger ties to this never-adopt item; rejected natively"
+            if n:
+                add(f"never-adopt-{int(n):02d}", f"installed: {op['sourceRelativePath']}", how, op.get("destinationPath", ""))
+    return out
+#==== swarmer.sh: file extensions/ecc/engine/ecc_disclose.py ====
+"""swarmer-ecc: what ECC's official installer would execute and change, item by item, read as text from the pin.
+
+The plan is derived from the pin's own manifests (install-profiles.json, install-modules.json), its MANIFEST.tsv and
+the inventory; nothing is run. It is printed before the user's yes and its sha256 goes into the U record.
+"""
+from __future__ import annotations
+import json, re
+from urllib.parse import urlsplit
+from pathlib import Path
+import ecc_util as U
+
+_ROOTS = ROOTS = {"claude": ("~/.claude", "~/.claude/ecc/install-state.json"),
+         "claude-project": ("<project>/.claude", "<project>/.claude/ecc/install-state.json")}
+
+
+class Refused(Exception):
+    pass
+
+
+def pinned_bytes(clone: Path, rel: str, manifest_rows) -> bytes:
+    """f4 C03: a file the plan reads must be the pin's bytes (its MANIFEST sha256), never the working tree as it is now."""
+    want = {r["path"]: r["sha256"] for r in manifest_rows}
+    b = (clone / rel).read_bytes()
+    if rel not in want or U.sha256_bytes(b) != want[rel]:
+        raise Refused(f"{rel} differs from the pin: re-run ecc sync before the plan")
+    return b
+
+
+def modules_of(clone: Path, profile: str, target: str, extra=(), manifest_rows=None):
+    rd = (lambda rel: pinned_bytes(clone, rel, manifest_rows).decode("utf-8")) if manifest_rows is not None else \
+        (lambda rel: (clone / rel).read_text(encoding="utf-8"))
+    prof = json.loads(rd("manifests/install-profiles.json"))["profiles"]
+    mods = json.loads(rd("manifests/install-modules.json"))["modules"]
+    byid = {m["id"]: m for m in mods}
+    want = list(prof[profile]["modules"] if isinstance(prof[profile], dict) else prof[profile]) + list(extra)
+    ok = lambda m: target.replace("-project", "") in [t.replace("-project", "") for t in byid[m].get("targets", [])]
+    # f4 C20: the transitive closure over «dependencies», as install-manifests.js:718-791 resolves it
+    order, seen, skipped = [], set(), []
+    def visit(m):
+        if m in seen:
+            return
+        seen.add(m)
+        if m not in byid or not ok(m):
+            skipped.append(m); return
+        for d in byid[m].get("dependencies", []) or []:
+            visit(d)
+        order.append(m)
+    for m in want:
+        visit(m)
+    return [byid[m] for m in order], skipped
+
+
+SUPPORTED = tuple(ROOTS)
+
+# f4_6 sicurezza-difensiva-1/-4 (M13): where ECC's claude adapters put each source path, read as text at 4adeee67 from
+# scripts/lib/install-targets/{claude-home,claude-project,helpers}.js. A path under another platform's folder is never
+# copied by a claude adapter (isForeignPlatformPath); claude-home also excludes .agents; rules/ goes under rules/ecc/;
+# the children of .claude-plugin/ are synced to the harness root (nativeRootRelativePath, «sync-root-children»);
+# hooks-runtime's hooks/ is merged into settings.json, and its hooks.json and hooks.metadata.json are not copied.
+FOREIGN = (".codex", ".cursor", ".gemini", ".hermes", ".kimi", ".kimi-code", ".vibe", ".joycode", ".opencode",
+           ".openclaw", ".pi", ".codebuddy", ".qwen", ".zed", ".adal")
+HOME_EXCLUDED = (".agents",)
+# ECC's state store: scripts/lib/state-store/index.js resolveStateStorePath, HOME/.claude/ecc/state.db, written by
+# install-apply.js (projectCanonicalInstallState, homeDir = process HOME) for every target, CLAUDE_CONFIG_DIR or not
+STATE_DB = "~/.claude/ecc/state.db"
+
+
+# f4_17 K-106 (AMENDMENT_22, f5_20 Q2-6, VERIFY V3/V9): every program the official commands execute on the claude and
+# claude-project targets, rebuilt from Q2's execve trace (f5_20/Q2/RUN/logs/trace/) and read as text at 4adeee67 from
+# install.sh, scripts/ecc.js and the require-closures of install-apply.js and uninstall.js (tests/t_r31.py checks both).
+# Fields: program (the basename execve runs), args, by (the official command it runs under), when, source.
+PROGRAMS = (
+    ("env", "bash", "./install.sh", "always: install.sh's #! line is `/usr/bin/env bash`", "install.sh:1"),
+    ("bash", "install.sh", "./install.sh", "always, through env; install.sh also re-execs `bash \"$0\"` itself when a "
+     "POSIX sh without [[ runs it", "install.sh:1, install.sh:11-13"),
+    ("dirname", "<install.sh path>", "./install.sh", "always, once (SCRIPT_DIR); once more per symlink hop",
+     "install.sh:19, install.sh:23"),
+    ("readlink", "<install.sh path>", "./install.sh", "only when install.sh is reached through a symlink, once per hop",
+     "install.sh:17-21"),
+    ("cygpath", "-w <checkout>/scripts/install-apply.js", "./install.sh",
+     "only when `command -v cygpath` finds it on PATH (MSYS2, Git Bash, Cygwin)", "install.sh:36-37"),
+    ("npm", "install --ignore-scripts --no-audit --no-fund --loglevel=error", "./install.sh",
+     "only when <checkout>/node_modules is absent; npm runs under node (its #! is env node); network: the hosts of "
+     "network_hosts", "install.sh:28-31"),
+    ("node", "scripts/install-apply.js --profile <profile> --target <target>", "./install.sh", "always (exec)",
+     "install.sh:42"),
+    ("node", "scripts/install-apply.js <args> (process.execPath)", "node scripts/ecc.js install --dry-run", "always",
+     "scripts/ecc.js:277-278"),
+    ("git", "rev-parse HEAD", "node scripts/install-apply.js (./install.sh and the dry run)",
+     "always, cwd the checkout, read-only, no network, 5 s timeout, a failure ignored; the user's global git config "
+     "applies", "scripts/lib/install/plan.js:48-58 (from install-executor.js:491, plan.js:354)"),
+    ("node", "scripts/uninstall.js --target <target> [--dry-run] (process.execPath)", "node scripts/ecc.js uninstall",
+     "always", "scripts/ecc.js:277-278"),
+)
+
+
+def network_hosts(lock_text: str):
+    """f4_17 K-106: the hosts npm downloads from, read from the pin's package-lock.json «resolved» URLs (Q2-4 measured
+    the same set: 304 GET 200 https://registry.npmjs.org per target)."""
+    hosts = {}
+    for v in json.loads(lock_text).get("packages", {}).values():
+        r = v.get("resolved") if isinstance(v, dict) else None
+        if isinstance(r, str) and r:
+            s = urlsplit(r); k = (s.scheme or "?") + "://" + (s.hostname or r)
+            hosts[k] = hosts.get(k, 0) + 1
+    return [{"host": urlsplit(k).hostname or k, "scheme": urlsplit(k).scheme, "resolved": n, "by": "npm install",
+             "source": "package-lock.json resolved"} for k, n in sorted(hosts.items())]
+
+
+def _execs(by_prefix: str) -> str:
+    seen = []
+    for prog, args, by, when, _src in PROGRAMS:
+        if by.startswith(by_prefix):
+            s = f"{prog} {args}" + ("" if when.startswith("always") else f" ({when.split(';')[0]})")
+            seen.append(s)
+    return "; ".join(seen)
+
+
+def _under_prefix(path: str, prefixes) -> bool:
+    return any(path == x or path.startswith(x + "/") for x in prefixes)
+
+
+def destination(rel: str, target: str, module_id: str = "") -> str | None:
+    """The path under the harness folder where ECC's claude adapter writes the source file rel; None when it does not
+    copy it (another platform's folder, .agents for the home target, hooks.json merged into settings.json)."""
+    if _under_prefix(rel, FOREIGN) or (target == "claude" and _under_prefix(rel, HOME_EXCLUDED)):
+        return None
+    if module_id == "hooks-runtime" and rel in ("hooks/hooks.json", "hooks/hooks.metadata.json"):
+        return None
+    if rel.startswith("rules/"):
+        return "rules/ecc/" + rel[len("rules/"):]
+    if rel.startswith(".claude-plugin/"):
+        return rel[len(".claude-plugin/"):]
+    return rel
+
+
+def plan(clone, manifest_rows, features, profile="minimal", target="claude", pin=None, claude_dir=None):
+    """f4_3 K-011: with CLAUDE_CONFIG_DIR set, claude_dir is the folder ECC's installer writes (ecc_bridge.claude_dir),
+    and the write set names it in place of «~/.claude»; without it the disclosure is byte-equal to round 2's."""
+    ROOTS = dict(_ROOTS)
+    if claude_dir and target == "claude":
+        ROOTS["claude"] = (claude_dir, claude_dir.rstrip("/") + "/ecc/install-state.json")
+    clone = Path(clone)
+    if target not in SUPPORTED:   # f4 C04: no «?» write set; a target the disclosure cannot name is refused
+        raise Refused(f"target {target}: the disclosure covers {', '.join(SUPPORTED)} only")
+    sel, skipped = modules_of(clone, profile, target, manifest_rows=manifest_rows)
+    files, dest = [], {}
+    for m in sel:
+        for p in m.get("paths", []):
+            for r in manifest_rows:
+                if r["path"] == p or r["path"].startswith(p.rstrip("/") + "/"):
+                    dq = destination(r["path"], target, m["id"])
+                    if dq is not None:      # f4_6 sicurezza-difensiva-4: only what the claude adapter copies
+                        files.append(r); dest[r["path"]] = dq
+    # f4_6 sicurezza-difensiva-1: the extra files the claude adapters write (scripts/package.json for commands-core's
+    # scripts; scripts/{hooks,lib}/package.json for claude-project's hooks-runtime)
+    extra = []
+    if any(m["id"] == "commands-core" and any(p.startswith("scripts/") for p in m.get("paths", [])) for m in sel):
+        extra.append("scripts/package.json")
+    if target == "claude-project" and any(m["id"] == "hooks-runtime" for m in sel):
+        extra += ["scripts/hooks/package.json", "scripts/lib/package.json"]
+    paths = {r["path"] for r in files}
+    feats = {f["item"]: f for f in features}
+    items = []
+
+    def add(what, kind, executes, changes, conflict, detail):
+        items.append({"n": len(items) + 1, "what": what, "kind": kind, "executes": executes, "changes": changes,
+                      "conflict": conflict, "detail": detail})
+    pkg = json.loads(pinned_bytes(clone, "package.json", manifest_rows).decode("utf-8"))
+    lock = pinned_bytes(clone, "package-lock.json", manifest_rows).decode("utf-8")
+    deps = pkg.get("dependencies", {})
+    exact = sum(bool(re.fullmatch(r"\d+\.\d+\.\d+", v)) for v in deps.values()); integ = lock.count('"integrity"')
+    # f4_6 sicurezza-difensiva-5 (M13): npm rewrites the checkout's yarn.lock when the pin ships one
+    yarn = any(r["path"] == "yarn.lock" for r in manifest_rows)
+    hosts = network_hosts(lock)
+    add("./install.sh: npm install --ignore-scripts (only when node_modules is absent)", "install",
+        _execs("./install.sh") + "; network: " + (", ".join(h["host"] for h in hosts) or "none named in the lock"),
+        "<checkout>/node_modules" + (", <checkout>/yarn.lock (rewritten by npm)" if yarn else ""),
+        "downloads at install time (the user's yes)",
+        f"{len(deps)} dependencies, {exact} exact; {integ} integrity hashes in package-lock.json")
+    add("node scripts/install-apply.js --profile %s --target %s" % (profile, target), "install",
+        "node; " + _execs("node scripts/install-apply.js"), ROOTS.get(target, ("?",))[0],
+        "", f"{len(sel)} modules: {', '.join(m['id'] for m in sel)}; skipped: {', '.join(skipped) or 'none'}")
+    add("files copied", "files", "no", ROOTS.get(target, ("?",))[0], "", f"{len(files)} files from the pin")
+    add("install-state written", "state", "no", ROOTS.get(target, ("?", "?"))[1], "", "ecc.install.v1, owned by ECC")
+    # f4_6 sicurezza-difensiva-2 (M13): the SQLite state store, in HOME for every target (claude-project included)
+    add("ECC state store written", "state", "no", STATE_DB, "", "SQLite, owned by ECC; ECC's uninstall rewrites it")
+    # f4_6 sicurezza-difensiva-4 (M13): the settings.json keys ECC's installer writes (scripts/lib/install/apply.js,
+    # claude-commit-attribution.js, the claude adapters' merge-hook-ids), read as text
+    keys = []
+    if any(not d.startswith("docs/") for d in dest.values()) or extra:
+        keys.append("includeCoAuthoredBy: false (only when no attribution preference is set)")
+    if any(m["id"] in ("hooks-runtime", "config-health") for m in sel):
+        keys.append("hooks (merged by hook id)")
+    add("settings keys written", "settings", "no", ROOTS[target][0] + "/settings.json", "",
+        "; ".join(keys) or "none")
+    scripts = pkg.get("scripts", {})
+    lifecycle = sorted(k for k in scripts if k in ("preinstall", "install", "postinstall", "prepare", "prepack", "postpack"))
+    add("package.json lifecycle scripts", "s8-9", "only on a git-dependency install or npm pack", "-",
+        "" if not lifecycle else "prepack runs build:opencode when npm installs a git dependency",
+        f"{len(scripts)} scripts; lifecycle: {', '.join(lifecycle) or 'none'}; bins {len(pkg.get('bin', {}))}")
+    hooks = [f for f in features if f["kind"] == "hook" and f["item"].startswith("hooks/hooks.json#")]
+    if any(m["id"] == "hooks-runtime" for m in sel):
+        for h in hooks:
+            add(f"hook {h['event']} {h['matcher'] or '*'}", "hook", f"{h['runner']} -e resolver → {h['scripts'] or h['hook_id']}",
+                "settings hooks key (plugin-managed or merged)", "D7 (no hooks in the user's settings); never-adopt #1",
+                h["item"])
+    else:
+        add("hooks", "hook", "none", "none", "", f"profile {profile} excludes hooks-runtime: 0 of {len(hooks)} hook commands")
+    for nm, nv in (("scripts/auto-update.js", "never-adopt #6: git pull then run the pulled installer, no pin"),
+                   ("scripts/sync-ecc-to-codex.sh", "never-adopt #8: sets the global core.hooksPath"),
+                   ("scripts/hooks/mcp-health-check.js", "never-adopt #7: starts MCP servers from a hook"),
+                   ("scripts/hooks/post-edit-accumulator.js", "s8-5: a predictable /tmp file")):
+        if nm in paths:
+            add(f"{nm} installed", "script", "only when invoked (or by a hook)", ROOTS.get(target, ("?",))[0], nv, "")
+    mcp = [f for f in features if f["kind"] == "mcp"]
+    if "mcp-configs/mcp-servers.json" in paths:
+        for s in mcp:
+            add(f"MCP server {s['item'].split('#', 1)[1]}", "mcp", f"{s['runner']} {s['spec']}".strip(),
+                "only if the user merges it into a config", "never-adopt #7 as a configuration" +
+                ("; unpinned" if s["pinned"] == "n" else "") + ("; @latest" if s["latest"] == "y" else ""),
+                f"pinned {s['pinned']}; tokens {s['tokens'] or 'none'}")
+    npx_lines = 0
+    for r in files:
+        if r["text"] == "y" and r["path"].endswith(".md"):
+            t = (clone / r["path"]).read_text(encoding="utf-8")
+            npx_lines += len(re.findall(r"\bnpx\s+(?!-)(@?[A-Za-z0-9][\w./-]*)(?![@\w])", t))
+    add("instructions that tell the agent to run npx without a version", "s8-3", "by the agent, if it follows them",
+        "-", "never-adopt #9", f"{npx_lines} occurrences in the installed text")
+    # f4 C24 + economista E11: rules are loaded into every session (README «always-loaded»); name them and their size
+    rules = [r for r in files if r["path"].startswith("rules/")]
+    lists = [r for r in files if r["path"].startswith(("agents/", "commands/")) or r["path"].endswith("/SKILL.md")]
+    add("rules loaded into every session of the harness", "context", "no", ROOTS[target][0] + "/rules/ecc",
+        "every agent reads text outside its sealed brief (provenance of every line)",
+        f"{len(rules)} files, {sum(int(r['bytes']) for r in rules)} B installed under rules/ (README «always-loaded»; "
+        f"the bytes the harness loads per session are not verified); "
+        f"{len(lists)} agent/command/skill files listed by the harness")
+    execs = [r for r in files if feats.get(r["path"], {}).get("executes") == "y"]
+    add("executable files installed", "exec", "only when ECC or the agent runs them", ROOTS.get(target, ("?",))[0],
+        "nothing of it is run by swarmer", f"{len(execs)} files")
+    out = {"format": "swarmer-ecc-disclosure/2", "pin": pin, "profile": profile, "target": target,
+           "official_command": f"./install.sh --profile {profile} --target {target}",
+           "official_dry_run": f"node scripts/ecc.js install --profile {profile} --target {target} --dry-run",
+           # f4 C29: --target, or ECC's uninstall removes every target's install in home and project
+           "official_uninstall": f"node scripts/ecc.js uninstall --target {target} --dry-run; "
+                                 f"node scripts/ecc.js uninstall --target {target}",
+           # f4 C02: npm install adds node_modules/ and the verified clone would then refuse; run in a fresh copy
+           "run_in": "a fresh copy of the verified tree, never the verified clone",
+           "upstream": "https://github.com/affaan-m/ECC", "modules": [m["id"] for m in sel],
+           # f4_17 K-106: every program executed, with its condition and source line, and the network hosts
+           "programs": [{"program": a, "args": b, "by": c, "when": w, "source": s} for a, b, c, w, s in PROGRAMS],
+           "network_hosts": hosts,
+           "write_set": sorted({ROOTS[target][1], ROOTS[target][0] + "/settings.json"} |
+                               {ROOTS[target][0] + "/" + dest[r["path"]] for r in files} |
+                               {ROOTS[target][0] + "/" + x for x in extra} | {STATE_DB} |
+                               ({"<project>/CLAUDE.md"} if target == "claude-project" else set())),   # f4 C21
+           "items": items}
+    if "hooks-runtime" in out["modules"]:
+        # f4_20 (AMENDMENT_31 item 4, Q2 proposal 10, U-3d458da1abe9): a profile with ECC's hook runtime is installed by
+        # swarmer-ecc 1.0 only with --no-hooks: the disclosure names that command, and R31 reads it (minimal's bytes and
+        # sha256 are unchanged: it selects no hook runtime)
+        out["official_command_no_hooks"] = f"./install.sh --profile {profile} --target {target} --no-hooks"
+        out["official_dry_run_no_hooks"] = (f"node scripts/ecc.js install --profile {profile} --target {target} --no-hooks "
+                                            "--dry-run")
+    out["sha256"] = U.sha256_bytes(U.jdump(out).encode())
+    return out
+#==== swarmer.sh: file extensions/ecc/engine/ecc_inventory.py ====
+"""swarmer-ecc: the features of a verified pin, regenerated from its MANIFEST.tsv and its admitted text (K8).
+
+Nothing is hard-coded per pin: every row is derived from paths, modes and the JSON of the pin's own configuration
+files, read as data. The family rules follow gap-3's Note 2 (slice 5's kinds → E01-E35); a path no rule places is
+«unclassified», and `check` refuses it until a rule or a CROSSWALK-style row places it (E35: sync refuses
+unclassified items).
+"""
+from __future__ import annotations
+import hashlib, json, re
+from pathlib import Path
+
+LANGS = ("bengali|cpp|csharp|dart|django|fastapi|flutter|fsharp|gdscript|go|java|kotlin|php|python|pytorch|react|"
+         "ruby|rust|swift|typescript|vue|harmonyos|mle|rag-pipeline|network-config|database|healthcare")
+AGENT_CONF = {"conversation-analyzer", "loop-operator", "opensource-forker"}          # gap-3 E04
+AGENT_MISS = {"marketing-agent", "seo-specialist", "chief-of-staff"}                  # gap-3 E03
+EXEC_EXT = {".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1", ".py", ".rs", ".bash", ".zsh", ".rb", ".go"}
+CONTEXT_INJECT = {"session-start.js", "session-end.js", "pre-compact.js", "evaluate-session.js",
+                  "session-end-marker.js", "user-prompt-submit.js"}                   # gap-3 E19
+
+
+def kind_family(path: str, mode: str) -> tuple[str, str]:
+    p = path; parts = p.split("/"); top = parts[0]; name = parts[-1]; stem = name.rsplit(".", 1)[0]
+    ext = "." + name.rsplit(".", 1)[1] if "." in name else ""
+    if top == "agents" and len(parts) == 2 and ext == ".md":
+        if stem in AGENT_CONF:
+            return "agent", "E04"
+        if stem in AGENT_MISS:
+            return "agent", "E03"
+        if re.fullmatch(rf"({LANGS})-(reviewer|build-resolver|app-resolver)", stem):
+            return "agent", "E02"
+        return "agent", "E01"
+    if top == "commands" and ext == ".md":
+        return "command", "E06"
+    if top == "legacy-command-shims":
+        return "legacy-shim", "E06"
+    if top == "skills" and len(parts) >= 3:
+        if name == "SKILL.md":
+            return "skill", "E09"
+        if mode == "100755" or ext in EXEC_EXT:
+            return "skill-file:exec", "E12"
+        if "hooks" in parts:
+            return "skill-file:hook", "E20" if "continuous-learning" in p else "E18"
+        if "continuous-learning" in p or "instinct" in p:
+            return "skill-file", "E20"
+        return "skill-file", "E09"
+    if top == "rules":
+        if len(parts) >= 3 and parts[1] == "common":
+            return "rule", "E13"
+        return ("rule", "E14") if ext == ".md" else ("rule-pack", "E14")
+    if top == "contexts":
+        return "context", "E15"
+    if p in ("AGENTS.md", "CLAUDE.md", "SOUL.md") or name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md") and top.startswith("."):
+        return "instruction-file", "E16"
+    if top == "hooks":
+        return ("hook-config", "E17") if ext == ".json" else ("hook", "E18")
+    if top == "scripts" and len(parts) >= 3 and parts[1] == "hooks":
+        if name in CONTEXT_INJECT:
+            return "hook-script", "E19"
+        return "hook-script", "E17"
+    if top == "mcp-configs" or name == ".mcp.json":
+        return "mcp-config", "E27"
+    if top in (".claude", ".claude-plugin", ".codex", ".codex-plugin", ".cursor", ".gemini", ".agents", ".opencode",
+               ".kiro", ".pi", "pi", ".qwen", ".zed", ".adal", ".antigravity-plugin", ".codebuddy", ".joycode",
+               ".grok-plugin", ".kimi-code", ".vibe", "plugins", ".hermes", ".openclaw", ".qoder", ".trae",
+               ".windsurf", ".copilot", ".augment", ".roo", ".cline"):
+        return "harness-adapter", "E28"
+    if top == "scripts" and len(parts) >= 3 and parts[1] in ("codex", "codex-git-hooks", "antigravity"):
+        return "script:" + parts[1], "E28" if parts[1] != "codex-git-hooks" else "E29"
+    if p in ("install.sh", "install.ps1", "package.json", "package-lock.json", "yarn.lock", "pyproject.toml") or \
+            top == "scripts" and re.match(r"(install|uninstall|setup|repair|doctor|list-installed|auto-update|release|"
+                                         r"sync-ecc|ecc\.js)", name):
+        return "install", "E29"
+    if top in ("manifests", "schemas", "config", "scaffolds", "integrations") or p in ("agent.yaml", "greptile.json"):
+        return "manifest", "E30"
+    if top == "scripts" and re.match(r"(dashboard|control-pane|status|statusline|cost|loop-status|operator-readiness|"
+                                     r"orchestration-status|session-inspect)", name):
+        return "dashboard", "E31"
+    if top == "docs" or ext == ".md" and len(parts) == 1:
+        return "docs", "E32"
+    if top == "scripts" and len(parts) >= 3 and parts[1] == "lib" and name == "project-detect.js":
+        return "script:lib project-detect", "E33"
+    if top in ("scripts", "tests", "ecc2", "docker", "src", "examples", "assets", "workflows", ".github") \
+            or p in ("ecc_dashboard.py", "commitlint.config.js", "eslint.config.js", "VERSION", "LICENSE",
+                     ".gitignore", ".gitattributes", ".gitleaksignore", ".env.example", ".coderabbit.yaml",
+                     ".npmignore", ".prettierrc", ".markdownlint.json", ".nvmrc", ".editorconfig", ".mcp.json"):
+        return "other", "E35" if p in ("VERSION", "LICENSE") else "E34"
+    if top.startswith("."):
+        return "harness-adapter", "E28"
+    return "unclassified", ""
+
+
+def executes(path: str, mode: str) -> bool:
+    name = path.rsplit("/", 1)[-1]; ext = "." + name.rsplit(".", 1)[1] if "." in name else ""
+    return mode == "100755" or ext in EXEC_EXT
+
+
+SEG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*", re.ASCII)     # FORMATS_2 A.3 [PP]
+HOOK_FILE = r"hooks/[A-Za-z0-9_.-]*hooks\.json"     # V10-5 (f4_11): the hook files whose «#» parts the engine splits; ecc_ledger uses it too
+
+
+class InventoryRefused(ValueError):
+    """FORMATS_2 A.3 [PP]: a server or event name outside `seg` is refused by name, never rewritten."""
+
+
+def seg_ok(name, what: str, rel: str) -> str:
+    if not isinstance(name, str) or not SEG.fullmatch(name):
+        raise InventoryRefused(f"{rel}: {what} name {name!r} is outside the path#pointer grammar")
+    return name
+
+
+NPX_PIN = re.compile(r"^(@[^/@\s]+/)?[^@\s]+@\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$")
+UVX_PIN = re.compile(r"^[A-Za-z0-9_.\[\]-]+(==|@)\d+(\.\d+)*$")
+
+
+def package_spec(args: list) -> str | None:
+    for a in args:
+        if isinstance(a, str) and not a.startswith("-"):
+            return a
+    return None
+
+
+def mcp_items(clone: Path, rel="mcp-configs/mcp-servers.json") -> list[dict]:
+    try:
+        data = json.loads((clone / rel).read_text(encoding="utf-8"))
+    except ValueError:
+        return [{"item": f"{rel}#!unparsable", "kind": "mcp", "family": "", "runner": "", "spec": "", "pinned": "n",
+                 "latest": "n", "tokens": "", "executes": "y"}]
+    out = []
+    for name, v in sorted(data.get("mcpServers", {}).items()):
+        seg_ok(name, "server", rel)
+        cmd = v.get("command"); args = v.get("args", []); url = v.get("url")
+        runner = cmd if cmd in ("npx", "uvx", "bunx", "pnpm", "docker") else ("remote" if url else "local")
+        spec = package_spec(args) if runner in ("npx", "uvx", "bunx") else None
+        pinned = bool(spec and (NPX_PIN.match(spec) if runner in ("npx", "bunx") else UVX_PIN.match(spec)))
+        tokens = sorted(k for k in (v.get("env") or {}) if re.search(r"KEY|TOKEN|SECRET|PAT|PASSWORD", k))
+        out.append({"item": f"{rel}#{name}", "kind": "mcp", "family": "E27", "runner": runner, "spec": spec or "",
+                    "pinned": "y" if pinned else ("n" if runner in ("npx", "uvx", "bunx") else "-"),
+                    "latest": "y" if spec and spec.endswith("@latest") else "n", "tokens": ",".join(tokens),
+                    "executes": "y" if runner != "remote" else "n",     # debugger F10 (C33): what it runs, no env value
+                    "spec_sha256": hashlib.sha256(json.dumps([cmd, args, url, sorted(v.get("env") or {})],
+                                                             sort_keys=True).encode()).hexdigest()})
+    return out
+
+
+HOOK_REF = re.compile(r"(scripts/hooks/[A-Za-z0-9_.-]+\.js|run-with-flags\.js[^'\"]*['\"]([a-z]+:[A-Za-z0-9:_-]+))")
+
+
+def hook_items(clone: Path, rel: str) -> list[dict]:
+    try:
+        data = json.loads((clone / rel).read_text(encoding="utf-8"))
+    except ValueError:      # fail closed: an unparsable hook config is one unclassified, executing item
+        return [{"item": f"{rel}#!unparsable", "kind": "hook", "family": "", "event": "", "matcher": "", "hook_id": "",
+                 "scripts": "", "runner": "", "executes": "y", "timeout": ""}]
+    hooks = data.get("hooks", data) if isinstance(data, dict) else {}
+    out = []
+    if not isinstance(hooks, dict):
+        return out
+    for ev in sorted(hooks):
+        seg_ok(ev, "event", rel)
+        arr = hooks[ev] if isinstance(hooks[ev], list) else []
+        for i, grp in enumerate(arr):
+            inner = grp.get("hooks", [grp]) if isinstance(grp, dict) else []
+            for j, h in enumerate(inner):
+                if not isinstance(h, dict) or h.get("type", "command") != "command" or "command" not in h:
+                    continue
+                c = h["command"]
+                ids = re.findall(r"['\"]((?:pre|post|stop|session|pre-compact|user|notify|subagent)[a-z-]*:[A-Za-z0-9:_.-]+)['\"]", c)
+                scripts = sorted(set(re.findall(r"scripts/hooks/[A-Za-z0-9_.-]+\.js", c)))
+                out.append({"item": f"{rel}#{ev}/{i}/{j}", "kind": "hook", "family": "E19" if ev in (
+                    "SessionStart", "UserPromptSubmit", "PreCompact", "SessionEnd") else "E17", "event": ev,
+                    "matcher": grp.get("matcher", "") if isinstance(grp, dict) else "", "hook_id": ",".join(ids[:3]),
+                    "scripts": ",".join(scripts), "runner": c.split()[0] if c.split() else "",
+                    "executes": "y", "timeout": h.get("timeout", ""),
+                    "cmd_sha256": hashlib.sha256(c.encode("utf-8", "surrogatepass")).hexdigest()})   # debugger F10 (C33)
+    return out
+
+
+def inventory(manifest_rows: list[dict], clone: Path) -> list[dict]:
+    """One feature row per MANIFEST entry, plus one per hook command and per MCP server."""
+    out = []
+    for r in manifest_rows:
+        k, f = kind_family(r["path"], r["mode"])
+        out.append({"item": r["path"], "kind": k, "family": f, "executes": "y" if executes(r["path"], r["mode"]) else "n",
+                    "sha256": r["sha256"], "text": r["text"]})
+    paths = {r["path"] for r in manifest_rows}
+    for rel in sorted(p for p in paths if re.fullmatch(HOOK_FILE, p)):
+        out += hook_items(clone, rel)
+    if "mcp-configs/mcp-servers.json" in paths:
+        out += mcp_items(clone)
+    return out
+#==== swarmer.sh: file extensions/ecc/engine/ecc_ledger.py ====
+"""swarmer-ecc: DISPOSITIONS.tsv (SELECTION Appendix A.3), generated; only data/CROSSWALK.tsv is written by hand.
+
+Sources: gap-3 Appendix A (61 rows), gap-5 Appendix A + UNITS.tsv (41), gap-6 UNITS.tsv (24), the crosswalk (48), the
+never-adopt list (12, gap-3 §5) and one row per entry of the pin's MANIFEST.tsv (+ hook commands and MCP servers).
+The path and precedence of the bridge are derived by one written rule (route_rule), never typed per row.
+"""
+from __future__ import annotations
+import re
+from pathlib import Path
+import ecc_util as U
+
+HEADER = ["item", "source", "source_sha256", "ecc_pin", "component", "disposition", "original_disposition", "class",
+          "default", "path", "precedence", "ecc_absent", "ecc_partial", "ecc_other_version", "test",
+          "fallback_no_propolis", "owner", "evidence"]
+COMPONENTS = {"core-5.3", "crossroads", "propolis", "swarmer-ecc", "portfolio", "adapter", "rejected"}
+DISPOSITIONS = {"native", "adapter", "bridge", "rejected"}
+CLASSES = {"L", "U", "E", "X?"}
+GAP3_COMP = {"CORE": "core-5.3", "CORE+": "core-5.3", "XR": "crossroads", "PR": "propolis", "ECC": "swarmer-ecc",
+             "PF": "portfolio", "AD": "adapter", "RJ": "rejected", "none": "core-5.3", "—": "rejected"}
+# criterion 9: copied from f1/c8a1a14fc669 Appendix A (fallbacks of the 14 PR rows)
+FALLBACK = {
+    "A08": "gap-4 protocol.py as a convening script; admission by an owner U record; rollback by --supersedes",
+    "E23": "gap-4 protocol.py arms; admission by an owner U record", "A05": "local cards (generate.py:12) by U record",
+    "A04": "off; a sealed LESSON line only as a named input path@sha256 behind the seal check",
+    "E20": "off; lessons only as sealed named inputs", "E02": "ecc find in swarmer-ecc and crossroads show",
+    "E09": "ecc find in swarmer-ecc and crossroads show", "E14": "packs as E02; no path selection without B3",
+    "A03": "emitted by swarmer-ecc and portfolio themselves", "E21": "crossroads show, brief and derive",
+    "E31": "crossroads views", "E22": "none: status.md (PREAMBLE:57)", "A10": "none: the core coordinator text",
+    "A09": "none: gap-4's script as is"}
+BOTH_KINDS = {"agent", "command", "legacy-shim", "skill", "rule", "context"}
+STATE_TEXT = {
+    "native": ("native", "native", "native"),
+    "both": ("native only", "native; ecc where its module is installed",
+             "native; ecc once the rows are regenerated from that version's MANIFEST, else native only"),
+    "ecc": ("unavailable: shown with the official install command", "ecc if its module is installed, else unavailable (shown)",
+            "ecc after regeneration and the compatibility rerun, else unavailable (shown)")}
+
+
+class Research:
+    """f4_18 (AMENDMENT_26): one research report as the extension ships it (data/research/*.lines.tsv): the text holds
+    the lines the ledger reads, at their line numbers in the source file, every other line empty; sha256 is the source
+    file's own (data/RESEARCH_PROVENANCE.tsv), so the rows, their `gap-3.md:N` evidence and their source_sha256 are the
+    ones the full file gives."""
+
+    def __init__(self, text: str, sha256: str):
+        self.text = text; self.sha256 = sha256
+
+
+def shipped_research(data) -> tuple:
+    """(gap-3, gap-5, gap-5 units, gap-6 units) from the extension's own data folder: the two reports as Research, the
+    two UNITS.tsv as the paths of their byte copies. A provenance row that is missing or names another form raises
+    ValueError (the run-time allow-list pins the bytes of every file read here)."""
+    data = Path(data); prov = {r["source"]: r for r in U.read_tsv(data / "RESEARCH_PROVENANCE.tsv")}
+    out = []
+    for src, form in (("f1/gap-3.md", "lines"), ("f1/gap-5.md", "lines"), ("f1/gap-5/UNITS.tsv", "copy"),
+                      ("f1/gap-6/UNITS.tsv", "copy")):
+        r = prov.get(src)
+        if r is None or r["form"] != form:
+            raise ValueError(f"RESEARCH_PROVENANCE.tsv: no {form} row for {src}")
+        if form == "copy":
+            out.append(data / r["shipped"]); continue
+        lines = {}
+        for x in U.read_tsv(data / r["shipped"]):
+            lines[int(x["line"])] = x["text"]
+        out.append(Research("\n".join(lines.get(n, "") for n in range(1, max(lines) + 1)), r["source_sha256"]))
+    return tuple(out)
+
+
+def _text_sha(src) -> tuple:
+    """The text and the sha256 of a research report: a file (--research DIR) or the shipped Research."""
+    if isinstance(src, Research):
+        return src.text, src.sha256
+    return Path(src).read_text(encoding="utf-8"), U.sha256_file(src)
+
+
+def parse_md_table_rows(text: str, idre: str) -> list[tuple[int, list[str]]]:
+    out = []
+    for n, line in enumerate(text.split("\n"), 1):
+        if re.match(rf"^\| ({idre}) \|", line):
+            out.append((n, [c.strip() for c in line.strip().strip("|").split(" | ")]))
+    return out
+
+
+def map_component(txt: str) -> str:
+    tok = re.split(r"[ ,/(+]", txt.strip())[0]
+    return GAP3_COMP.get(tok, "core-5.3")
+
+
+def map_class(txt: str, comp: str) -> str:
+    t = txt.strip()
+    if comp == "rejected" or t in ("—", "-", ""):
+        return "L"
+    if re.match(r"^(text sha-equal; )?U|^relay O-cand|^O-cand|^U ", t) or t.startswith("U") or "; U" in t[:20]:
+        return "U"
+    if t.startswith("X?"):
+        return "X?"
+    return "L"
+
+
+def route_rule(disposition: str, kind: str = "", rel: str = "") -> tuple[str, str]:
+    """The bridge's path and precedence. Rejected and native-only forms: native. An ECC-only form (bridge, adapter):
+    ecc. A native form of an ECC entry point the user can call in an installed ECC (agent, command, skill, rule,
+    context) or a family whose relation is EQ/EXT to one: both, native first."""
+    if disposition in ("bridge", "adapter"):
+        return "ecc", "none"
+    if disposition == "native" and (kind in BOTH_KINDS or kind == "family-entrypoint"):
+        return "both", "native-first"
+    return "native", "none"
+
+
+# f4_19 (AMENDMENT_29 item 8, U-c2f25e855aea, B23-LLM in data/MERGE_DECISIONS.tsv): ECC's src/llm (24 files at 4adeee67)
+# is kept through swarmer's provider layer, which is not built in swarmer-ecc 1.0: an adapter, class X?, off; before,
+# the E34 rule rejected it and `route` said «rejected natively»
+PROVIDER_LAYER = "src/llm/"
+PROVIDER_LAYER_WHY = ("kept through swarmer's provider layer (B23-LLM, U-c2f25e855aea), not built in swarmer-ecc 1.0; "
+                      "off until then")
+
+
+def row(item, source, ssha, pin, comp, disp, orig, cls, path, prec, test, fb, owner, ev):
+    a, p, o = STATE_TEXT[path]
+    return {"item": item, "source": source, "source_sha256": ssha, "ecc_pin": pin, "component": comp,
+            "disposition": disp, "original_disposition": orig, "class": cls,
+            "default": "on" if cls == "L" and disp == "native" else "off", "path": path, "precedence": prec,
+            "ecc_absent": a, "ecc_partial": p, "ecc_other_version": o, "test": test, "fallback_no_propolis": fb,
+            "owner": owner, "evidence": ev}
+
+
+ENTRY_FAMILIES = {"E01", "E02", "E03", "E06", "E08", "E09", "E10", "E13", "E14", "E15"}
+
+
+def anchor_of(base: str, na_anchor: dict):
+    """f4_2 D8 (2): a never-adopt anchor is a MANIFEST path or a folder (a trailing «/»)."""
+    if base in na_anchor:
+        return na_anchor[base]
+    return next((r for a, r in na_anchor.items() if a.endswith("/") and base.startswith(a)), None)
+
+
+COMMANDS_DIR = re.compile(r"(?:^|.*/)commands/((?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+)\.md")   # f4_4 K-029: subfolders too
+DOCS_COPY = re.compile(r"docs/[^/]+/commands/")
+
+
+def entry_name(item: str):
+    """f4_2 D8 (1): the ECC item name of an entry in any commands folder (commands/, .opencode/commands/,
+    pi/core/commands/, …). r2 (N12, D9): a docs/<lang>/commands/ copy inherits too, so that no translated text of an
+    E07 or code-running command is on by default; to undo, restore «and not DOCS_COPY.match(item)»."""
+    m = COMMANDS_DIR.fullmatch(item)
+    return m.group(1).replace("/", ":") if m else None     # f4_4 K-029: commands/sub/x.md is «sub:x», as the harness namespaces it
+
+
+# f4_3 K-014 (criterion 10, V2 §2.1): the two written rules of data/ENTRY_FAMILY.tsv live here, in the engine, and run
+# at every pin (`ecc ledger`), so that a new E07 or code-running command at another pin comes out off and is named.
+E07_NAMES = re.compile(r"pr|prp-.*|epic-.*|token-card|astra-review|hookify.*|loop-start|instinct-import", re.ASCII)
+FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
+TILDE = re.compile(r"~~~[^\n]*\n(.*?)(?:~~~|\Z)", re.S)
+INDENTED = re.compile(r"(?:\A|\n[ \t]*\n)((?:(?:[ ]{4}|\t)[^\n]*(?:\n|\Z))+)")
+BANG = re.compile(r"(?:^|[ \t])!`([^`]+)`", re.M)    # f4_4 K-029 (V2 Q4b): a newline inside, as the harness allows
+BANG_FENCE = re.compile(r"(?:```|~~~)[ \t]*!")   # f4_4 K-029 (V2 Q4a): a ```! fence, run by the harness
+# f4_5 K-035 (AMENDMENT_6 H-035 D1, the user's «1. (a)»): a fence tagged as shell fails closed, whatever tool names its
+# code runs (go, cargo, make, gradlew included). The tag is the first word of the info string, any case, after an
+# optional «{.» or «language-»; the fence line may be indented or quoted (over-reporting is the safe side).
+SHELL_TAGS = {"sh", "bash", "zsh", "shell", "console", "terminal", "shell-session", "shellsession", "sh-session",
+              "bash-session", "zsh-session", "ksh", "mksh", "fish", "csh", "tcsh", "dash", "ash", "nu", "nushell", "xonsh",
+              "elvish", "pwsh", "powershell", "posh", "ps", "ps1", "psm1", "pwsh-session", "ps1con", "cmd", "bat",
+              "batch", "dos", "doscon", "bats", "shellscript", "shell-script"}
+# debugger f4_5 F10 (B01, B02): the fence line may also sit in a list item («- », «* », «+ », «1. », «1) », nested, with
+# quotes), and a «{…}» attribute block is read class by class («{#id .bash}», «{.python .bash}»); a tag is shell when it,
+# or it without trailing digits («bash2»), is in SHELL_TAGS.
+SHELL_FENCE = re.compile(r"^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(?:`{3,}|~{3,})[ \t]*(?:\{([^}\n]*)\}|(?:language-)?([A-Za-z0-9_+.-]+))", re.M)
+
+
+def shell_fence(t: str):
+    """f4_5 K-035: the first shell tag of a fence line in t, or None."""
+    for m in SHELL_FENCE.finditer(t):
+        tags = re.findall(r"(?:^|[ \t])\.?([A-Za-z0-9_+-][A-Za-z0-9_+.-]*)", m.group(1)) if m.group(1) is not None else [m.group(2)]
+        for tag in tags:
+            tag = tag.lower().rstrip(".")
+            if tag in SHELL_TAGS or tag.rstrip("0123456789") in SHELL_TAGS - {""}:
+                return tag
+    return None
+ALLOWED = re.compile(r"(?im)^allowed[-_]?tools\s*:([^\n]*(?:\n(?:[ \t]+|-)[^\n]*)*)")   # a YAML list on the next lines too
+CODE = re.compile(r"(^|[\s;&|(`$])(node|npx|npm|pnpm|bunx|bun|uvx|deno|python3?|bash|sh|claude\s+-p"
+                  r"|git\s+(push|commit|clone|pull)|gh\s+pr|curl|docker)\b", re.M)
+
+
+def code_blocks(t: str) -> list:
+    """debugger f4_3 D1 (K14 2-5): the code forms a command can carry: ``` and ~~~ fences, indented blocks, and the
+    harness's `!`…`` inline commands (which Claude Code runs before the model sees the text)."""
+    return FENCE.findall(t) + TILDE.findall(t) + _line_fences(t) + INDENTED.findall(t) + BANG.findall(t)
+
+
+def _line_fences(t: str) -> list:
+    """debugger f4_4 F8 (P9): fences read by line, as Markdown pairs them (FENCE pairs ``` by order, so a stray ``` in
+    prose or a ````markdown wrapper shifts the pairing and hides the next block); added to FENCE, so only more is seen.
+    A fence-like line nested in a block (```bash inside ```text) is not read as code: its label invokes nothing."""
+    out, cur, ch, n = [], None, "", 0
+    for line in t.splitlines():
+        m = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if cur is None:
+            if m:
+                cur, ch, n = [], m.group(1)[0], len(m.group(1))
+        elif m and m.group(1)[0] == ch and len(m.group(1)) >= n and not line.strip().strip(ch):
+            out.append("\n".join(cur)); cur = None
+        elif not m:
+            cur.append(line)
+    if cur is not None:
+        out.append("\n".join(cur))
+    return out
+
+
+# architetto f4_3 R3 F1b (DEFECTS D1 «same class, not fixed»): an inline !`…` is run by the harness before the model
+# reads the file, so it is never-adopt-10 whatever the runner (no word list). Part (b), a shell-tagged fence whatever its
+# contents, was measured and not adopted then (25 commands at 4adeee67, past that round's sealed bound); f4_5 adopts it
+# (K-035, AMENDMENT_6 D1: SHELL_FENCE above, rule «fence sh»).
+
+
+def bash_rights(t: str) -> bool:
+    """debugger f4_3 D1 (K14 5, census skill-create): a front matter whose allowed-tools grants Bash, bare or Bash(…)."""
+    fm = t[3:t.find("\n---", 3)] if t.startswith("---") and t.find("\n---", 3) > 0 else ""
+    return any(re.search(r"\bBash\b", m) for m in ALLOWED.findall(fm))
+
+
+EF_HEAD = ["name", "family", "never_adopt", "rule", "evidence"]
+
+
+def derive_entry_family(manifest_rows, read) -> list[dict]:
+    """ENTRY_FAMILY rows of one pin: E07 by name (gap-3.md:354), never-adopt #10 by rule CODE (a fenced block that
+    invokes an interpreter, a package runner, a shell, `claude -p`, git push/commit/clone/pull, `gh pr`, curl or
+    docker). `read(path)` gives the pin's bytes, checked here against MANIFEST's sha256."""
+    rows = []
+    for r in manifest_rows:
+        p = r["path"]
+        if not re.fullmatch(r"commands/(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\.md", p):     # f4_4 K-029: subfolders
+            continue
+        b = read(p)
+        if U.sha256_bytes(b) != r["sha256"]:
+            raise ValueError(f"{p}: not the pin's bytes")
+        stem = p[len("commands/"):-3].replace("/", ":")
+        t = b.decode("utf-8-sig", "replace")       # f4_4 K-029 (V2 Q5a): front matter after a UTF-8 BOM
+        if E07_NAMES.fullmatch(stem):
+            rows.append({"name": stem, "family": "E07", "never_adopt": "4" if stem == "instinct-import" else "",
+                         "rule": "E07 names", "evidence": f"gap-3.md:354; {p}"})
+        elif any(CODE.search(x) for x in code_blocks(t)):
+            rows.append({"name": stem, "family": "never-adopt-10", "never_adopt": "",
+                         "rule": "CODE", "evidence": f"gap-3.md:300 (#10); {p}"})
+        elif BANG.search(t):     # architetto F1b (a): any inline !`…`, fail closed
+            rows.append({"name": stem, "family": "never-adopt-10", "never_adopt": "",
+                         "rule": "inline !`", "evidence": f"gap-3.md:300 (#10); {p}"})
+        elif BANG_FENCE.search(t):     # f4_4 K-029: a ```! fence whatever its contents, fail closed
+            rows.append({"name": stem, "family": "never-adopt-10", "never_adopt": "",
+                         "rule": "fence !", "evidence": f"gap-3.md:300 (#10); {p}"})
+        elif bash_rights(t):     # debugger D1: Bash rights, fail closed
+            rows.append({"name": stem, "family": "never-adopt-10", "never_adopt": "",
+                         "rule": "allowed-tools Bash", "evidence": f"gap-3.md:300 (#10); {p}"})
+        elif shell_fence(t):     # f4_5 K-035 (AMENDMENT_6 D1): a shell-tagged fence whatever its code, fail closed (last, so
+            # the 47 older rows keep their rule)
+            rows.append({"name": stem, "family": "never-adopt-10", "never_adopt": "",
+                         "rule": "fence sh", "evidence": f"gap-3.md:300 (#10); {p}"})
+    rows.sort(key=lambda x: x["name"].encode())
+    return rows
+
+
+def family_union(shipped, derived):
+    """(the rows build and check apply, the findings): the union, and ENTRY-FAMILY-NEW for each derived name the
+    shipped table lacks (the table then needs its update; meanwhile the derived row applies, so the entry is off)."""
+    by = {r["name"]: r for r in shipped or []}
+    new = [r for r in derived or [] if r["name"] not in by]
+    for r in new:
+        by[r["name"]] = r
+    return [by[k] for k in sorted(by, key=str.encode)], [f"ENTRY-FAMILY-NEW {r['name']} ({r['rule']}; {r['evidence']})" for r in new]
+
+
+def build(gap3_md, gap5_md, gap5_units, gap6_units, crosswalk, never_adopt, manifest_tsv, pin_json, features,
+          entry_family=None):
+    g3t, g3s = _text_sha(gap3_md)       # f4_18: a file of --research DIR, or the shipped lines (Research)
+    g5t, g5s = _text_sha(gap5_md)
+    pin = __import__("json").loads(Path(pin_json).read_text(encoding="utf-8"))
+    commit = pin["commit"]; msha = pin["manifest_sha256"]
+    na = U.read_tsv(never_adopt)
+    na_by_g3 = {}
+    for r in na:
+        na_by_g3.setdefault(r["gap3"], []).append(r)
+    na_anchor = {a: r for r in na for a in r["anchors"].split(",")}
+    ef = {r["name"]: r for r in entry_family} if entry_family else {}
+    rows, fam = [], {}
+    for n, c in parse_md_table_rows(g3t, r"E\d\d|A\d\d|C\d\d"):
+        gid = c[0]
+        if gid.startswith("E"):
+            rel, cls_t, native, comp_t, test = c[3], c[5], c[6], c[7], c[9]
+        else:
+            rel, cls_t, native, comp_t, test = c[2], c[4], c[5], c[6], c[8]
+        comp = map_component(comp_t); cls = map_class(cls_t, comp)
+        disp = "rejected" if comp == "rejected" else ("adapter" if comp == "adapter" else
+                                                      ("bridge" if rel.startswith("MISS") and comp == "swarmer-ecc" and
+                                                       ("read-only" in native or "the user installs" in native) else "native"))
+        kind = "family-entrypoint" if gid in ENTRY_FAMILIES else ""
+        path, prec = route_rule(disp, kind)
+        orig = ";".join(f"never-adopt#{r['n']}" for r in na_by_g3.get(gid, [])) or rel
+        fb = FALLBACK.get(gid, "") if ("PR" in comp_t or gid in FALLBACK) else "not needed"
+        if comp == "propolis" and not fb:
+            fb = ""
+        fam[gid] = {"comp": comp, "disp": disp, "cls": cls}
+        rows.append(row(gid, "gap-3", g3s, "", comp, disp, orig, cls, path, prec, test[:120], fb or "not needed",
+                        "user" if disp != "native" or cls != "L" else "arbiter", f"gap-3.md:{n}"))
+    # the 12 never-adopt originals of gap-3 §5, each its own row (their native forms are the E/A rows above)
+    sec5 = g3t.index("## 5. Never adopt")
+    for r in na:
+        ln = g3t[:sec5].count("\n") + 1 + next(i for i, l in enumerate(g3t[sec5:].split("\n")) if l.startswith(f"{r['n']}. "))
+        rows.append(row(f"never-adopt-{int(r['n']):02d}", "gap-3", g3s, "", "rejected", "rejected", "never-adopt", "L",
+                        "native", "none", "the bridge reports it when the user's install brings it", "not needed",
+                        "user", f"gap-3.md:{ln}; anchors {r['anchors']}"))
+    # gap-5: 41 rows (32 units + 9 test families); home column → component
+    home = {c[0]: (n, c) for n, c in parse_md_table_rows(g5t, r"[AB]\d+-[A-Z0-9]+")}
+    cw = {r["unit"]: r for r in U.read_tsv(crosswalk)}
+    for u in U.read_tsv(gap5_units):
+        uid = u["unit"]
+        if uid.startswith("T-"):
+            g = re.search(r"E\d\d", uid).group(0); link = f"cites {g}"
+        else:
+            g = cw.get(uid, {}).get("gap3", ""); link = f"crosswalk {g}" if g else "no link"
+        n, c = home.get(uid, (0, None))
+        comp = map_component(c[6]) if c else fam.get(g, {}).get("comp", "core-5.3")
+        f = fam.get(g, {"disp": "native", "cls": "L"})
+        disp = "rejected" if comp == "rejected" else ("adapter" if comp == "adapter" else f["disp"] if f["disp"] != "rejected" else "native")
+        cls = map_class(c[5], comp) if c else f["cls"]
+        path, prec = route_rule(disp)
+        rows.append(row(uid, "gap-5", g5s, "", comp, disp, link, cls, path, prec, (c[7] if c else "as family")[:120],
+                        FALLBACK.get(g, "not needed") if comp == "propolis" else "not needed",
+                        "user" if disp != "native" else "arbiter", f"gap-5.md:{n}" if n else f"gap-5/UNITS.tsv {g}"))
+    g6s = U.sha256_file(gap6_units)
+    for u in U.read_tsv(gap6_units):
+        uid = u["unit"]; cites = re.findall(r"[EAC]\d\d", u["component"])
+        g = cites[0] if cites else cw.get(uid, {}).get("gap3", "")
+        oos = "OOS" in u["dispositions"] and "MAPPED" not in u["dispositions"] or "out of scope" in u["component"]
+        comp = "rejected" if oos else map_component(u["component"].replace("E23/E26", "CORE"))
+        f = fam.get(g, {"disp": "native", "cls": "L"})
+        disp = "rejected" if comp == "rejected" else ("adapter" if comp == "adapter" else "native")
+        path, prec = route_rule(disp)
+        rows.append(row(uid, "gap-6", g6s, "", comp, disp, ("out of scope; " if oos else "") + (f"cites {g}" if cites else f"crosswalk {g}"),
+                        f["cls"] if disp == "native" else "L", path, prec, "as " + g, "not needed", "arbiter",
+                        f"gap-6/UNITS.tsv {uid}"))
+    # one row per ECC entry of the pin in use (K8)
+    for f in features:
+        item = f["item"]; base = item.split("#", 1)[0]; famid = f["family"]
+        fr = fam.get(famid, {"comp": "swarmer-ecc", "disp": "native", "cls": "L"})
+        nv = anchor_of(base, na_anchor)     # f4_2 D8 (2): the «#» parts of an anchored hook file too
+        if base == "mcp-configs/mcp-servers.json" and "#" in item:
+            nv = None   # one server: the user's own pinned install through the bridge (N4 table); the file is #7
+            disp, comp = "bridge", "swarmer-ecc"
+            orig = "as E27; the configuration file as is stays rejected (gap-3 §5 item 7)"
+            path, prec = route_rule(disp)
+            rows.append(row(item, f"manifest@{commit[:12]}", msha, commit, comp, disp, orig, "L", path, prec,
+                            "N4 table: pinned version, integrity, tokens; the user installs", "not needed", "user",
+                            f"E27 mcp; runner {f.get('runner')}; pinned {f.get('pinned')}"))
+            continue
+        en = entry_name(item); er = ef.get(en) if en else None
+        if nv:
+            disp, comp, orig = "rejected", "rejected", f"never-adopt#{nv['n']}"
+        elif er and er["never_adopt"]:      # f4_2 D8 (1): an entry naming a never-adopt item
+            disp, comp, orig = "rejected", "rejected", f"never-adopt#{er['never_adopt']}; entry {en} ({er['family']})"
+        elif er:                            # f4_2 D8 (1): rejected for the agent path, a bridge for the user, off
+            disp, comp, orig = "bridge", "swarmer-ecc", f"as {er['family']}; entry {en}: the user runs it in ECC"
+        elif base.startswith(PROVIDER_LAYER):       # f4_19 (AMENDMENT_29 item 8): B23-LLM's ruling, not E34's rejection
+            disp, comp, orig = "adapter", "adapter", f"as {famid}; " + PROVIDER_LAYER_WHY
+        elif fr["disp"] == "rejected" or famid in ("E12", "E34"):
+            disp, comp, orig = "rejected", "rejected", f"as {famid}"
+        elif f["executes"] == "y":
+            disp, comp, orig = "bridge", "swarmer-ecc", f"as {famid}; runs only inside an installed ECC"
+        else:
+            disp, comp, orig = (fr["disp"], fr["comp"], f"as {famid}")
+        if disp == "native" and comp == "rejected":
+            disp = "rejected"
+        path, prec = route_rule(disp, f["kind"] if not er else "")
+        cls = "L" if disp == "rejected" else "X?" if orig.endswith(PROVIDER_LAYER_WHY) else fr["cls"]
+        test = "MANIFEST sha256 at the pin; ledger check" + ("; ENTRY_FAMILY.tsv" if er else "")
+        fbk = "E17 check (ecc gate)" if nv and nv["gap3"] == "E17" else None
+        r_ = row(item, f"manifest@{commit[:12]}", msha, commit, comp, disp, orig, cls, path, prec, test,
+                 fbk or (FALLBACK.get(famid, "not needed") if fr["comp"] == "propolis" else "not needed"),
+                 "user" if disp in ("bridge", "adapter") or nv or er else "arbiter",
+                 f"{famid} {f['kind']}" + (f"; gap-3 §5 #{nv['n']}" if nv else "") +
+                 (f"; gap-3 §5 #{er['never_adopt']}" if er and er["never_adopt"] else ""))
+        if er and disp == "bridge":
+            r_["default"] = "off"
+        rows.append(r_)
+    rows.sort(key=lambda r: (r["source"].encode(), r["item"].encode()))
+    return rows
+
+
+def merge(rows: list[dict], other: list[dict], decisions: list[dict], pin: str) -> tuple[list[dict], list[dict]]:
+    """f4_2 AT-035-9 (K-035-5, K-038-8): one ledger. `other` is a branch's own DISPOSITIONS rows (portfolio's 27);
+    `decisions` (data/MERGE_DECISIONS.tsv) rule every shared (source, item) key by naming the row that stands, and
+    every non-vocabulary cell is mapped by a written rule, never silently. Returns (rows, log)."""
+    by = {(r["source"], r["item"]): r for r in rows}
+    dec = {(d["source"], d["item"]): d for d in decisions}
+    log = []
+    for o in other:
+        o = dict(o)
+        if o["source"] == "ecc":                       # portfolio names ECC entries `ecc`; A.3 names them by the pin
+            o["source"] = f"manifest@{pin[:12]}"
+        if o.get("default") not in ("on", "off"):      # «on (recorded); use off», «pilot only», «off until 5.3», …
+            log.append({"key": f"{o['source']} {o['item']}", "change": f"default {o.get('default')!r} -> off"})
+            o["default"] = "off"
+        k = (o["source"], o["item"])
+        mine = by.get(k)
+        if mine is None:
+            o.setdefault("ecc_absent", "native"); o.setdefault("ecc_partial", "native"); o.setdefault("ecc_other_version", "native")
+            by[k] = {h: o.get(h, "") for h in HEADER}
+            if not by[k]["evidence"]:
+                by[k]["evidence"] = "portfolio DISPOSITIONS.portfolio.tsv"
+            log.append({"key": f"{k[0]} {k[1]}", "change": "added from portfolio"}); continue
+        same = all(mine.get(c) == o.get(c) for c in ("component", "disposition", "class", "default", "path", "precedence"))
+        d = dec.get(k)
+        if d is None and not same:
+            raise ValueError(f"MERGE-UNDECIDED {k[0]} {k[1]}: {mine['component']}/{mine['disposition']} vs "
+                             f"{o['component']}/{o['disposition']}")
+        stand = d["stands"] if d else "both-equal"
+        if stand == "portfolio":
+            new = {h: o.get(h, mine.get(h, "")) for h in HEADER}
+        elif stand in ("swarmer-ecc", "both-equal"):
+            new = dict(mine)
+        else:                                           # an explicit ruling: component/disposition/class/default
+            comp, disp, cls, dflt, path_, prec_ = stand.split("/")
+            new = dict(mine, component=comp, disposition=disp, **{"class": cls, "default": dflt})
+            new["path"], new["precedence"] = path_, prec_
+            a_, p_, ov = STATE_TEXT[new["path"]]; new.update(ecc_absent=a_, ecc_partial=p_, ecc_other_version=ov)
+        if d:
+            new["evidence"] = (mine["evidence"] + "; " if mine["evidence"] else "") + f"merge: {d['why']}"
+        by[k] = new
+        log.append({"key": f"{k[0]} {k[1]}", "change": f"shared key: {stand}"})
+    out = sorted(by.values(), key=lambda r: (r["source"].encode(), r["item"].encode()))
+    return out, log
+
+
+def expected_items(gap3_md, gap5_units, gap6_units, features) -> set:
+    g3 = {c[0] for _, c in parse_md_table_rows(_text_sha(gap3_md)[0], r"E\d\d|A\d\d|C\d\d")}
+    out = {("gap-3", x) for x in g3} | {("gap-3", f"never-adopt-{i:02d}") for i in range(1, 13)}
+    out |= {("gap-5", u["unit"]) for u in U.read_tsv(gap5_units)}
+    out |= {("gap-6", u["unit"]) for u in U.read_tsv(gap6_units)}
+    return out
+
+
+def check(rows: list[dict], expected: set, manifest_paths: set, never_adopt: list[dict], crosswalk: list[dict],
+          gap3_ids: set, entry_family=None) -> list[str]:
+    """The refusals of SELECTION Appendix A.3, plus C-04's (a propolis row with no fallback; a crosswalk row that
+    does not resolve) and E35's (an unclassified ECC entry)."""
+    f = []
+    seen = {}
+    for r in rows:
+        seen.setdefault((r["source"], r["item"]), []).append(r)
+    ecc_sources = {r["source"] for r in rows if r["source"].startswith("manifest@")}
+    for k in sorted(expected - set(seen)):
+        f.append(f"MISSING-ROW {k[0]} {k[1]}")
+    for src in ecc_sources:
+        have = {it.split("#", 1)[0] for (s, it) in seen if s == src}
+        for p in sorted(manifest_paths - have):
+            f.append(f"MISSING-ROW {src} {p}")
+    for k, v in sorted(seen.items()):
+        if len(v) != 1:
+            f.append(f"DUPLICATE {k[0]} {k[1]} x{len(v)}")
+    na_items = {}
+    for r in never_adopt:
+        for a in r["anchors"].split(","):
+            na_items[a] = r["n"]
+    na_rows = {a: r for r in never_adopt for a in r["anchors"].split(",")}
+    fam_rej = {r["item"] for r in rows if r["source"] == "gap-3" and r["disposition"] == "rejected"}
+    ef = {r["name"]: r for r in entry_family} if entry_family else {}
+    PTR = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*|!unparsable)", re.ASCII)
+    for r in rows:
+        key = f"{r['source']} {r['item']}"
+        if r["component"] not in COMPONENTS or r["disposition"] not in DISPOSITIONS or r["class"] not in CLASSES:
+            f.append(f"VOCABULARY {key}")
+        if r["class"] in ("U", "E", "X?") and r["default"] == "on":
+            f.append(f"UNCERTIFIED-ON {key}")
+        if r["path"] == "both" and r["precedence"] not in ("native-first", "ecc-first"):
+            f.append(f"BOTH-WITHOUT-PRECEDENCE {key}")
+        if r["path"] not in ("native", "ecc", "both"):
+            f.append(f"VOCABULARY-PATH {key}")
+        if r["source"].startswith("manifest@") and r["item"].split("#", 1)[0] not in manifest_paths:
+            f.append(f"NOT-IN-MANIFEST {key}")
+        if r["source"].startswith("manifest@") and r["evidence"].split(" ", 1)[0] == "":
+            f.append(f"UNCLASSIFIED {key}")
+        if "never-adopt#" in r["original_disposition"] and (r["disposition"] != "rejected" and r["source"] != "gap-3"):
+            f.append(f"NEVER-ADOPT-NOT-REJECTED {key}")
+        # f4 C17 (a): the file part of the item («hooks/hooks.json#…» is the hook pack's file)
+        if r["source"].startswith("manifest@") and r["item"] in na_items and \
+                (r["disposition"] != "rejected" or "§5" not in r["evidence"]):
+            f.append(f"NEVER-ADOPT-NOT-REJECTED {key}")
+        # a part of a never-adopt file («#…»): rejected, or bridged one by one with the §5 rejection named
+        if r["source"].startswith("manifest@") and "#" in r["item"] and r["item"].split("#", 1)[0] in na_items and not \
+                (r["disposition"] == "rejected" or r["disposition"] == "bridge" and "§5" in r["original_disposition"]):
+            f.append(f"NEVER-ADOPT-NOT-REJECTED {key}")
+        # f4 C17 (b): gap-3's own never-adopt rows are rejected, whatever their original disposition says
+        if r["source"] == "gap-3" and r["item"].startswith("never-adopt-") and r["disposition"] != "rejected":
+            f.append(f"NEVER-ADOPT-NOT-REJECTED {key}")
+        if r["source"].startswith("manifest@") and r["default"] == "on":
+            # f4_2 D8 (1): an entry on while its family row, a never-adopt anchor or its ENTRY_FAMILY name is rejected
+            famid = r["evidence"].split(" ", 1)[0]; base = r["item"].split("#", 1)[0]
+            if famid in fam_rej:
+                f.append(f"INHERITS-REJECTED {key} (family {famid})")
+            if anchor_of(base, na_rows):
+                f.append(f"INHERITS-REJECTED {key} (never-adopt anchor)")
+            en = entry_name(r["item"])
+            if en and en in ef:
+                f.append(f"INHERITS-REJECTED {key} (ENTRY_FAMILY {en}: {ef[en]['family']})")
+        if r["source"].startswith("manifest@") and "#" in r["item"] and not PTR.fullmatch(r["item"].split("#", 1)[1]):
+            f.append(f"POINTER-GRAMMAR {key}")     # FORMATS_2 A.3 [PP]
+        if r["default"] not in ("on", "off"):
+            f.append(f"VOCABULARY-DEFAULT {key}")
+        if not r["evidence"].strip():      # f4 C17 (c): every row names its evidence
+            f.append(f"NO-EVIDENCE {key}")
+        if r["component"] == "propolis" and not r["fallback_no_propolis"].strip():
+            f.append(f"PROPOLIS-WITHOUT-FALLBACK {key}")
+    for c in crosswalk:
+        if c["gap3"] not in gap3_ids:
+            f.append(f"CROSSWALK-DANGLING {c['unit']} {c['gap3']}")
+    return f
+
+
+MCP_ORIG = "as E27; the configuration file as is stays rejected (gap-3 §5 item 7)"
+
+
+def _ruled(r: dict, dec: dict):
+    """arbitro f4_10 K-070: the ruling of data/MERGE_DECISIONS.tsv that a merged row carries, or None. A row carries it
+    only when `merge` wrote it: its evidence ends with «merge: <why>» of the decision for its (source, item) key."""
+    d = dec.get((r["source"], r["item"]))
+    if not d or d["stands"] in ("swarmer-ecc", "both-equal") or not r["evidence"].endswith(f"merge: {d['why']}"):
+        return None
+    return d["stands"]
+
+
+def derivation(rows: list[dict], manifest_rows: list[dict], never_adopt: list[dict], entry_family=None,
+               decisions=None) -> list[str]:
+    """arbitro f4_9 K-069: the original_disposition of every ECC row, re-derived at the pin from the engine's own rules
+    and data only (kind_family and executes on the MANIFEST row, the never-adopt anchors, ENTRY_FAMILY), the same
+    branches `build` takes for a feature; no research input is needed. A row that differs is LEDGER-DERIVATION, so an
+    edited «as E02» is a finding of `check`, not only a refusal of `pack`. Not re-derived (limits): the disposition
+    and component columns of a row (they follow gap-3's family table, which needs --research), and the «#» parts of a
+    hook file other than the MCP servers (they come from the file's JSON in the clone). arbitro f4_10 K-070: a row that
+    `merge` ruled (data/MERGE_DECISIONS.tsv, passed as `decisions`) takes the ruling's disposition and component; a row
+    whose ruling is «portfolio» comes from the branch's own file and is not re-derived."""
+    import ecc_inventory as I
+    man = {r["path"]: r for r in manifest_rows}
+    na_anchor = {a: r for r in never_adopt for a in r["anchors"].split(",")}
+    ef = {r["name"]: r for r in entry_family} if entry_family else {}
+    g3 = {r["item"]: r for r in rows if r["source"] == "gap-3"}    # debugger f4_10 DB-5: the family rows of this ledger
+    dec = {(d["source"], d["item"]): d for d in decisions or []}
+    f = []
+    for r in rows:
+        if not r["source"].startswith("manifest@"):
+            continue
+        ruled = _ruled(r, dec)
+        if ruled == "portfolio":
+            continue        # K-070 limit: the row is the branch's own (--merge TSV), not derivable at the pin
+        dd = None       # debugger f4_10 DB-5: the disposition and component `build` gives this row, where it needs no research
+        it = r["item"]; base = it.split("#", 1)[0]; d = r["original_disposition"]
+        nv = anchor_of(base, na_anchor)
+        if base == "mcp-configs/mcp-servers.json" and "#" in it:
+            exp = [MCP_ORIG]; dd = ("bridge", "swarmer-ecc")
+        elif base not in man:
+            continue        # a NOT-IN-MANIFEST row, which `check` names already
+        elif "#" in it and not re.fullmatch(I.HOOK_FILE, base):
+            # debugger f4_10 DB-4: only the MCP file and the hook files have «#» parts (ecc_inventory's own rule)
+            f.append(f"LEDGER-DERIVATION {r['source']} {it}: a «#» part of {base}, which the engine never splits at the pin")
+            continue
+        elif nv:
+            exp = [f"never-adopt#{nv['n']}"]; dd = ("rejected", "rejected")
+        elif "#" in it:
+            continue        # a hook command (the file's JSON in the clone)
+        else:
+            en = entry_name(it); er = ef.get(en) if en else None
+            fam = I.kind_family(base, man[base]["mode"])[1]
+            fr = g3.get(fam)
+            if er and er["never_adopt"]:
+                exp = [f"never-adopt#{er['never_adopt']}; entry {en} ({er['family']})"]; dd = ("rejected", "rejected")
+            elif er:
+                exp = [f"as {er['family']}; entry {en}: the user runs it in ECC"]; dd = ("bridge", "swarmer-ecc")
+            elif base.startswith(PROVIDER_LAYER):       # f4_19 item 8: the rule `build` applies
+                exp = [f"as {fam}; " + PROVIDER_LAYER_WHY]; dd = ("adapter", "adapter")
+            elif fr and (fr["disposition"] == "rejected" or fam in ("E12", "E34")):
+                exp = [f"as {fam}"]; dd = ("rejected", "rejected")
+            elif I.executes(base, man[base]["mode"]):
+                exp = [f"as {fam}; runs only inside an installed ECC"] + ([f"as {fam}"] if r["disposition"] == "rejected" else [])
+                dd = ("bridge", "swarmer-ecc") if exp[0] == r["original_disposition"] else None
+            else:
+                exp = [f"as {fam}"]
+                if fr:
+                    dd = ("rejected" if fr["disposition"] == "native" and fr["component"] == "rejected" else fr["disposition"],
+                          fr["component"])
+        if ruled:       # arbitro f4_10 K-070: a merged row's disposition and component are the ruling's, not the pin's
+            dd = tuple(ruled.split("/")[1::-1])
+        if d not in exp:
+            f.append(f"LEDGER-DERIVATION {r['source']} {it}: the ledger says {d[:60]!r}, the engine derives {exp[0][:60]!r} at the pin")
+        elif dd and (r["disposition"], r["component"]) != dd:
+            f.append(f"LEDGER-DERIVATION {r['source']} {it}: the ledger says {r['disposition']}/{r['component']}, the engine "
+                     f"derives {dd[0]}/{dd[1]} at the pin")
+    return f
+
+
+def crosswalk_coverage(gap5_units, gap6_units, crosswalk) -> dict:
+    """f4_2 AT-035-9 (G7's count): CROSSWALK.tsv must hold exactly one row per gap-5 functional unit (not the T-
+    test families) and per gap-6 unit that cites no gap-3 id; the gap-6 units that cite one need none."""
+    cw = U.read_tsv(crosswalk); cnt = {}
+    for c in cw:
+        cnt[c["unit"]] = cnt.get(c["unit"], 0) + 1
+    g5 = [u["unit"] for u in U.read_tsv(gap5_units) if not u["unit"].startswith("T-")]
+    g6 = U.read_tsv(gap6_units)
+    g6_free = [u["unit"] for u in g6 if not re.findall(r"[EAC]\d\d", u["component"])]
+    g6_cited = [u["unit"] for u in g6 if re.findall(r"[EAC]\d\d", u["component"])]
+    need = g5 + g6_free
+    return {"rows": len(cw), "gap5_units": len(g5), "gap6_units": len(g6), "gap6_without_gap3": len(g6_free),
+            "gap6_citing_gap3": len(g6_cited), "expected": len(need),
+            "missing": sorted(u for u in need if cnt.get(u, 0) == 0),
+            "duplicated": sorted(u for u, n in cnt.items() if n > 1),
+            "extra": sorted(u for u in cnt if u not in set(need)),
+            "equal": len(cw) == len(need) and all(cnt.get(u, 0) == 1 for u in need)}
+#==== swarmer.sh: file extensions/ecc/engine/ecc_names.py ====
+"""swarmer-ecc: ECC names against swarmer's register (H-044 «two command ids», H-046 with a stated cognate rule).
+
+The register is read from data (db/professionals.json ids and their en/it names; the command tables of i18n/*.json
+of the core and of every extension), never hard-coded, so the english-ids convening renames by data.
+Rule, in order: exact (normalized ids equal) → translation (ECC name equals a role's localized name, normalized) →
+cognate (common prefix ≥ 6 letters and ≥ 0.75 of the shorter, after folding a final vowel) → near (optimal-string-
+alignment distance ≤ 2, both names ≥ 5 letters). An exact one is served only as `ecc:<name>`; the rest are listed.
+"""
+from __future__ import annotations
+import json, re
+from pathlib import Path
+
+
+def norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def fold(s: str) -> str:
+    return re.sub(r"[aeiou]+$", "", norm(s))
+
+
+def osa(a: str, b: str, cap: int = 3) -> int:
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    d = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) + 1):
+        d[i][0] = i
+    for j in range(len(b) + 1):
+        d[0][j] = j
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            c = a[i - 1] != b[j - 1]
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+    return d[-1][-1]
+
+
+def register(swarm: Path) -> list[dict]:
+    """(id, kind, owner, strings) of every swarmer role and command, from data."""
+    out = []
+    db = json.loads((swarm / "db" / "professionals.json").read_text(encoding="utf-8"))
+    for e in db["entries"]:
+        texts = e.get("texts") or {}
+        names = [t.get("name", "") for t in texts.values() if isinstance(t, dict)]
+        out.append({"id": e["id"], "kind": "role", "owner": "swarmer", "names": [n for n in names if n]})
+    for i18n in sorted(swarm.glob("i18n/*.json")) + sorted(swarm.glob("extensions/*/i18n/*.json")):
+        owner = "swarmer" if i18n.parent.parent == swarm else i18n.parent.parent.name
+        cmds = json.loads(i18n.read_text(encoding="utf-8")).get("commands", {})
+        for c, al in cmds.items():
+            out.append({"id": c, "kind": "command", "owner": owner, "names": [a for a in al if not a.startswith("-")]})
+    seen, uniq = set(), []
+    for r in out:
+        k = (r["id"], r["kind"], r["owner"])
+        if k in seen:
+            next(u for u in uniq if (u["id"], u["kind"], u["owner"]) == k)["names"] += r["names"]
+        else:
+            seen.add(k); uniq.append(r)
+    return uniq
+
+
+def ecc_names(manifest_paths) -> list[dict]:
+    out = {}
+    for p in manifest_paths:
+        parts = p.split("/")
+        if parts[0] == "agents" and len(parts) == 2 and p.endswith(".md"):
+            out[("agent", parts[1][:-3])] = p
+        elif parts[0] == "commands" and len(parts) == 2 and p.endswith(".md"):
+            out[("command", parts[1][:-3])] = p
+        elif parts[0] == "skills" and len(parts) == 3 and parts[2] == "SKILL.md":
+            out[("skill", parts[1])] = p
+    return [{"kind": k, "name": n, "path": p} for (k, n), p in sorted(out.items())]
+
+
+def collisions(ecc: list[dict], reg: list[dict]) -> list[dict]:
+    found = []
+    for e in ecc:
+        en = norm(e["name"]); ef = fold(e["name"])
+        for r in reg:
+            cands = [("id", r["id"])] + [("name", n) for n in r["names"]]
+            best = None
+            for how, s in cands:
+                sn, sf = norm(s), fold(s)
+                if not sn:
+                    continue
+                if en == sn:
+                    best = ("exact" if how == "id" else "translation"); break
+                pre = len(__import__("os").path.commonprefix([ef, sf]))
+                if pre >= 6 and pre >= 0.75 * min(len(ef), len(sf)):
+                    best = best or "cognate"
+                elif len(en) >= 5 and len(sn) >= 5 and osa(en, sn) <= 2:
+                    best = best or "near"
+            if best:
+                found.append({"ecc_kind": e["kind"], "ecc": e["name"], "swarmer": r["id"], "swarmer_kind": r["kind"],
+                              "owner": r["owner"], "how": best,
+                              "served_as": f"ecc:{e['name']}" if best in ("exact", "translation") else e["name"]})
+    return found
+#==== swarmer.sh: file extensions/ecc/engine/ecc_pack.py ====
+"""swarmer-ecc: the pack producer of the JT-1 channel (architetto f4_9, U-d38154353c66, AMENDMENT_10).
+
+`ecc pack ITEM --from DIR` writes one ECC item of the families E02 (language agents) and E14 (path rules) to
+<state>/ecc/packs/<id>.md, and of E09 (knowledge skills) to <state>/ecc/references/<id>.md, the paths H-042's policy
+classes as ecc_pack and ecc_reference (class U, tier T3, cap 8192 B, rendered verbatim as data). Data only: the bytes
+are the item's at the active pin, after the stored pin verifies and the file's sha256 equals its MANIFEST row; nothing
+of ECC is run, and no ECC text is ever written in the repository (the pack lives in the project's state folder). A pack
+reaches a brief only through H-042's gate: a CERT.json that admits its sha256 and the owner's U record.
+Refusals, by name (exit 2): an item the ledger does not dispose «as E02», «as E09» or «as E14» (pack-family), bytes that
+differ from the pin (pack-sha), a C0/C1 control, a bidi control or text that is not UTF-8 (pack-control), a pack over
+the cap (pack-cap), an id another item already holds (pack-collision), a packs/ or references/ that is not a plain
+folder or cannot be written, any OSError of the write included (pack-layout, arbitro f4_9 K-068).
+"""
+from __future__ import annotations
+import hashlib, os, re, stat, tempfile
+from pathlib import Path
+
+FAMILIES = {"as E02": ("E02", "packs"), "as E14": ("E14", "packs"), "as E09": ("E09", "references")}
+CAP = 8192          # H-042 policy.json: «cap» of ecc_pack and ecc_reference
+ID = re.compile(r"[A-Za-z0-9_.-]+\.md")         # H-042 policy.json: the file name its «re» accepts
+# debugger f4_9 PK-CF: every format (Cf), line/paragraph separator and private-use code point, as fixed ranges (the same
+# on every interpreter, unlike unicodedata, whose tables follow the Unicode version of each Python)
+CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\xad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e"
+                     "\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\ue000-\uf8ff\U000110bd\U000110cd"
+                     "\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e007f\U000f0000-\U0010ffff]")
+HEAD = "<!-- swarmer-ecc pack {fam} {item} pin {pin} sha256 {sha} -->\n"
+HEAD_RE = re.compile(r"<!-- swarmer-ecc pack (E\d\d) (\S+) pin ([0-9a-f]{40}) sha256 ([0-9a-f]{64}) -->\n")
+
+
+class PackRefused(ValueError):
+    def __init__(self, code, why):
+        super().__init__(why); self.code = code
+
+
+def pack_id(fam: str, item: str) -> str:
+    """E02 agents/x.md -> E02-x.md; E14 rules/go/testing.md -> E14-go-testing.md; E09 skills/s/references/r.md ->
+    E09-s-references-r.md (the top folder dropped, «/» as «-»)."""
+    parts = item.split("/")
+    if len(parts) < 2 or not parts[-1].lower().endswith(".md"):
+        raise PackRefused("pack-family", f"{item} is not a .md item below a family folder")
+    parts[-1] = parts[-1][:-3]
+    pid = fam + "-" + "-".join(parts[1:]) + ".md"
+    if len(pid.encode()) > 200:        # debugger f4_9 A2: NAME_MAX is 255 bytes; the temporary name no longer carries the id
+        raise PackRefused("pack-family", f"{item} gives an id of {len(pid.encode())} bytes, over 200")
+    if not ID.fullmatch(pid):
+        raise PackRefused("pack-family", f"{item} gives the id {pid!r}, outside H-042's [A-Za-z0-9_.-]+\\.md")
+    return pid
+
+
+def render(fam: str, item: str, pin: str, data: bytes) -> bytes:
+    sha = hashlib.sha256(data).hexdigest()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise PackRefused("pack-control", f"{item}: not UTF-8 at byte {e.start}") from None
+    m = CONTROL.search(text.replace("\r\n", "\n"))
+    if m:
+        raise PackRefused("pack-control", f"{item}: control or bidi character U+{ord(m.group()):04X} at offset {m.start()}")
+    body = text.replace("\r\n", "\n")
+    out = (HEAD.format(fam=fam, item=item, pin=pin, sha=sha) + body + ("" if body.endswith("\n") else "\n")).encode()
+    if len(out) > CAP:
+        raise PackRefused("pack-cap", f"{item}: {len(out)} bytes with the header, H-042's cap is {CAP}")
+    return out
+
+
+def _plain_dir(d: Path, under: Path):
+    """packs/ or references/ (and ecc/ above it) must be plain folders, never a link (a write through a link would land
+    outside the state folder)."""
+    for p in (under, d):
+        if os.path.lexists(p):
+            st = os.lstat(p)
+            if not stat.S_ISDIR(st.st_mode):
+                raise PackRefused("pack-layout", f"{p} is not a plain folder (a link or a file)")
+    d.mkdir(parents=True, exist_ok=True)
+
+
+def write(state: Path, fam: str, folder: str, pid: str, item: str, out: bytes) -> Path:
+    d = state / folder; _plain_dir(d, state)
+    p = d / pid
+    if os.path.lexists(p):
+        st = os.lstat(p)
+        if not stat.S_ISREG(st.st_mode):
+            raise PackRefused("pack-layout", f"{p} exists and is not a regular file")
+        with open(p, "rb") as fh:      # debugger f4_10 DB-1: the header only, never the whole file (K68-BIG)
+            head = fh.read(400)
+        m = HEAD_RE.match(head.decode("utf-8", "replace"))
+        if not m or m.group(2) != item:
+            raise PackRefused("pack-collision", f"{p} holds {m.group(2) if m else 'another file'}, not {item}")
+    # arbitro f4_9 K-068: a fresh name from mkstemp (O_EXCL, random, retried), never the pid alone, so a stale
+    # `.pack.<pid>.tmp` left by a killed run (a container's fixed pid) neither blocks the write nor is overwritten
+    fd, tmp = tempfile.mkstemp(dir=str(d), prefix=".pack.", suffix=".tmp")
+    try:
+        os.fchmod(fd, 0o644)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(out)
+        os.replace(tmp, p)
+    finally:
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
+    return p
+
+
+def stale_temps(state: Path, folder: str) -> list:
+    """arbitro f4_9 K-068: the `.pack.*.tmp` files left in packs/ or references/, named in `ecc pack`'s output (never
+    removed: another run may still be writing one)."""
+    d = state / folder
+    try:
+        return sorted(n for n in os.listdir(d) if n.startswith(".pack.") and n.endswith(".tmp"))
+    except OSError:
+        return []
+#==== swarmer.sh: file extensions/ecc/engine/ecc_pin.py ====
+"""swarmer-ecc: verify the user's ECC clone at a pinned commit, in pure Python, and write MANIFEST.tsv + PIN.json.
+
+Never runs git and never runs, sources or imports anything of the clone: .git and the working tree are read as bytes.
+Pack reading (idx v2, ofs/ref deltas) is copied from f1/7003a987647a/intake.py (C-09), with loose objects added
+(as the tournament's h035_verify.py showed is needed) and fail-closed refusal: a clone that is refused admits 0 files.
+"""
+from __future__ import annotations
+import hashlib, os, re, stat, struct, zlib
+from pathlib import Path
+import ecc_util as U
+
+CONFIG_OK = re.compile(r"^(core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode)|"
+                       r"remote\.origin\.(url|fetch|promisor|partialclonefilter)|branch\.[A-Za-z0-9._/-]+\.(remote|merge)|"
+                       r"extensions\.(objectformat|partialclone|refstorage))$")   # f4_2 must-fix 9: verify reads no ref
+TEXT_EXT = {".md", ".markdown", ".txt", ".json", ".yaml", ".yml", ".toml"}
+# f4 C18: every bidi mark and embedding, zero-width joiners, ALM, ESC and the other C0/C1 controls except TAB LF CR
+CTRL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\U000e0000-\U000e007f]")
+CONFIG_KEYS = re.compile(r"[\"']?(hooks|mcpServers|mcp_servers)[\"']?\s*[:=]|^\s*\[\s*(hooks|mcp_servers)\b", re.M)
+TYPES = {1: b"commit", 2: b"tree", 3: b"blob", 4: b"tag"}
+MANIFEST_HEADER = ["path", "mode", "blob_sha1", "sha256", "bytes", "text", "reason"]
+
+
+class Refused(Exception):
+    pass
+
+
+def git_config_keys(text):
+    keys, sec = [], None
+    for raw in text.splitlines():
+        s = raw.strip()
+        if not s or s[0] in "#;":
+            continue
+        m = re.match(r'^\[([A-Za-z0-9.-]+)(?:\s+"([^"]*)")?\]$', s)
+        if m:
+            sec = m.group(1).lower() + ("." + m.group(2) if m.group(2) is not None else ""); continue
+        keys.append(f"{sec}.{s.split('=', 1)[0].strip().lower()}")
+    return keys
+
+
+def apply_delta(base, d):
+    def varint(i):
+        v = s = 0
+        while True:
+            c = d[i]; i += 1; v |= (c & 0x7F) << s; s += 7
+            if not c & 0x80:
+                return v, i
+    src, i = varint(0); dst, i = varint(i)
+    if src != len(base):
+        raise Refused("delta base size")
+    out = bytearray()
+    while i < len(d):
+        c = d[i]; i += 1
+        if c & 0x80:
+            off = size = 0
+            for k in range(4):
+                if c & (1 << k):
+                    off |= d[i] << (8 * k); i += 1
+            for k in range(3):
+                if c & (1 << (4 + k)):
+                    size |= d[i] << (8 * k); i += 1
+            out += base[off:off + (size or 0x10000)]
+        elif c:
+            out += d[i:i + c]; i += c
+        else:
+            raise Refused("delta opcode 0")
+    if len(out) != dst:
+        raise Refused("delta result size")
+    return bytes(out)
+
+
+CACHE_BYTES = 32 << 20   # f4_2 AT-035-8: a bounded cache of inflated pack objects (memory O(1) in the clone size)
+CHUNK = 1 << 16
+TEXT_MAX = 4 << 20
+
+
+class Store:
+    """Loose objects and every idx v2 pack of a .git folder; every object read is hash-checked.
+    f4_2 AT-035-8: packs are read by seek from an open file, never whole, and the cache of inflated objects is an LRU
+    bounded by CACHE_BYTES, so peak memory is the largest object (and its delta base) plus the bound, not the clone."""
+
+    def __init__(self, g: Path):
+        from collections import OrderedDict
+        self.loose, self.packs, self.cache, self.cached = {}, [], OrderedDict(), 0
+        self.stats = {"loose": 0, "ofs": 0, "ref": 0, "packed": 0}
+        od = g / "objects"
+        for d in sorted(od.iterdir()) if od.is_dir() else []:
+            if len(d.name) == 2 and d.is_dir():
+                for f in d.iterdir():
+                    self.loose[d.name + f.name] = f
+        for ip in sorted((od / "pack").glob("*.idx")) if (od / "pack").is_dir() else []:
+            ix = ip.read_bytes()      # the index: 28 B per object, no content
+            if ix[:8] != b"\xfftOc\x00\x00\x00\x02":
+                raise Refused("pack idx is not v2")
+            n = struct.unpack(">I", ix[8 + 255 * 4:8 + 256 * 4])[0]
+            shas = ix[1032:1032 + 20 * n]; offs_at = 1032 + 24 * n; large_at = offs_at + 4 * n
+            off = {}
+            for i in range(n):
+                o = struct.unpack(">I", ix[offs_at + 4 * i:offs_at + 4 * i + 4])[0]
+                if o & 0x80000000:
+                    j = o & 0x7FFFFFFF; o = struct.unpack(">Q", ix[large_at + 8 * j:large_at + 8 * j + 8])[0]
+                off[shas[20 * i:20 * i + 20].hex()] = o
+            del ix, shas
+            fh = open(ip.with_suffix(".pack"), "rb")
+            if fh.read(4) != b"PACK":
+                fh.close(); raise Refused("pack header")
+            self.packs.append((off, fh))
+
+    def close(self):
+        for _, fh in self.packs:
+            fh.close()
+        self.packs = []; self.cache.clear(); self.cached = 0
+
+    @staticmethod
+    def _inflate(fh, p):
+        fh.seek(p); d = zlib.decompressobj(); out = []
+        while not d.eof:
+            chunk = fh.read(CHUNK)
+            if not chunk:
+                raise Refused("truncated pack")
+            out.append(d.decompress(chunk))
+        return b"".join(out)
+
+    def _remember(self, key, res):
+        size = len(res[1])
+        if size > CACHE_BYTES // 4:
+            return
+        self.cache[key] = res; self.cached += size
+        while self.cached > CACHE_BYTES:
+            _, old = self.cache.popitem(last=False); self.cached -= len(old[1])
+
+    def _at(self, pk, o):
+        key = (id(pk[1]), o)
+        if key in self.cache:
+            self.cache.move_to_end(key)
+            return self.cache[key]
+        off, fh = pk
+        fh.seek(o); hd = fh.read(32); i = 0
+        c = hd[i]; i += 1; t = (c >> 4) & 7
+        while c & 0x80:
+            c = hd[i]; i += 1
+        if t == 6:
+            c = hd[i]; i += 1; neg = c & 0x7F
+            while c & 0x80:
+                c = hd[i]; i += 1; neg = ((neg + 1) << 7) | (c & 0x7F)
+            bt, base = self._at(pk, o - neg); res = (bt, apply_delta(base, self._inflate(fh, o + i))); self.stats["ofs"] += 1
+        elif t == 7:
+            ref = bytes(hd[i:i + 20]).hex(); i += 20
+            bt, base = self.get(ref); res = (bt, apply_delta(base, self._inflate(fh, o + i))); self.stats["ref"] += 1
+        elif t in TYPES:
+            res = (TYPES[t], self._inflate(fh, o + i))
+        else:
+            raise Refused(f"pack object type {t}")
+        self._remember(key, res)
+        return res
+
+    def get(self, sha):
+        if sha in self.loose:
+            raw = zlib.decompress(self.loose[sha].read_bytes()); hd, _, body = raw.partition(b"\x00")
+            t = hd.split(b" ")[0]; self.stats["loose"] += 1
+        else:
+            for pk in self.packs:
+                if sha in pk[0]:
+                    t, body = self._at(pk, pk[0][sha]); self.stats["packed"] += 1
+                    break
+            else:
+                raise Refused(f"object {sha} not found")
+        if hashlib.sha1(t + b" %d\x00" % len(body) + body).hexdigest() != sha:
+            raise Refused(f"object {sha} does not hash to its name")
+        return t, body
+
+
+def hash_file(fp, size: int):
+    """f4_2 AT-035-8: the blob sha1 and the sha256 of a working file, streamed in chunks."""
+    h1 = hashlib.sha1(b"blob %d\x00" % size); h2 = hashlib.sha256()
+    with open(fp, "rb") as f:
+        while True:
+            b = f.read(CHUNK)
+            if not b:
+                break
+            h1.update(b); h2.update(b)
+    return h1.hexdigest(), h2.hexdigest()
+
+
+def mismatch_cause(fp, size: int, want_sha1: str, want_mode: str, have_mode: str) -> str:
+    """f4_2 must-fix 9: why a working file differs (CRLF line ends, a lost exec bit, or its content)."""
+    if have_mode != want_mode and hash_file(fp, size)[0] == want_sha1:
+        return "mode (exec bits not kept: core.filemode, or a filesystem without exec bits)"
+    if size <= CACHE_BYTES:
+        b = Path(fp).read_bytes()
+        if b"\r\n" in b:
+            c = b.replace(b"\r\n", b"\n")
+            if hashlib.sha1(b"blob %d\x00" % len(c) + c).hexdigest() == want_sha1:
+                return "CRLF line ends (core.autocrlf or a global/system setting)"
+    return "content"
+
+
+def walk_tree(store, sha, prefix=b""):
+    t, body = store.get(sha)
+    if t != b"tree":
+        raise Refused("tree expected")
+    i = 0
+    while i < len(body):
+        sp = body.index(b" ", i); nul = body.index(b"\x00", sp)
+        mode, name = body[i:sp], body[sp + 1:nul]; s = body[nul + 1:nul + 21].hex(); i = nul + 21
+        if name in (b".", b"..", b".git") or b"/" in name:
+            raise Refused("unsafe tree entry name")
+        if mode == b"40000":
+            yield from walk_tree(store, s, prefix + name + b"/")
+        else:
+            yield prefix + name, mode.decode(), s
+
+
+def admit(path: str, mode: str, content: bytes):
+    """The text-only rule (C-09): (admitted, reason)."""
+    name = path.rsplit("/", 1)[-1].lower(); ext = os.path.splitext(name)[1]
+    if mode != "100644":
+        return False, "mode " + mode
+    if ext not in TEXT_EXT:
+        return False, "extension"
+    if (name.startswith("hooks") or "hooks" in path.split("/")[:-1] and name.endswith("hooks.json")) and ext == ".json" \
+            or "mcp" in name and ext == ".json":
+        return False, "hooks or MCP config"
+    if content.startswith(b"#!"):
+        return False, "shebang"
+    try:
+        s = content.decode("utf-8")
+    except UnicodeDecodeError:
+        return False, "not UTF-8"
+    if CTRL.search(s) or s.find("\ufeff", 1) != -1:
+        return False, "hidden control"
+    if ext in (".json", ".toml", ".yaml", ".yml") and CONFIG_KEYS.search(s):
+        return False, "hooks or MCP config (content)"   # f4 C26: by content, not only by name
+    return True, "ok"
+
+
+def verify(clone, commit: str) -> dict:
+    """Verify the working tree of `clone` against `commit`. Returns a report; report['entries'] is [] when refused."""
+    clone = Path(clone); g = clone / ".git"; rep = {"commit": commit, "verdict": "refused", "entries": [], "problems": []}
+    store = None
+    try:
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise Refused("the pin is a full 40-hex commit id")
+        if not g.is_dir() or g.is_symlink():
+            raise Refused(".git is not a plain folder")
+        bad = [k for k in git_config_keys((g / "config").read_text(encoding="utf-8")) if not CONFIG_OK.match(k)]
+        if bad:
+            raise Refused("git config keys outside the allowlist: " + ", ".join(sorted(set(bad))))
+        hk = sorted(p.name for p in (g / "hooks").iterdir() if not p.name.endswith(".sample")) if (g / "hooks").is_dir() else []
+        if hk:
+            raise Refused("non-sample git hooks: " + ", ".join(hk))
+        store = Store(g)
+        t, body = store.get(commit)
+        if t != b"commit":
+            raise Refused("the pin is not a commit")
+        tree = body.split(b"\n", 1)[0].split(b" ")[1].decode()
+        want = {}
+        for p, m, s in walk_tree(store, tree):
+            try:
+                ps = p.decode("utf-8")
+            except UnicodeDecodeError:
+                raise Refused("a non-UTF-8 path in the tree")
+            if not U.SAFE_NAME.match(ps):
+                raise Refused("a path with control characters in the tree")
+            want[ps] = (m, s)
+        have = {}
+        for dp, dns, fns in os.walk(clone, followlinks=False):
+            if Path(dp) == clone and ".git" in dns:
+                dns.remove(".git")
+            for d in list(dns):
+                if os.path.islink(os.path.join(dp, d)):
+                    fns.append(d); dns.remove(d)
+            for fn in fns:
+                fp = os.path.join(dp, fn); rel = os.path.relpath(fp, clone).replace(os.sep, "/")
+                st = os.lstat(fp)
+                if stat.S_ISLNK(st.st_mode):
+                    ln = os.fsencode(os.readlink(fp)); have[rel] = ("120000", len(ln), ln)
+                elif stat.S_ISREG(st.st_mode):     # f4_2 AT-035-8: the size only; the bytes are streamed below
+                    have[rel] = ("100755" if st.st_mode & 0o111 else "100644", st.st_size, fp)
+                else:
+                    raise Refused(f"special file {rel}")
+        entries, mism, missing, causes = [], [], [], {}
+        for p, (m, s) in sorted(want.items(), key=lambda kv: kv[0].encode()):
+            if m == "160000":
+                rep["problems"].append(f"submodule {p} (not read)"); continue
+            if p not in have:
+                missing.append(p); continue
+            wm, size, src = have[p]
+            if wm == "120000":
+                h1, h2 = hashlib.sha1(b"blob %d\x00" % size + src).hexdigest(), U.sha256_bytes(src)
+            else:
+                h1, h2 = hash_file(src, size)
+            if h1 != s or wm != m:   # f4 C01: the mode too
+                mism.append(p)
+                if wm != "120000" and len(mism) <= 200:
+                    causes.setdefault(mismatch_cause(src, size, s, m, wm), []).append(p)
+                continue
+            if m == "120000":
+                ok, why = False, "symlink"
+            elif m != "100644" or os.path.splitext(p.rsplit("/", 1)[-1].lower())[1] not in TEXT_EXT:
+                ok, why = admit(p, m, b"")          # refused by mode or extension: the bytes are not needed
+            elif size > TEXT_MAX:       # debugger F7b (N18): a bounded admission; the largest text at the pin is 160 KB
+                ok, why = False, "size"
+            else:
+                ok, why = admit(p, m, Path(src).read_bytes())   # one text file at a time
+            entries.append({"path": p, "mode": m, "blob_sha1": s, "sha256": h2,
+                            "bytes": size, "text": "y" if ok else "n", "reason": why})
+        extra = sorted(set(have) - set(want))
+        rep.update(tree=tree, tree_entries=len(want), working_files=len(have), mismatch=mism, missing=missing,
+                   extra=extra, objects=dict(store.stats))
+        if mism or missing or extra:
+            why = "; ".join(f"{k}: {len(v)}" for k, v in sorted(causes.items()))
+            raise Refused(f"{len(mism)} mismatched, {len(missing)} missing, {len(extra)} extra" + (f" (cause {why})" if why else ""))
+        rep["verdict"] = "verified"; rep["entries"] = entries
+        rep["admitted_text"] = sum(e["text"] == "y" for e in entries)
+        rep["admitted_exec"] = sum(e["text"] == "y" and e["mode"] == "100755" for e in entries)
+        ver = clone / "VERSION"
+        rep["version"] = ver.read_text(encoding="utf-8").strip() if "VERSION" in want else None
+        lic = next((e for e in entries if e["path"] == "LICENSE"), None)
+        rep["license_sha256"] = lic["sha256"] if lic else None
+    except Refused as e:
+        rep["problems"].append(str(e)); rep["entries"] = []
+    except (OSError, ValueError, KeyError, IndexError, zlib.error, struct.error) as e:
+        rep["problems"].append(f"unreadable: {type(e).__name__}: {e}"); rep["entries"] = []
+    finally:
+        if store is not None:
+            store.close()
+    return rep
+
+
+def write_manifest(rep: dict, out_dir) -> dict:
+    """MANIFEST.tsv (bytewise path order) and PIN.json; nothing is written for a refused clone."""
+    if rep["verdict"] != "verified":
+        raise Refused("refused clone: no MANIFEST is written")
+    out_dir = Path(out_dir)
+    msha = U.write_tsv(out_dir / "MANIFEST.tsv", MANIFEST_HEADER, rep["entries"])
+    pin = {"format": "swarmer-ecc-pin/1", "commit": rep["commit"], "tree": rep["tree"], "version": rep["version"],
+           "manifest_sha256": msha, "license_sha256": rep["license_sha256"], "entries": len(rep["entries"]),
+           "upstream": "https://github.com/affaan-m/ECC", "licence": "MIT"}
+    psha = U.write_text(out_dir / "PIN.json", U.jdump(pin))
+    return {"manifest_sha256": msha, "pin_sha256": psha, **pin}
+#==== swarmer.sh: file extensions/ecc/engine/ecc_state.py ====
+"""swarmer-ecc: the snapshot before an ECC install and the byte-for-byte restore after ECC's own uninstall.
+
+Four states per path: pre (before the install), post (right after it), u0 (right before ECC's own uninstall) and now
+(after it). Only ECC's installer runs between pre and post, and only ECC's uninstaller between u0 and now, so: a path
+with u0 in {pre, post} is put back to pre (written, recreated or removed); a path with u0 outside {pre, post} was
+changed by someone after the install and is DRIFTED: reported with its four sha256, never touched.
+Store: <state>/ecc/state/<id>/ (<state> = swarmer's state folder, .swarmer or .sciame)/{SNAPSHOT.tsv, POST.tsv, objects/<sha256>}; ids are content addresses.
+"""
+from __future__ import annotations
+import codecs, hashlib, json, os, re, stat
+from pathlib import Path
+import ecc_util as U
+
+
+class StateRefused(Exception):
+    """A snapshot that cannot be stored faithfully: refused, naming the path, before any write."""
+
+
+def name_ok(p: str) -> None:
+    """f4_2 AT-035-4 (H-C): a name that is not UTF-8 (a surrogate escape) or that holds TAB, LF, CR or NUL is refused
+    by name before any write; the TSV of the store could not hold it (FORMATS_2 A.3)."""
+    try:
+        p.encode("utf-8")
+    except UnicodeEncodeError:
+        raise StateRefused(f"a file name that is not UTF-8: {p.encode('utf-8', 'backslashreplace').decode('ascii', 'backslashreplace')}; "
+                           "rename it or move it out of the write set, then run the snapshot again")
+    for ch, what in (("\t", "TAB"), ("\n", "LF"), ("\r", "CR"), ("\x00", "NUL")):
+        if ch in p:
+            raise StateRefused(f"a file name holding {what}: {p!r}")
+
+
+# f4_2 AT-035-5 (avversario N1): the values of `env` (at any depth) and of `apiKeyHelper` in a JSON file never enter
+# the store; each is replaced by its sha256, and the restore rebuilds the file only from the values present now.
+STR = re.compile(r'"(?:[^"\\\x00-\x1f]|\\.)*"')
+MARK = "swarmer-ecc-redacted:sha256:"
+
+
+# f4_3 K-010 (arbiter A11, V2 Q3-Q5): the secret subtrees are named by key at any depth: env, headers (MCP HTTP
+# servers), apiKeyHelper, mcpServers (every string of a server: args and urls carry tokens), and any key whose name
+# says token, secret, password, api key, authorization, credential, bearer, cookie or private key. Every string value under one is redacted.
+SECRET_TREE = {"env", "headers", "apiKeyHelper", "mcpServers"}
+SECRET_NAME = re.compile(r"token|secret|passw|api[_-]?key|authorization|credential|bearer|cookie|private[_-]?key", re.I)
+
+
+class Pairs(list):
+    """A JSON object as its (key, value) pairs, every duplicate kept (object_pairs_hook): json.loads keeps only the
+    last duplicate, and the first env of `{"env":{…},"env":{}}` would then escape the redaction (K-010)."""
+
+
+def _loads_pairs(text: str):
+    return json.loads(text, object_pairs_hook=Pairs, parse_int=Num, parse_float=Num)
+
+
+def _secrets(o, under=False) -> set:
+    out = set()
+    if isinstance(o, Pairs):
+        for k, v in o:
+            out |= _secrets(v, under or k in SECRET_TREE or bool(SECRET_NAME.search(k)))
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            out |= _secrets(v, under or k in SECRET_TREE or bool(SECRET_NAME.search(k)))
+    elif isinstance(o, list):
+        for v in o:
+            out |= _secrets(v, under)
+    elif isinstance(o, (str, Num)) and under:     # debugger f4_3 D2 (R02 d): a number under a secret key is a secret
+        out.add(o)
+    return out
+
+
+class Num(str):
+    """A JSON number kept as its literal text (parse_int/parse_float), so that a numeric secret can be found and
+    replaced in the text like a string (debugger f4_3 D2)."""
+
+
+# a JSON string token, or a number token outside any string (finditer goes left to right, so a string is consumed
+# whole before its digits could match)
+TOK = re.compile(r'"(?:[^"\\\x00-\x1f]|\\.)*"|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?')
+
+
+def _tokens(text: str):
+    """debugger f4_3 D2 (R02 a-c): every string token, key or value, and every number token, with its decoded value
+    (a Num for a number)."""
+    for m in TOK.finditer(text):
+        g = m.group(0)
+        if g[0] != '"':
+            yield m, Num(g); continue
+        try:
+            yield m, json.loads(g)
+        except ValueError:
+            continue
+
+
+def _value_tokens(text: str):
+    """The JSON string tokens that are values (not keys), with their decoded value."""
+    for m in STR.finditer(text):
+        rest = text[m.end():m.end() + 64].lstrip()
+        if rest.startswith(":"):
+            continue
+        try:
+            yield m, json.loads(m.group(0))
+        except ValueError:
+            continue
+
+
+# the bytes that make an unparsable or big JSON-shaped file a refusal: a secret key (any case, quoted or not) or any
+# \u escape (a key spelled «\u0065nv» is env to the harness, and no byte regex sees it)
+SECRET_KEY = re.compile(rb'(?i)(env|headers|apiKeyHelper|mcpServers|(token|secret|passw|api[_-]?key|authorization|credential|'
+                        rb'bearer|cookie|private[_-]?key)[\w-]{0,64})["\']?\s*:|\\u[0-9a-fA-F]{4}')
+# (no leading [\w-]*: on a long word run it backtracked quadratically, a 2 MiB file hung the scan; found at f4_3 run 3)
+WIDE_BOMS = (b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00", b"\xfe\xff", b"\xff\xfe")
+
+
+def wide(head: bytes) -> bool:
+    """f4_3 K-010: UTF-16 or UTF-32 bytes (a BOM, or a NUL in the first two bytes, as JSON text in a wide encoding has)."""
+    return head.startswith(WIDE_BOMS) or b"\x00" in head[:2]
+
+
+def json_shaped(name: str, head: bytes) -> bool:
+    """r2 (N06, N19): a .json/.jsonc name, or bytes whose first non-blank byte (after a BOM) opens an object or a list.
+    f4_3 K-010: wide bytes are decoded first, so a UTF-16 settings file without the name is JSON-shaped too."""
+    if name.endswith((".json", ".jsonc")):
+        return True
+    h = head[3:] if head.startswith(b"\xef\xbb\xbf") else head
+    if wide(head):
+        for enc in ("utf-32", "utf-16") if head.startswith(WIDE_BOMS[:2]) else ("utf-16", "utf-32") if head.startswith(WIDE_BOMS[2:]) \
+                else ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"):
+            try:
+                t = head[:len(head) - len(head) % 4].decode(enc)
+            except UnicodeDecodeError:
+                continue
+            if t.lstrip("\ufeff \t\r\n")[:1] in ("{", "["):
+                return True
+        return False
+    return h.lstrip()[:1] in (b"{", b"[")
+
+
+def redact(b: bytes, name: str = ""):
+    """(stored bytes, redacted?) for one file: a JSON file with env or apiKeyHelper values gets each value token
+    replaced by «MARK + sha256(value)»; any other file is stored as is."""
+    shaped = json_shaped(name, b[:4096])
+    if shaped and wide(b[:4]):      # f4_3 K-010 (A11 utf16): never parsed in a guessed encoding, never stored
+        raise StateRefused("a JSON-shaped file that is not UTF-8 (UTF-16 or UTF-32)")
+    try:
+        text = b.decode("utf-8")
+    except UnicodeDecodeError:
+        if shaped:                  # f4_3 K-010: a JSON-shaped file must be UTF-8 to be redacted, else it is refused
+            raise StateRefused("a JSON-shaped file that does not decode as UTF-8")
+        return b, False
+    try:
+        sec = _secrets(_loads_pairs(text))      # f4_3 K-010 (A11 dup_env): every duplicate key is kept
+    except (ValueError, RecursionError):      # debugger F2 (N06): an unparsable JSON that may hold secrets is never stored as is
+        if shaped and SECRET_KEY.search(b):     # r2: also an extensionless JSON-shaped file
+            raise StateRefused("a file holding a secret key (env, headers, apiKeyHelper, mcpServers, a token…) or a "
+                               "\\u escape that does not parse as JSON")
+        return b, False
+    sec = {v for v in sec if v}
+    if not sec:
+        return b, False
+    out, last = [], 0
+    for m, v in _tokens(text):      # debugger f4_3 D2: a key or value that holds a secret anywhere, and the numbers
+        hit = v in sec if isinstance(v, Num) else isinstance(v, str) and any(x in v for x in sec)
+        if hit:
+            out += [text[last:m.start()], '"' + MARK + hashlib.sha256(v.encode("utf-8")).hexdigest() + '"']; last = m.end()
+    out.append(text[last:])
+    return "".join(out).encode("utf-8"), True
+
+
+def unredact(stored: bytes, live: bytes | None, want_sha256: str):
+    """The original bytes, rebuilt from the redacted copy and the values the live file holds now; None when the
+    values are gone (the restore then refuses that path: the values were never stored)."""
+    vals = {}
+    if live is not None:
+        try:
+            lt = live.decode("utf-8")
+        except UnicodeDecodeError:
+            lt = ""
+        for m, v in _tokens(lt):        # debugger f4_3 D2: keys and numbers too (a number's value is its literal)
+            vals.setdefault(hashlib.sha256(v.encode("utf-8")).hexdigest(), m.group(0))
+    text = stored.decode("utf-8"); out, last, missing = [], 0, 0
+    for m in STR.finditer(text):
+        tok = m.group(0)
+        if tok.startswith('"' + MARK):
+            h = tok[1 + len(MARK):-1]
+            if h not in vals:
+                missing += 1; continue
+            out += [text[last:m.start()], vals[h]]; last = m.end()
+    out.append(text[last:])
+    b = "".join(out).encode("utf-8")
+    return b if not missing and U.sha256_bytes(b) == want_sha256 else None
+
+HEAD = ["path", "kind", "sha256", "mode"]
+# f4 C11a, C13: the harness's own runtime and secrets are never snapshotted (and so never removed or copied).
+# Kept as the documented list of what Claude Code writes at run time; since f4_4 it decides nothing (KEEP does).
+RUNTIME = {".credentials.json", "todos", "projects", "sessions", "shell-snapshots", "statsig", "history.jsonl", "ide",
+           "logs", "file-history", "session-env"}
+# f4_4 K-027 (V2 Q3): an allowlist, not a skip list. Under the harness folder only these top-level names are stored:
+# the configuration Claude Code reads and ECC's installer writes (claude-home.js and install-modules.json at
+# 4adeee67, read as text: agents, commands, skills, rules, hooks, scripts, docs, mcp-configs, .claude-plugin,
+# the-security-guide.md, ecc/install-state.json, settings.json merged), plus the names the disclosure's write set
+# gives (`keep=`, ecc.py _keep). Anything else (uploads, backups, cache, .claude.json, plugins, a new runtime folder of
+# a later Claude Code) never enters the store, so it is never copied, never removed and never restored.
+KEEP = {"agents", "commands", "skills", "rules", "hooks", "scripts", "docs", "mcp-configs", "output-styles",
+        ".claude-plugin", "ecc", "settings.json", "settings.local.json", "CLAUDE.md", "AGENTS.md",
+        "the-security-guide.md"}
+
+
+def _skip(root: Path, p: Path, harness=None, keep=()) -> bool:
+    """debugger f4_3 D5 (A2): the rule applies under the harness folder whatever its name (CLAUDE_CONFIG_DIR).
+    f4_4 K-027: under it, a top-level name outside KEEP ∪ keep is skipped (an allowlist)."""
+    rel = os.path.relpath(p, root).split(os.sep)
+    is_h = root.name == ".claude" or (harness is not None and os.path.abspath(root) == os.path.abspath(harness))
+    return p.name == ".credentials.json" or (is_h and rel[0] not in (KEEP | set(keep)))
+
+
+BIG = 1 << 20
+
+
+class Big(str):
+    """A file over BIG bytes: its path, copied to the store in chunks at save time. `secret` is set at scan when the
+    file is JSON-shaped and names env or apiKeyHelper (r2: such a file is refused at save, never stored, never parsed)."""
+    secret = False
+
+
+def scan(roots: list[Path], harness=None, keep=()) -> dict:
+    """path → (kind, sha256, mode, bytes) for every regular file, symlink and folder under the roots (files or folders)."""
+    out = {}
+    for r in roots:
+        r = Path(r)
+        if r.is_symlink() or r.is_file():
+            items = [r]
+        elif r.is_dir():
+            items = []
+            for dp, dns, fns in os.walk(r, followlinks=False):
+                dns[:] = [d for d in dns if not _skip(r, Path(dp) / d, harness, keep)]
+                items += [Path(dp) / f for f in fns if not _skip(r, Path(dp) / f, harness, keep)] + \
+                    [Path(dp) / d for d in dns if os.path.islink(os.path.join(dp, d))]
+                if Path(dp) != r:   # f4 C31: a folder keeps its mode
+                    name_ok(str(dp)); out[str(dp)] = ("dir", "", oct(os.lstat(dp).st_mode & 0o777), None)
+        else:
+            out[str(r)] = ("absent", "", "", None)
+            # f4_6 sicurezza-difensiva-3 (M13): the absent folders above an absent root are recorded too, so restore can
+            # remove the ones ECC's installer created (an empty ~/.claude left after the restore)
+            up = r.parent
+            while up != up.parent and not os.path.lexists(up):
+                out[str(up)] = ("absent", "", "", None); up = up.parent
+            continue
+        for p in items:
+            name_ok(str(p))
+            st = os.lstat(p)
+            if stat.S_ISLNK(st.st_mode):
+                b = os.fsencode(os.readlink(p)); out[str(p)] = ("symlink", U.sha256_bytes(b), "", b)
+            elif stat.S_ISREG(st.st_mode):
+                if st.st_size > BIG:     # debugger F8b (N19), r2: every big file (.json and .jsonc too) is streamed
+                    h = hashlib.sha256(); bg = Big(str(p)); tail = b""; shaped = None
+                    dec = codecs.getincrementaldecoder("utf-8")()
+                    with open(p, "rb") as f:
+                        for c in iter(lambda: f.read(1 << 16), b""):
+                            h.update(c)
+                            if shaped is None:
+                                shaped = json_shaped(p.name, c[:4096])
+                                if shaped and wide(c[:4]):      # f4_3 K-010: a wide JSON-shaped file is refused
+                                    bg.secret = True
+                            if shaped and not bg.secret:
+                                try:
+                                    dec.decode(c)
+                                except UnicodeDecodeError:      # f4_3 K-010: not UTF-8: refused, never stored
+                                    bg.secret = True
+                            if shaped and not bg.secret and SECRET_KEY.search(tail + c):
+                                bg.secret = True
+                            tail = c[-64:]
+                    out[str(p)] = ("file", h.hexdigest(), oct(st.st_mode & 0o777), bg)
+                else:
+                    b = p.read_bytes(); out[str(p)] = ("file", U.sha256_bytes(b), oct(st.st_mode & 0o777), b)
+    return out
+
+
+def save(store: Path, name: str, snap: dict) -> str:
+    red = {}
+    for p in snap:              # f4_2 AT-035-4: every name is checked before the first write
+        name_ok(p)
+        k, h, m, b = snap[p]
+        if k == "file" and isinstance(b, Big):
+            if b.secret:        # r2: the PATCH_B path stored a big .jsonc holding env in clear
+                raise StateRefused(f"{p}: over 1 MiB, JSON-shaped, and naming a secret key or not UTF-8: not parsed, not stored; "
+                                   "move it out of the write set, then snapshot again")
+            continue
+        if k == "file" and b is not None and len(b) <= (1 << 20):     # F2 + F8a: refused before any write
+            try:
+                red[p] = redact(b, p)
+            except StateRefused as e:
+                raise StateRefused(f"{p}: {e}; fix its syntax or move it out of the write set, then snapshot again")
+        elif k == "file" and b is not None and json_shaped(p, b[:4096]) and SECRET_KEY.search(b):
+            raise StateRefused(f"{p}: over 1 MiB and naming a secret key: not parsed, not stored")
+    objs = store / "objects"; objs.mkdir(parents=True, exist_ok=True)
+    for d in (store, objs):     # f4 C13: the store holds copies of the user's settings: owner only
+        os.chmod(d, 0o700)
+    rows = []
+    for p in sorted(snap, key=lambda x: x.encode()):
+        k, h, m, b = snap[p]
+        if b is not None:
+            data, rd = red.get(p, (b, False))       # F8a (N19): only files <= 1 MiB are parsed for secrets
+            obj = objs / (h + ".redacted" if rd else h)     # a redacted copy never carries the original's name alone
+            if not obj.exists() and isinstance(b, Big):     # F8b: streamed copy, checked against the scan's sha256
+                fd = os.open(obj, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600); hh = hashlib.sha256()
+                with os.fdopen(fd, "wb") as f, open(b, "rb") as s:
+                    for c in iter(lambda: s.read(1 << 16), b""):
+                        hh.update(c); f.write(c)
+                if hh.hexdigest() != h:
+                    os.unlink(obj); raise StateRefused(f"{p} changed during the snapshot; run it again")
+            elif not obj.exists():
+                fd = os.open(obj, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+        rows.append({"path": p, "kind": k, "sha256": h, "mode": m})
+    return U.write_tsv(store / name, HEAD, rows)
+
+
+def load(store: Path, name: str) -> dict:
+    try:
+        rows = U.read_tsv(store / name)
+        for i, r in enumerate(rows, 2):     # f4_20 revision RV5 (debugger D5, avversario N11b): a path the scan refuses
+            try:                            # (a NUL, TAB, CR, LF or non-UTF-8 name) is a cut store file, never restored
+                name_ok(r["path"])
+            except StateRefused as e:
+                raise ValueError(f"{name}: line {i}: {str(e).split(':')[0]}") from None
+        return {r["path"]: (r["kind"], r["sha256"], r["mode"]) for r in rows}
+    except KeyError as e:       # f4_19 revision RV4 (debugger D4, avversario I1): a header edited is a cut store file
+        raise ValueError(f"{name}: the column {e} is missing from its header") from None
+
+
+def links_out(snap: dict, roots) -> list:
+    """debugger f4_4 F5 (A01): the symlinks of a scan whose resolved target lies outside every resolved root (a link
+    agents → ~/dot/agents, settings.json → ~/dot/settings.json, AGENTS.md → elsewhere); a link inside a root is seen."""
+    rr = [os.path.join(os.path.realpath(os.path.dirname(r)), os.path.basename(r)) for r in roots]   # a root's own link is not its target
+    def under(t):
+        return any(t == r or t.startswith(r.rstrip(os.sep) + os.sep) for r in rr)
+    return sorted(p for p, v in snap.items() if v[0] == "symlink" and not under(os.path.realpath(p)))
+
+
+def hard_links(snap: dict) -> list:
+    """f4_5 K-032 (AMENDMENT_6 H-035 D2, V2 Q1): the regular files of a scan that share their inode with another name
+    (st_nlink > 1). ECC's installer (fs.copyFileSync) writes through the shared inode, so the twin outside the roots
+    keeps ECC's bytes after any restore: refused by name at snapshot and at restore, as F5 refuses symlinks."""
+    out = []
+    for p, v in snap.items():
+        if v[0] != "file":
+            continue
+        try:
+            n = os.lstat(p).st_nlink
+        except OSError:
+            continue        # gone since the scan: the next scan sees it
+        if n > 1:
+            out.append((p, n))
+    return sorted(out, key=lambda x: x[0].encode())
+
+
+def hard_link_refusal(hl, step: str) -> "StateRefused":
+    p, n = hl[0]
+    return StateRefused(f"{p} is a hard link (st_nlink {n}): ECC's installer would write through the shared inode into "
+                        f"a file outside the write set, and restore could not put it back; {step} refused before any "
+                        "write: replace it by a plain copy of its own (or move it out of the write set), then snapshot again"
+                        + (f" ({len(hl) - 1} more)" if len(hl) > 1 else ""))
+
+
+def _inside(p: str, roots) -> bool:
+    """f4 C12, C19: p is under a root and no component between the root and p is a symlink."""
+    for r in roots:
+        r = os.path.abspath(r)
+        ap = os.path.abspath(p)
+        if ap != r and not ap.startswith(r + os.sep):
+            continue
+        cur = r
+        if os.path.islink(cur):
+            return False
+        for part in os.path.relpath(ap, r).split(os.sep)[:-1] if ap != r else []:
+            cur = os.path.join(cur, part)
+            if os.path.islink(cur):
+                return False
+        return True
+    return False
+
+
+# debugger f4_6 D4 (C02): the files ECC's own uninstall rewrites (M13 sicurezza-difensiva-3; state-store/index.js
+# resolveStateStorePath = HOME/.claude/ecc/state.db). Any other pre-absent file rewritten after u0 is the user's: DRIFTED
+UNINSTALLER_REWRITES = (os.sep + os.path.join(".claude", "ecc", "state.db"),)
+
+
+def _top_keys(b):
+    """f4_19 (AMENDMENT_29 item 4): the top-level object of a settings file as {key: value}, or None when the bytes are
+    not UTF-8 JSON holding one object with distinct keys (nested objects stay Pairs: compared in order)."""
+    if b is None:
+        return None
+    try:
+        o = _loads_pairs(b.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return None
+    if not isinstance(o, Pairs) or len({k for k, _ in o}) != len(o):
+        return None
+    return dict(o)
+
+
+def _json_keys(p: str):
+    """The top-level key names of the JSON object at p (names only, never a value), or None."""
+    try:
+        o = _top_keys(Path(p).read_bytes()) if os.path.isfile(p) and not os.path.islink(p) else None
+    except OSError:
+        return None
+    return sorted(o) if o is not None else None
+
+
+def restore(store: Path, roots: list[Path], yes: bool = False, force=(), harness=None, keep=(), ecc_keys=None) -> dict:
+    """Put back pre wherever u0 is pre or post and now is still one of pre, post, u0; report DRIFTED otherwise.
+    Without yes, only the plan is returned. `force` names DRIFTED paths the user, having seen them, wants put back to
+    pre anyway (an uninstaller that leaves a third form, e.g. «{}» for a settings file that did not exist).
+    f4_19 (AMENDMENT_29 item 4, Q2 RUN §6.4): `ecc_keys` are the settings.json keys the disclosure names as ECC's. The
+    harness's settings.json that did not exist before, that ECC's install wrote and nobody changed until u0, and that
+    now holds only keys of ecc_keys, each with the value ECC wrote, is attributed to ECC's uninstaller (it rewrites the
+    file, e.g. to {"includeCoAuthoredBy": false}, instead of removing it): put back to absent and listed under
+    left_by_uninstaller with its keys. Any other DRIFTED settings.json names its top-level keys (names only).
+    f4_19 (AMENDMENT_30 item 11, K-118): the folder sweeps skip every path already reported DRIFTED, so a folder the user
+    made under a root after the install stays."""
+    force = {str(x) for x in force}
+    sett = os.path.join(str(harness), "settings.json") if harness is not None else None
+    pre, post, u0 = (load(store, n) for n in ("SNAPSHOT.tsv", "POST.tsv", "U0.tsv"))
+    now_full = scan(roots, harness, keep)
+    hl = hard_links(now_full)
+    if hl:      # f4_5 K-032: a file hard-linked now is refused before any write (the plan too), never written through
+        raise hard_link_refusal(hl, "restore")
+    now = {k: v[:3] for k, v in now_full.items()}
+    A = ("absent", "", "")
+    rep = {"ok": [], "written": [], "recreated": [], "removed": [], "drifted": [], "refused": [], "plan": [],
+           "left_by_uninstaller": []}
+    paths = sorted(set(pre) | set(post) | set(u0) | set(now), key=lambda x: (x.count(os.sep), x.encode()))   # f4_7 V6-5: os.sep
+    same = lambda x, y: x[:2] == y[:2]
+    for p in paths:
+        a, b, c, n = pre.get(p, A), post.get(p, A), u0.get(p, A), now.get(p, A)
+        if same(n, a) and (n[0] not in ("file", "dir") or n[2] == a[2]):
+            rep["ok"].append(p); continue
+        if not _inside(p, roots):      # f4 C12, C19: never a write outside the roots or through a symlink
+            rep["refused"].append({"path": p, "why": "outside the roots or under a symlink"}); continue
+        # f4_6 sicurezza-difensiva-3 (M13, U1 without --force): a file absent before the install, written by it and left
+        # as it was until u0 (u0 = post), that ECC's uninstall then rewrote (ECC's own ~/.claude/ecc/state.db). Only
+        # ECC's uninstaller runs between u0 and now (the module's premise), so it is put back to absent, named in its own
+        # list with its four sha256, and never counted as removed or restored
+        if a[0] == "absent" and b[0] == "file" and same(c, b) and n[0] == "file" and not same(n, c) and p not in force \
+                and p.endswith(UNINSTALLER_REWRITES):     # debugger f4_6 D4 (C02): only the path ECC's uninstaller rewrites
+            rep["left_by_uninstaller"].append({"path": p, "pre": a[1], "post": b[1], "u0": c[1], "now": n[1]})
+            rep["plan"].append(p)
+            if yes:
+                Path(p).unlink()
+            continue
+        # f4_19 (AMENDMENT_29 item 4): ECC's own settings.json, rewritten by its uninstaller to a part of what its
+        # install wrote, holding only keys the disclosure names as ECC's (Q2 core: {"includeCoAuthoredBy": false})
+        if a[0] == "absent" and b[0] == "file" and same(c, b) and n[0] == "file" and not same(n, b) and p not in force \
+                and p == sett and ecc_keys:
+            ob = store / "objects" / b[1]
+            postk = _top_keys(ob.read_bytes() if ob.is_file() else None)
+            nowk = _top_keys(Path(p).read_bytes())
+            if postk is not None and nowk and set(nowk) <= set(ecc_keys) and all(k in postk and postk[k] == nowk[k] for k in nowk):
+                rep["left_by_uninstaller"].append({"path": p, "pre": a[1], "post": b[1], "u0": c[1], "now": n[1],
+                                                   "keys": sorted(nowk)})
+                rep["plan"].append(p)
+                if yes:
+                    Path(p).unlink()
+                continue
+        # f4 C10, C11b: someone else wrote it after u0 (now is none of pre, post, u0), or u0 itself was not ECC's
+        if p not in force and (not (same(c, a) or same(c, b)) or
+                               not (same(n, a) or same(n, b) or same(n, c) or n[0] == "absent")):
+            dr = {"path": p, "pre": a[1], "post": b[1], "u0": c[1], "now": n[1]}
+            if os.path.basename(p) == "settings.json" and n[0] == "file":     # f4_19 item 4: its keys, never a value
+                ks = _json_keys(p)
+                dr["keys"] = ks if ks is not None else "not a JSON object"
+                dr["why"] = ("keys the disclosure names as ECC's: " + (", ".join(sorted(ecc_keys or ())) or "none") +
+                             "; kept: the file is not only ECC's rewrite of its own install, so it is left as it is "
+                             "; ecc restore --yes --force PATH puts it back to before the install, losing its content")
+            rep["drifted"].append(dr); continue
+        if n[0] == "dir" and a[0] in ("file", "symlink") or n[0] == "symlink" and a[0] == "dir":   # f4 C32, C12: a
+            # type change is reported, never forced (a chmod or mkdir through a symlink would write outside the roots)
+            rep["drifted"].append({"path": p, "pre": a[1], "post": b[1], "u0": c[1], "now": "dir"}); continue
+        rep["plan"].append(p)
+        if not yes:
+            continue
+        q = Path(p)
+        if a[0] == "dir":
+            q.mkdir(parents=True, exist_ok=True); os.chmod(q, int(a[2], 8) if a[2] else 0o755)
+            rep["recreated" if n[0] == "absent" else "written"].append(p); continue
+        if a[0] == "absent":
+            if n[0] != "dir":
+                rep["removed"].append(p); q.unlink()
+            continue
+        ob = store / "objects" / a[1]
+        if ob.is_file():
+            data = ob.read_bytes()
+        elif (store / "objects" / (a[1] + ".redacted")).is_file():   # f4_2 AT-035-5: rebuilt from the live values
+            live = Path(p).read_bytes() if n[0] == "file" else None
+            data = unredact((store / "objects" / (a[1] + ".redacted")).read_bytes(), live, a[1])
+            if data is None:
+                rep["refused"].append({"path": p, "why": "its env/apiKeyHelper values were never stored and are not in "
+                                                         "the file now: put them back by hand"}); continue
+        else:
+            rep["refused"].append({"path": p, "why": "store object missing"}); continue
+        if U.sha256_bytes(data) != a[1]:    # f4 C19: an object is used only if it still hashes to its name
+            rep["refused"].append({"path": p, "why": "store object does not match its sha256"}); continue
+        q.parent.mkdir(parents=True, exist_ok=True)
+        if q.is_symlink() or q.is_file():
+            q.unlink()
+        if a[0] == "symlink":
+            os.symlink(os.fsdecode(data), q)
+        else:
+            fd = os.open(q, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), int(a[2], 8))
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            os.chmod(q, int(a[2], 8))
+        (rep["recreated"] if n[0] == "absent" else rep["written"]).append(p)
+    drifted = {d["path"] for d in rep["drifted"]}     # f4_19 K-118: a DRIFTED path is left as it is, by every sweep
+    if yes:   # folders the install created, emptied by the above, deepest first
+        for p in sorted((p for p in now if now[p][0] == "dir" and pre.get(p, A)[0] == "absent"), key=lambda x: -x.count(os.sep)):   # f4_7 V6-5: os.sep (VERDICT §6.4)
+            if p not in drifted and u0.get(p, A)[0] in ("dir", "absent") and _inside(p, roots) and Path(p).is_dir() and not any(Path(p).iterdir()):
+                Path(p).rmdir(); rep["removed"].append(p)
+        # f4_6 sicurezza-difensiva-3 (M13): a root folder absent at the snapshot, and the absent folders above it, that
+        # are empty real folders now are removed, deepest first (ECC's installer created them)
+        for p in sorted((p for p in pre if pre[p][0] == "absent" and (p in {str(r) for r in roots} or any(
+                str(r).startswith(p.rstrip(os.sep) + os.sep) for r in roots))), key=lambda x: -x.count(os.sep)):   # f4_7 V6-5: os.sep (VERDICT §6.4)
+            q = Path(p)
+            if p not in drifted and q.is_dir() and not q.is_symlink() and not any(q.iterdir()):
+                q.rmdir(); rep["removed"].append(p)
+    return rep
+#==== swarmer.sh: file extensions/ecc/engine/ecc_toml.py ====
+"""swarmer-ecc: a strict TOML reader for the D7 audit, the same on every interpreter (architetto f4_9).
+
+f4_8 VERDICT §6.1 (K-062) and §6.3 (arbitro-7, E29p): on python3.10 the audit had no TOML parser, so a regex path read
+the keys, and every round found one more text where it read fewer keys than tomllib (3.11+) or passed an invalid file.
+This reader replaces that path on every interpreter. It accepts a subset of TOML 1.0 and refuses everything else with
+TomlError (the audit's «unparsable», a finding):
+- key/value lines, `[table]` headers, comments; bare, basic and literal keys, dotted;
+- the four string kinds (escapes \\b \\t \\n \\f \\r \\" \\\\ \\uXXXX \\UXXXXXXXX, the line-ending backslash),
+  decimal, hex, octal and binary integers, finite floats, booleans, arrays, inline tables;
+- refused although TOML allows them (over-reporting, the safe side): `[[array of tables]]`, dates and times, inf and
+  nan, a header through a table that dotted keys made, a dotted key through a table that a header made, nesting deeper
+  than DEPTH.
+Soundness (what it accepts tomllib accepts, with the same value) is what makes the outcome the same on 3.10 and 3.11+;
+it is tested against tomllib by tests/t_r14.py (exhaustive short texts and random ones), and where tomllib exists the
+audit also compares the two and fails closed on any difference.
+"""
+from __future__ import annotations
+import re
+
+DEPTH = 64
+
+
+class TomlError(ValueError):
+    pass
+
+
+_BARE = re.compile(r"[A-Za-z0-9_-]+")
+_WS = re.compile(r"[ \t]*")
+_WSNL = re.compile(r"(?:[ \t\n]|#[^\x00-\x08\x0a-\x1f\x7f]*)*")      # space, newlines and comments (in arrays)
+_COMMENT = re.compile(r"#[^\x00-\x08\x0a-\x1f\x7f]*")
+_BASIC = re.compile(r'(?:[^"\\\x00-\x08\x0a-\x1f\x7f]|\\(?:[btnfr"\\]|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))*"')
+_LITERAL = re.compile(r"[^'\x00-\x08\x0a-\x1f\x7f]*'")
+_ML_BASIC_RUN = re.compile(r'(?:[^"\\\x00-\x08\x0b-\x1f\x7f]|\\(?:[btnfr"\\]|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})|'
+                           r'\\[ \t]*\n[ \t\n]*|"(?!""))*')
+_ML_LITERAL_RUN = re.compile(r"(?:[^'\x00-\x08\x0b-\x1f\x7f]|'(?!''))*")
+_ESC = re.compile(r'\\(?:([btnfr"\\])|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|[ \t]*\n[ \t\n]*)')
+_ESC1 = {"b": "\b", "t": "\t", "n": "\n", "f": "\f", "r": "\r", '"': '"', "\\": "\\"}
+_DEC = r"(?:0|[1-9](?:_?[0-9])*)"
+_NUM = re.compile(r"0x[0-9A-Fa-f](?:_?[0-9A-Fa-f])*|0o[0-7](?:_?[0-7])*|0b[01](?:_?[01])*|"
+                  r"[+-]?" + _DEC + r"(?:\.[0-9](?:_?[0-9])*)?(?:[eE][+-]?[0-9](?:_?[0-9])*)?")
+_QQ, _QS = re.compile('"+'), re.compile("'+")
+_END = re.compile(r"[ \t]*(?:#[^\x00-\x08\x0a-\x1f\x7f]*)?(?:\n|\Z)")
+
+
+def _unesc(body: str, pos: int) -> str:
+    def one(m):
+        if m.group(1):
+            return _ESC1[m.group(1)]
+        h = m.group(2) or m.group(3)
+        if h is None:
+            return ""       # the line-ending backslash: the break and the space after it are dropped
+        c = int(h, 16)
+        if c > 0x10FFFF or 0xD800 <= c <= 0xDFFF:
+            raise TomlError(f"escape \\u{h} is not a Unicode scalar value (at {pos})")
+        return chr(c)
+    return _ESC.sub(one, body)
+
+
+class _Doc:
+    def __init__(self, s: str):
+        self.s, self.root = s, {}
+        self.kind = {(): "header"}      # path -> header | implicit | ("dotted", section) | value
+        self.section = 0
+
+    def err(self, pos, what):
+        raise TomlError(f"{what} at offset {pos}")
+
+    # ---- keys ---------------------------------------------------------------------------------------------------------
+    def key(self, p):
+        s, segs = self.s, []
+        while True:
+            p = _WS.match(s, p).end()
+            if s.startswith('"', p):
+                m = _BASIC.match(s, p + 1)
+                if not m:
+                    self.err(p, "bad basic key")
+                segs.append(_unesc(s[p + 1:m.end() - 1], p)); p = m.end()
+            elif s.startswith("'", p):
+                m = _LITERAL.match(s, p + 1)
+                if not m:
+                    self.err(p, "bad literal key")
+                segs.append(s[p + 1:m.end() - 1]); p = m.end()
+            else:
+                m = _BARE.match(s, p)
+                if not m:
+                    self.err(p, "no key")
+                segs.append(m.group()); p = m.end()
+            if len(segs) > DEPTH:       # debugger f4_9 T9-REC/A1: a key bound, as for the values
+                self.err(p, f"key of more than {DEPTH} segments")
+            q = _WS.match(s, p).end()
+            if not s.startswith(".", q):
+                return segs, q
+            p = q + 1
+
+    # ---- values -------------------------------------------------------------------------------------------------------
+    def value(self, p, depth):
+        if depth > DEPTH:
+            self.err(p, f"nested deeper than {DEPTH}")
+        s = self.s
+        if s.startswith('"""', p):
+            p += 3
+            if s.startswith("\n", p):
+                p += 1
+            m = _ML_BASIC_RUN.match(s, p)
+            body, q = s[p:m.end()], m.end()
+            if not s.startswith('"""', q):
+                self.err(q, "unterminated multi-line string")
+            n = _QQ.match(s, q).end() - q       # the closing run: 3, or 4/5 with one or two quotes kept
+            if n > 5:
+                self.err(q, "too many quotes")
+            return _unesc(body, p) + '"' * (n - 3), q + n
+        if s.startswith("'''", p):
+            p += 3
+            if s.startswith("\n", p):
+                p += 1
+            m = _ML_LITERAL_RUN.match(s, p)
+            body, q = s[p:m.end()], m.end()
+            if not s.startswith("'''", q):
+                self.err(q, "unterminated multi-line literal")
+            n = _QS.match(s, q).end() - q
+            if n > 5:
+                self.err(q, "too many quotes")
+            return body + "'" * (n - 3), q + n
+        if s.startswith('"', p):
+            m = _BASIC.match(s, p + 1)
+            if not m:
+                self.err(p, "bad basic string")
+            return _unesc(s[p + 1:m.end() - 1], p), m.end()
+        if s.startswith("'", p):
+            m = _LITERAL.match(s, p + 1)
+            if not m:
+                self.err(p, "bad literal string")
+            return s[p + 1:m.end() - 1], m.end()
+        if s.startswith("true", p):
+            return True, p + 4
+        if s.startswith("false", p):
+            return False, p + 5
+        if s.startswith("[", p):
+            out, p = [], p + 1
+            while True:
+                p = _WSNL.match(s, p).end()
+                if s.startswith("]", p):
+                    return out, p + 1
+                v, p = self.value(p, depth + 1); out.append(v)
+                p = _WSNL.match(s, p).end()
+                if s.startswith(",", p):
+                    p += 1
+                elif s.startswith("]", p):
+                    return out, p + 1
+                else:
+                    self.err(p, "bad array")
+        if s.startswith("{", p):
+            t, made, p = {}, set(), _WS.match(s, p + 1).end()
+            if s.startswith("}", p):
+                return t, p + 1
+            while True:
+                segs, p = self.key(p)
+                if not s.startswith("=", p):
+                    self.err(p, "no = in inline table")
+                v, p = self.value(_WS.match(s, p + 1).end(), depth + len(segs))     # debugger f4_9: depth of the tree
+                node = t
+                for i, k in enumerate(segs[:-1]):
+                    if k not in node:
+                        node[k] = {}; made.add(tuple(segs[:i + 1]))
+                    elif tuple(segs[:i + 1]) not in made:
+                        self.err(p, "inline key redefined")
+                    node = node[k]
+                if segs[-1] in node:
+                    self.err(p, "duplicate inline key")
+                node[segs[-1]] = v
+                p = _WS.match(s, p).end()
+                if s.startswith("}", p):
+                    return t, p + 1
+                if not s.startswith(",", p):
+                    self.err(p, "bad inline table")
+                p = _WS.match(s, p + 1).end()
+        m = _NUM.match(s, p)
+        if m and m.end() > p:
+            x = m.group().replace("_", "")
+            if x[:2] in ("0x", "0o", "0b"):
+                return int(x[2:], {"x": 16, "o": 8, "b": 2}[x[1]]), m.end()
+            if any(c in x for c in ".eE"):
+                return float(x), m.end()
+            return int(x), m.end()
+        self.err(p, "no value")
+
+    # ---- the table tree -----------------------------------------------------------------------------------------------
+    def table(self, path, p):
+        if len(path) > DEPTH:
+            self.err(p, f"header of more than {DEPTH} segments")
+        node = self.root
+        for i in range(1, len(path) + 1):
+            k, sub = path[:i], path[i - 1]
+            kind = self.kind.get(k)
+            if kind is None:
+                node[sub] = {}; self.kind[k] = "implicit" if i < len(path) else "header"
+            elif i < len(path):
+                if kind not in ("header", "implicit"):
+                    self.err(p, "header through a table that is not a header's")
+            elif kind == "implicit":
+                self.kind[k] = "header"
+            else:
+                self.err(p, "table defined twice")
+            node = node[sub]
+        self.section += 1
+        return node
+
+    def assign(self, cur, segs, v, p):
+        if len(cur) + len(segs) > DEPTH:
+            self.err(p, f"key path of more than {DEPTH} segments")
+        node = self.cur_node
+        for i, k in enumerate(segs[:-1]):
+            path = cur + tuple(segs[:i + 1])
+            kind = self.kind.get(path)
+            if kind is None:
+                node[k] = {}; self.kind[path] = ("dotted", self.section)
+            elif kind != ("dotted", self.section):
+                self.err(p, "dotted key through a table it did not make")
+            node = node[k]
+        path = cur + tuple(segs)
+        if path in self.kind:
+            self.err(p, "key defined twice")
+        node[segs[-1]] = v; self.kind[path] = "value"
+
+    def parse(self):
+        s, p, cur = self.s, 0, ()
+        self.cur_node = self.root
+        while True:
+            p = _WS.match(s, p).end()
+            if p >= len(s):
+                return self.root
+            if s.startswith("\n", p):
+                p += 1; continue
+            if s.startswith("#", p):
+                p = _COMMENT.match(s, p).end()
+            elif s.startswith("[", p):
+                if s.startswith("[[", p):
+                    self.err(p, "arrays of tables are not read (over-reported)")
+                segs, p = self.key(p + 1)
+                if not s.startswith("]", p):
+                    self.err(p, "bad header")
+                p += 1; cur = tuple(segs); self.cur_node = self.table(cur, p)
+            else:
+                segs, p = self.key(p)
+                if not s.startswith("=", p):
+                    self.err(p, "no = after a key")
+                v, p = self.value(_WS.match(s, p + 1).end(), 1)
+                self.assign(cur, segs, v, p)
+            m = _END.match(s, p)
+            if not m:
+                self.err(p, "text after a value")
+            p = m.end()
+
+
+def loads(s: str) -> dict:
+    """The document as tomllib.loads gives it, or TomlError for a text outside the subset (invalid TOML included);
+    the error's `partial` is what was read before the refusal (the audit lists its keys beside «unparsable»)."""
+    s = s.replace("\r\n", "\n")
+    d = _Doc(s)
+    try:
+        if "\r" in s:
+            raise TomlError("a bare CR")
+        return d.parse()
+    except (TomlError, ValueError, RecursionError) as e:
+        x = TomlError(str(e)[:200]); x.partial = d.root
+        raise x from None
+#==== swarmer.sh: file extensions/ecc/engine/ecc_update.py ====
+"""swarmer-ecc: updates (criterion 10). Detect a new upstream pin in the user's clone, diff the features and what
+executes, rerun the compatibility checks, move the pin only on the user's yes, roll back.
+
+Pins live content-addressed: <state>/pins/<commit>/{MANIFEST.tsv, PIN.json}; ACTIVE holds one commit id. Moving or
+rolling back rewrites ACTIVE only; nothing is deleted, so a rollback restores the previous ACTIVE byte for byte.
+The U record is printed for `crossroads decide` (the owner runs it); its SUPERSEDES names the record of the old pin.
+"""
+from __future__ import annotations
+import os, re
+from pathlib import Path
+import ecc_util as U
+
+
+HEX40 = re.compile(r"[0-9a-f]{40}")
+
+
+class UpdateRefused(Exception):
+    """A clone whose HEAD cannot be read as a 40-hex commit id: refused, naming the cause and the remedy."""
+
+
+def detect_upstream(clone: Path, active_commit: str) -> dict:
+    """The clone's HEAD (read as text, no git run) against the active pin. No network: the user fetches.
+    f4_2 AT-035-2 (K-035-4, Q6): a reftable clone is refused naming `extensions.refstorage`, and the head must be a
+    full 40-hex id that names a commit; anything else is refused, never reported as «new»."""
+    from ecc_pin import git_config_keys, Store, Refused
+    clone = Path(clone); g = clone / ".git"
+    if not g.is_dir() or g.is_symlink():
+        raise UpdateRefused(".git is not a plain folder")
+    cfg = (g / "config").read_text(encoding="utf-8") if (g / "config").is_file() else ""
+    if "extensions.refstorage" in git_config_keys(cfg) and not re.search(r"(?im)^\s*refstorage\s*=\s*files\s*$", cfg):
+        raise UpdateRefused("extensions.refstorage: the refs are in reftable, which is not read as text; remedy: "
+                            "pass the commit yourself: ecc sync --from DIR --commit C; or clone with --ref-format=files")
+    head = (g / "HEAD").read_text(encoding="utf-8").strip()
+    if head.startswith("ref: "):
+        ref = head[5:]; p = g / ref
+        if ".." in ref.split("/") or not ref.startswith("refs/"):
+            raise UpdateRefused(f"HEAD names {ref!r}, not a ref under refs/")
+        if p.is_file():
+            head = p.read_text(encoding="utf-8").strip()
+        else:
+            for line in (g / "packed-refs").read_text(encoding="utf-8").splitlines() if (g / "packed-refs").is_file() else []:
+                if line.endswith(" " + ref):
+                    head = line.split(" ", 1)[0]
+    if not HEX40.fullmatch(head):
+        raise UpdateRefused(f"HEAD does not resolve to a full 40-hex commit id (found {head[:60]!r})")
+    try:
+        st = Store(g)
+        try:
+            t, _ = st.get(head)
+        finally:
+            st.close()
+    except (Refused, OSError, ValueError) as e:
+        raise UpdateRefused(f"HEAD {head} is not a readable object: {e}")
+    if t != b"commit":
+        raise UpdateRefused(f"HEAD {head} is a {t.decode()}, not a commit")
+    # f4 C15a: packed tags with their peeled «^» line (annotated tags), and loose tags, annotated or not
+    tags = set()
+    pr = g / "packed-refs"
+    last = None
+    for line in pr.read_text(encoding="utf-8").splitlines() if pr.is_file() else []:
+        if line.startswith("#"):
+            continue
+        if line.startswith("^"):
+            if last and line[1:].strip() == head:
+                tags.add(last)
+            continue
+        s, r = line.split(" ", 1); last = r[10:] if r.startswith("refs/tags/") else None
+        if last and s == head:
+            tags.add(last)
+    td = g / "refs" / "tags"
+    if td.is_dir():
+        from ecc_pin import Store
+        store = None
+        for f in sorted(td.rglob("*")):
+            if not f.is_file():
+                continue
+            s = f.read_text(encoding="utf-8").strip(); name = f.relative_to(td).as_posix()
+            if s == head:
+                tags.add(name); continue
+            try:
+                store = store or Store(g); t, body = store.get(s)
+                if t == b"tag" and body.split(b"\n", 1)[0] == b"object " + head.encode():
+                    tags.add(name)
+            except Exception:
+                pass
+    tags = sorted(tags)
+    return {"head": head, "active": active_commit, "new": head != active_commit, "tags_at_head": tags}
+
+
+def diff(feats_a: list[dict], feats_b: list[dict]) -> dict:
+    a = {f["item"]: f for f in feats_a}; b = {f["item"]: f for f in feats_b}
+    added = sorted(set(b) - set(a)); removed = sorted(set(a) - set(b))
+    # f4_2 C35 (K-035-4): a removed and an added item with the same sha256 is a rename, reported with both families
+    by_sha = {}
+    for i in removed:
+        if a[i].get("sha256"):
+            by_sha.setdefault(a[i]["sha256"], []).append(i)
+    renamed = []
+    for i in added:
+        for j in by_sha.get(b[i].get("sha256") or "-", []):
+            renamed.append({"from": j, "to": i, "family_from": a[j].get("family", ""), "family_to": b[i].get("family", ""),
+                            "family_changed": a[j].get("family", "") != b[i].get("family", "")})
+    changed = sorted(i for i in set(a) & set(b) if a[i].get("sha256") != b[i].get("sha256")
+                     or {k: v for k, v in a[i].items() if k != "sha256"} != {k: v for k, v in b[i].items() if k != "sha256"})
+    # f4 C33: a hook command and an MCP server execute by definition, whatever their «executes» cell says
+    ex = lambda d, i: d[i].get("executes") == "y" or d[i].get("kind") in ("hook", "mcp")
+    executes = {"added": [i for i in added if ex(b, i)], "removed": [i for i in removed if ex(a, i)],
+                "changed": [i for i in changed if ex(a, i) or ex(b, i)]}
+    hooks = {"added": [i for i in added if b[i]["kind"] == "hook"], "removed": [i for i in removed if a[i]["kind"] == "hook"]}
+    mcp = {"added": [i for i in added if b[i]["kind"] == "mcp"],
+           "unpinned_added": [i for i in added if b[i]["kind"] == "mcp" and b[i].get("pinned") == "n"],
+           "pin_changed": [i for i in changed if b[i]["kind"] == "mcp" and a[i].get("spec") != b[i].get("spec")]}
+    by_kind = {}
+    for i in added:
+        by_kind.setdefault(b[i]["kind"], {"added": 0, "removed": 0, "changed": 0})["added"] += 1
+    for i in removed:
+        by_kind.setdefault(a[i]["kind"], {"added": 0, "removed": 0, "changed": 0})["removed"] += 1
+    for i in changed:
+        by_kind.setdefault(b[i]["kind"], {"added": 0, "removed": 0, "changed": 0})["changed"] += 1
+    return {"added": added, "removed": removed, "changed": changed, "renamed": renamed, "executes": executes, "hooks": hooks, "mcp": mcp,
+            "by_kind": by_kind, "unclassified": [i for i in added if not b[i].get("family")]}
+
+
+def store_pin(state: Path, manifest_tsv: Path, pin_json: Path) -> str:
+    import json
+    commit = json.loads(pin_json.read_text(encoding="utf-8"))["commit"]
+    d = state / "pins" / commit; d.mkdir(parents=True, exist_ok=True)
+    for src in (manifest_tsv, pin_json):
+        tgt = d / src.name
+        if not tgt.exists():
+            U.write_bytes(tgt, src.read_bytes())        # f4_19 (AMENDMENT_29 item 10): by rename
+        elif tgt.read_bytes() != src.read_bytes():
+            raise ValueError(f"pin {commit}: {src.name} differs from the stored one")
+    return commit
+
+
+def u_record(old_commit: str, new_commit: str, manifest_sha: str, disclosure_sha: str, old_record: str | None,
+             findings: list | None = None, question: str = "Move the ECC pin?") -> str:
+    """f4 S3 (debugger's patch: option texts, --reject); f4 C25: the rerun's findings decide the text, and none is
+    printed when the rerun was not given (None) or found something."""
+    if findings is None:
+        raise ValueError("u_record needs the compatibility rerun's findings (ecc check, ecc names)")
+    if findings:
+        raise ValueError(f"compatibility rerun has {len(findings)} findings: resolve them before the record")
+    return (f"crossroads decide --question \"{question}\" "
+            f"--options \"(a) move to {new_commit[:12]} | (b) keep {old_commit[:12]}\" --chose \"(a)\" "
+            f"--reject \"(b) keep {old_commit[:12]}\" --rationale \"pin {new_commit} MANIFEST {manifest_sha[:12]} "
+            f"disclosure {disclosure_sha[:12]}; compatibility rerun: 0 findings\" --impact extensions"
+            + (f" --supersedes {old_record}" if old_record else ""))
+
+
+def _append_history(state: Path, line: str) -> None:
+    """f4_19 (AMENDMENT_29 item 10): HISTORY gets its new line by rename (the old bytes plus the line), never by an
+    append through whatever is at that name; ecc.py refuses a HISTORY that is a link before any command runs."""
+    h = state / "HISTORY"
+    U.write_bytes(h, (h.read_bytes() if h.is_file() else b"") + line.encode("utf-8"))
+
+
+def move(state: Path, new_commit: str, yes: bool) -> dict:
+    act = state / "ACTIVE"
+    if os.path.lexists(act) and not act.is_file():      # r2 (DEFECTS D1, same class)
+        return {"moved": False, "why": "ACTIVE is not a regular file"}
+    old = act.read_text(encoding="utf-8").strip() if act.is_file() else None
+    ok, why = stored_ok(state, new_commit)
+    if not ok:                        # f4 C34: only a pin stored whole, whose MANIFEST hashes to its PIN.json
+        return {"moved": False, "why": why}
+    if not yes:
+        return {"moved": False, "why": "needs the user's yes", "active": old}
+    _append_history(state, f"{old or '-'}\t{new_commit}\n")
+    U.write_text(act, new_commit + "\n")
+    return {"moved": True, "from": old, "to": new_commit}
+
+
+def stored_ok(state: Path, commit: str):
+    import json
+    d = state / "pins" / commit
+    if not (d / "PIN.json").is_file() or not (d / "MANIFEST.tsv").is_file():
+        return False, "pin not stored"
+    try:
+        pj = json.loads((d / "PIN.json").read_text(encoding="utf-8"))
+    except ValueError:
+        return False, "PIN.json unreadable"
+    if pj.get("commit") != commit or pj.get("manifest_sha256") != U.sha256_file(d / "MANIFEST.tsv"):
+        return False, "stored pin does not verify (commit or MANIFEST sha256)"
+    return True, ""
+
+
+def stack(state: Path) -> list:
+    """f4 C15b: HISTORY replayed as a stack: a move pushes, a rollback («R» line) pops."""
+    st = []
+    for line in (state / "HISTORY").read_text(encoding="utf-8").splitlines() if (state / "HISTORY").is_file() else []:
+        f = line.split("\t")
+        if f[0] == "R":
+            st and st.pop()
+        else:
+            if not st and f[0] != "-":
+                st.append(f[0])
+            st.append(f[1])
+    return st
+
+
+def rollback(state: Path, yes: bool) -> dict:
+    st = stack(state)
+    if len(st) < 2:
+        return {"rolled_back": False, "why": "no earlier pin"}
+    cur, prev = st[-1], st[-2]
+    if not yes:
+        return {"rolled_back": False, "why": "needs the user's yes", "to": prev}
+    _append_history(state, f"R\t{cur}\t{prev}\n")
+    U.write_text(state / "ACTIVE", prev + "\n")
+    # f4 C39: a rollback is a decision too; the record to file is printed (the owner runs it)
+    return {"rolled_back": True, "to": prev, "record": f"crossroads decide --question \"Roll the ECC pin back?\" "
+            f"--options \"(a) back to {prev[:12]} | (b) keep {cur[:12]}\" --chose \"(a)\" --reject \"(b) keep {cur[:12]}\" "
+            f"--rationale \"rollback of pin {cur} to {prev}\" --impact extensions"}
+#==== swarmer.sh: file extensions/ecc/engine/ecc_util.py ====
+"""swarmer-ecc: shared helpers (standard library only). Frozen JSON form of SELECTION Appendix A."""
+from __future__ import annotations
+import hashlib, json, os, re
+from pathlib import Path
+
+SAFE_NAME = re.compile(r"^[^\x00-\x1f\x7f\t\n\r]+$")
+
+
+def sha256_bytes(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def sha256_file(p) -> str:
+    return sha256_bytes(Path(p).read_bytes())
+
+
+def jdump(o) -> str:
+    """FORMATS_2 A.1 (FMT-2): a NaN or an infinity raises ValueError at write time."""
+    return json.dumps(o, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+
+
+def write_bytes(p, b: bytes) -> str:
+    """f4_19 (AMENDMENT_29 item 10, f4_18 §6 item 7): a state file is written by rename. The bytes go to a new file
+    beside p (O_EXCL, never through a link), then os.replace puts it at p: a reader sees the old file or the new one, never
+    a cut one, and a symlink or a hard link at p is replaced, never written through. Returns the sha256 of the bytes."""
+    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.parent / f".{p.name}.{os.getpid()}.tmp"
+    try:
+        os.unlink(tmp)          # a stale temporary of this pid (a crash): ours by name, removed, never followed
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o666)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(b); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return sha256_bytes(b)
+
+
+def write_text(p, s: str) -> str:
+    """Write UTF-8 with LF line ends, by rename (write_bytes); return the sha256 of the bytes written."""
+    return write_bytes(p, s.encode("utf-8"))
+
+
+TSV_MAX = 131072     # FORMATS_2 A.3 with the xcheck's correction 1: a field holds at most 131 072 characters
+
+
+class TSVRefused(ValueError):
+    """FORMATS_2 A.3 (FMT-3): no quoting, no escaping; a bad field or file is refused, naming it."""
+
+
+def tsv_cell(v, field: str = "", n: int = 0) -> str:
+    s = "" if v is None else str(v)
+    for ch, what in (("\t", "TAB"), ("\n", "LF"), ("\r", "CR"), ("\x00", "NUL")):
+        if ch in s:
+            raise TSVRefused(f"row {n} field {field}: holds {what}")
+    if s.startswith('"'):
+        raise TSVRefused(f"row {n} field {field}: begins with a quote")
+    if len(s) > TSV_MAX:
+        raise TSVRefused(f"row {n} field {field}: {len(s)} characters > {TSV_MAX}")
+    return s
+
+
+def write_tsv(p, header: list, rows: list) -> str:
+    """Every cell is checked before anything is written: a refusal leaves no file."""
+    out = ["\t".join(tsv_cell(h, "header", 0) for h in header)]
+    out += ["\t".join(tsv_cell(r.get(h), h, i) for h in header) for i, r in enumerate(rows, 1)]
+    return write_text(p, "\n".join(out) + "\n")
+
+
+def read_tsv(p) -> list[dict]:
+    """FORMATS_2 A.3: the bytes split on LF only and each line on TAB only; refused, naming the line, on a BOM, a CR
+    before an LF, a last line without an LF, a row with another field count than the header, a field beginning
+    with a quote."""
+    b = Path(p).read_bytes()
+    if b.startswith(b"\xef\xbb\xbf"):
+        raise TSVRefused(f"{p}: line 1: BOM")
+    if b and not b.endswith(b"\n"):
+        raise TSVRefused(f"{p}: last line without LF")
+    lines = b.decode("utf-8").split("\n")[:-1] if b else []
+    if not lines:
+        raise TSVRefused(f"{p}: no header")
+    head = lines[0].split("\t"); out = []
+    for n, l in enumerate(lines, 1):
+        if l.endswith("\r"):
+            raise TSVRefused(f"{p}: line {n}: CR before LF")
+        c = l.split("\t")
+        if len(c) != len(head):
+            raise TSVRefused(f"{p}: line {n}: {len(c)} fields, the header has {len(head)}")
+        if any(x.startswith('"') for x in c):
+            raise TSVRefused(f"{p}: line {n}: a field begins with a quote")
+        if n > 1:
+            out.append(dict(zip(head, c)))
+    return out
+
+
+def safe_regular(p, root) -> bool:
+    """The path clause of SELECTION «At the top»: realpath under root, no symlink component, one link, regular."""
+    p, root = Path(p), Path(root).resolve()
+    try:
+        rp = Path(os.path.realpath(p))
+        rp.relative_to(root)
+    except ValueError:
+        return False
+    cur = Path(root)
+    for part in Path(os.path.relpath(os.path.abspath(p), root)).parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return False
+    st = os.lstat(p)
+    import stat
+    return stat.S_ISREG(st.st_mode) and st.st_nlink == 1
+#==== swarmer.sh: file extensions/ecc/extension.json ====
+{
+ "name": "ecc",
+ "version": "1.0",
+ "requires": {
+  "swarmer": ">=5.2",
+  "extensions": {}
+ },
+ "commands": {
+  "ecc": "engine/ecc.py"
+ },
+ "documents": [
+  "ECC.md"
+ ],
+ "skills": {
+  "ecc": "SKILL.md"
+ },
+ "coordinator": "ECC.md#coordinator",
+ "state": [
+  "ecc"
+ ],
+ "provides": {
+  "ecc/pins/": "swarmer-ecc-pin/1",
+  "ecc/DISPOSITIONS.tsv": "swarmer-dispositions/1",
+  "ecc/state/": "swarmer-ecc-state/1"
+ }
+}
+#==== swarmer.sh: file extensions/ecc/i18n/en.json ====
+{
+ "skill_names": {
+  "ecc": "ecc"
+ },
+ "skill_description": {
+  "ecc": "ECC (affaan-m/ECC) for the swarm: a verified pin, the disposition ledger, the install on request through ECC's official path, the bridge to ECC-only features and the updates; swarmer never runs ECC's code."
+ },
+ "skill_arguments": {
+  "ecc": "[status | install --plan | update --check | route ITEM | …]"
+ },
+ "help": "EXTENSION ecc: ECC pinned, verified and bridged\n  ecc status | install --plan | update --check | route ITEM",
+ "commands": {
+  "ecc": [],
+  "status": [],
+  "sync": [],
+  "ledger": [],
+  "check": [],
+  "install": [],
+  "snapshot": [],
+  "record-install": [],
+  "uninstall": [],
+  "restore": [],
+  "update": [],
+  "pin": [],
+  "audit": [],
+  "names": [],
+  "route": [],
+  "pack": [],
+  "affected": []
+ },
+ "options": {}
+}
+#==== swarmer.sh: file extensions/ecc/i18n/it.json ====
+{
+ "skill_names": {
+  "ecc": "ecc"
+ },
+ "skill_description": {
+  "ecc": "ECC (affaan-m/ECC) per lo sciame: un pin verificato, il registro delle disposizioni, l'installazione su richiesta dalla via ufficiale di ECC, il ponte verso le funzioni che ha solo ECC e gli aggiornamenti; swarmer non esegue mai codice di ECC."
+ },
+ "skill_arguments": {
+  "ecc": "[status | install --plan | update --check | route VOCE | …]"
+ },
+ "help": "ESTENSIONE ecc: ECC con pin, verificato e collegato\n  ecc status | install --plan | update --check | route VOCE",
+ "commands": {
+  "ecc": [],
+  "status": [
+   "stato"
+  ],
+  "sync": [
+   "sincronizza"
+  ],
+  "ledger": [
+   "registro"
+  ],
+  "check": [
+   "controlla"
+  ],
+  "install": [
+   "installa"
+  ],
+  "snapshot": [],
+  "record-install": [
+   "registra-installazione"
+  ],
+  "uninstall": [
+   "disinstalla"
+  ],
+  "restore": [
+   "ripristina"
+  ],
+  "update": [
+   "aggiorna"
+  ],
+  "pin": [
+   "fissa"
+  ],
+  "audit": [
+   "ispeziona"
+  ],
+  "names": [
+   "nomi"
+  ],
+  "route": [
+   "instrada"
+  ],
+  "pack": [
+   "impacchetta"
+  ],
+  "affected": [
+   "coinvolti"
+  ]
+ },
+ "options": {}
 }
 #==== swarmer.sh: file UPSTREAM ====
 GritHat/swarmer

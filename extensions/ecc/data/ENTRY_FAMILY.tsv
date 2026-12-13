@@ -1,0 +1,73 @@
+name	family	never_adopt	rule	evidence
+astra-review	E07		E07 names	gap-3.md:354; commands/astra-review.md
+auto-update	never-adopt-10		CODE	gap-3.md:300 (#10); commands/auto-update.md
+checkpoint	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/checkpoint.md
+code-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/code-review.md
+cost-report	never-adopt-10		CODE	gap-3.md:300 (#10); commands/cost-report.md
+cpp-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/cpp-build.md
+cpp-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/cpp-review.md
+cpp-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/cpp-test.md
+epic-claim	E07		E07 names	gap-3.md:354; commands/epic-claim.md
+epic-decompose	E07		E07 names	gap-3.md:354; commands/epic-decompose.md
+epic-publish	E07		E07 names	gap-3.md:354; commands/epic-publish.md
+epic-review	E07		E07 names	gap-3.md:354; commands/epic-review.md
+epic-sync	E07		E07 names	gap-3.md:354; commands/epic-sync.md
+epic-unblock	E07		E07 names	gap-3.md:354; commands/epic-unblock.md
+epic-validate	E07		E07 names	gap-3.md:354; commands/epic-validate.md
+evolve	never-adopt-10		CODE	gap-3.md:300 (#10); commands/evolve.md
+flutter-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/flutter-build.md
+flutter-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/flutter-test.md
+go-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/go-build.md
+go-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/go-review.md
+go-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/go-test.md
+harness-audit	never-adopt-10		CODE	gap-3.md:300 (#10); commands/harness-audit.md
+hookify	E07		E07 names	gap-3.md:354; commands/hookify.md
+hookify-configure	E07		E07 names	gap-3.md:354; commands/hookify-configure.md
+hookify-help	E07		E07 names	gap-3.md:354; commands/hookify-help.md
+hookify-list	E07		E07 names	gap-3.md:354; commands/hookify-list.md
+instinct-import	E07	4	E07 names	gap-3.md:354; commands/instinct-import.md
+instinct-status	never-adopt-10		CODE	gap-3.md:300 (#10); commands/instinct-status.md
+jira	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/jira.md
+kotlin-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/kotlin-build.md
+kotlin-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/kotlin-review.md
+kotlin-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/kotlin-test.md
+loop-start	E07		E07 names	gap-3.md:354; commands/loop-start.md
+loop-status	never-adopt-10		CODE	gap-3.md:300 (#10); commands/loop-status.md
+multi-backend	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-backend.md
+multi-execute	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-execute.md
+multi-frontend	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-frontend.md
+multi-plan	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/multi-plan.md
+multi-workflow	never-adopt-10		CODE	gap-3.md:300 (#10); commands/multi-workflow.md
+orch-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/orch-review.md
+plan	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/plan.md
+plan-prd	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/plan-prd.md
+pm2	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/pm2.md
+pr	E07		E07 names	gap-3.md:354; commands/pr.md
+project-init	never-adopt-10		CODE	gap-3.md:300 (#10); commands/project-init.md
+projects	never-adopt-10		CODE	gap-3.md:300 (#10); commands/projects.md
+promote	never-adopt-10		CODE	gap-3.md:300 (#10); commands/promote.md
+prp-commit	E07		E07 names	gap-3.md:354; commands/prp-commit.md
+prp-implement	E07		E07 names	gap-3.md:354; commands/prp-implement.md
+prp-plan	E07		E07 names	gap-3.md:354; commands/prp-plan.md
+prp-pr	E07		E07 names	gap-3.md:354; commands/prp-pr.md
+prp-prd	E07		E07 names	gap-3.md:354; commands/prp-prd.md
+prune	never-adopt-10		CODE	gap-3.md:300 (#10); commands/prune.md
+python-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/python-review.md
+quality-gate	never-adopt-10		CODE	gap-3.md:300 (#10); commands/quality-gate.md
+react-build	never-adopt-10		CODE	gap-3.md:300 (#10); commands/react-build.md
+react-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/react-review.md
+react-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/react-test.md
+rust-build	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/rust-build.md
+rust-review	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/rust-review.md
+rust-test	never-adopt-10		fence sh	gap-3.md:300 (#10); commands/rust-test.md
+santa-loop	never-adopt-10		CODE	gap-3.md:300 (#10); commands/santa-loop.md
+save-session	never-adopt-10		CODE	gap-3.md:300 (#10); commands/save-session.md
+security-scan	never-adopt-10		CODE	gap-3.md:300 (#10); commands/security-scan.md
+sessions	never-adopt-10		CODE	gap-3.md:300 (#10); commands/sessions.md
+setup-pm	never-adopt-10		CODE	gap-3.md:300 (#10); commands/setup-pm.md
+skill-create	never-adopt-10		allowed-tools Bash	gap-3.md:300 (#10); commands/skill-create.md
+skill-health	never-adopt-10		CODE	gap-3.md:300 (#10); commands/skill-health.md
+skill-host-compat	never-adopt-10		CODE	gap-3.md:300 (#10); commands/skill-host-compat.md
+token-card	E07		E07 names	gap-3.md:354; commands/token-card.md
+update-docs	never-adopt-10		CODE	gap-3.md:300 (#10); commands/update-docs.md
+vue-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/vue-review.md

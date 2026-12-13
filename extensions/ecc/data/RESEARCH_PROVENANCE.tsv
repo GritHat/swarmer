@@ -1,0 +1,5 @@
+shipped	form	source	source_bytes	source_sha256	lines	convening
+research/gap-3.lines.tsv	lines	f1/gap-3.md	44999	d6c62cc24ed5955f0a0b0322881d060c77f9307a8b5a4b06dca89726a07092b8	74	20261120-1449-prompts-ecc-alien-research
+research/gap-5.lines.tsv	lines	f1/gap-5.md	38832	11965c097034f0e3405b57092a309d7a03823516875eca6554802000f8be6532	32	20261120-1449-prompts-ecc-alien-research
+research/gap-5.UNITS.tsv	copy	f1/gap-5/UNITS.tsv	1402	f514c7e3b65993489a42048a25f67185fd22d1a05fa7ecac1b9511bd7b631e9b	42	20261120-1449-prompts-ecc-alien-research
+research/gap-6.UNITS.tsv	copy	f1/gap-6/UNITS.tsv	2780	89454d968ca98c9a122dbc80eefd36c182f926df9ecb6d3ed3debf292f414a23	25	20261120-1449-prompts-ecc-alien-research

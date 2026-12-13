@@ -1,0 +1,26 @@
+{
+ "name": "ecc",
+ "version": "1.0",
+ "requires": {
+  "swarmer": ">=5.2",
+  "extensions": {}
+ },
+ "commands": {
+  "ecc": "engine/ecc.py"
+ },
+ "documents": [
+  "ECC.md"
+ ],
+ "skills": {
+  "ecc": "SKILL.md"
+ },
+ "coordinator": "ECC.md#coordinator",
+ "state": [
+  "ecc"
+ ],
+ "provides": {
+  "ecc/pins/": "swarmer-ecc-pin/1",
+  "ecc/DISPOSITIONS.tsv": "swarmer-dispositions/1",
+  "ecc/state/": "swarmer-ecc-state/1"
+ }
+}
