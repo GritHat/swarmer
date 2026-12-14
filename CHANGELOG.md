@@ -2,6 +2,48 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.3.4
+
+A release that ships swarmer-ecc 1.0.1. Backward compatible: no gate, manifest or file format changes, and the engine's
+version stays 5.3. The extension's own `extension.json` still says «1.0»: 1.0.1 is named here and by its pin.
+
+### What 1.0.1 is
+- The folder `extensions/ecc` (31 files: 1.0's 30 plus `data/INVOKES.tsv`) is byte-equal to the verified pin
+  `823d0723bf4135544cc654391a3a76672d0c3a33bd02152897c516ce04304d22` (112 hashed files with its tests; ENGINE_MANIFEST
+  a518173a, path helper 8d8e3c86 unchanged). Verified for swarmer 5.3.0 to 5.3.3, with what 1.0 was verified for
+  (Linux, CPython 3.8 to 3.14 with `-I -B`, ECC 4adeee67 and its ledger bb9cca7d, minimal manual installs, targets claude
+  and claude-project).
+- **`affected` reads the clock conservatively.** An interval whose times all parse and are in order is read as recorded.
+  A reversed, future or otherwise suspect one is read as open from its earliest time and named in `unreadable` and by
+  `status` (`interval_suspect`): it lists more, the safe side. A later `restore --yes` settles it only when it comes at
+  or after every other time of that interval and not after now. This fixes 1.0's clock limit.
+- `status` now names an open interval whose store was deleted (1.0's ECC.md erratum, fixed in the guide too).
+- **A store written before 1.0** (912ba348, for example): the first 1.0.1 step that reads it (`ledger --from DIR`,
+  `affected --seed`, `status`, or a step of the store) records the sha256 of its SNAPSHOT.tsv, ROOTS.json and POST.tsv
+  and prints them (`store_recorded`). So on such a store the first `status` writes STORE_SHA256.txt and the first
+  `affected` writes `.swarmer/ecc/state/.gitignore`: compare the printed sha256 with a value you recorded before.
+- No traceback when a state file is replaced by a folder or a FIFO; the guide names ECC's session-start listings.
+- `affected --since` over the lab's 92.8 MB of gates now takes about 0.26 s (1.0: 0.51 to 0.55 s).
+
+### Upgrade
+- With this swarmer.sh, `install` and `update` bring the new folder. By hand: `rm -rf swarmer/extensions/ecc` first, then
+  `cp -R PACKAGE/ecc swarmer/extensions/ecc` (a copy into a folder that exists nests the new one inside it).
+- Then `bash swarmer/swarmer.sh regenerate` (ECC.md and the swarmer-ecc skill are generated copies), then `ecc status`.
+
+### Stated limits (in ECC.md, «Three limits of the reading»)
+- A `record-install` typed after its store's interval closed opens its suspect interval from its own time: convenings
+  between the close and that row are not listed. Use `affected --since T`. 1.0 does not list them either.
+- A time that does not parse opens no interval and is named only in `unreadable`; which times parse depends on Python
+  (a trailing `Z` and the basic form parse on 3.11 and later, not on 3.8-3.10). Type times as `date -Is` prints them.
+- A store copied without its file times reads from the copy time: use `--seed STORE --since T` or `affected --since T
+  --until T`.
+- Three sentences of ECC.md still say more than the code does, to be fixed in the next version: the clock paragraph
+  also names the cases of the first two limits among the safe ones; «it lists more until that time has passed» needs a
+  later `restore --yes` at or after that time; «every later step refuses a changed one by name» does not cover `status`,
+  which stays silent on a changed POST.tsv.
+- A clock set back by more than the whole interval is still not caught: `affected --since T --until T` with the times
+  you know is the answer.
+
 ## 5.3.3
 
 A release that ships swarmer-ecc 1.0. Backward compatible: no gate, manifest or file format changes, and the engine's

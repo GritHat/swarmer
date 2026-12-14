@@ -261,10 +261,41 @@ def route(row: dict, det: dict, modules_paths: dict) -> dict:
     return {"use": "unavailable", "why": f"ECC {st}", "hint": hint}
 
 
-def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env=None, cited=None) -> list[dict]:
+# 1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R1, llm-3-R3): the files of a never-adopt item that run as programs
+RUNNABLE = (".js", ".py", ".sh")
+
+
+def invoking_commands(man_rows, read, never_adopt) -> list:
+    """The commands of a pin whose usual invocation runs a file of a never-adopt item: a fenced code block of
+    commands/<name>.md names that file's path (as `node "$ECC_ROOT/scripts/auto-update.js"` or `python3
+    …/skills/continuous-learning-v2/scripts/instinct-cli.py status`). Rows {item, never_adopt, runs, evidence}; read(path)
+    gives the pin's bytes (checked against MANIFEST.tsv by the caller). A command that only describes its steps, as
+    instinct-export, runs no such file and is not listed."""
+    anchors = sorted((a, n["n"]) for n in never_adopt for a in n["anchors"].split(",") if a.endswith(RUNNABLE))
+    out = []
+    for r in sorted(man_rows, key=lambda r: r["path"]):
+        p = r["path"]
+        if not (p.startswith("commands/") and p.endswith(".md") and p.count("/") == 1):
+            continue
+        lines = read(p).decode("utf-8", "replace").split("\n")
+        fence, hits = False, {}
+        for i, l in enumerate(lines, 1):
+            if l.lstrip().startswith("```"):
+                fence = not fence; continue
+            if fence:
+                for a, n in anchors:
+                    if a in l and a not in hits:
+                        hits[a] = (n, i)
+        for a, (n, i) in sorted(hits.items(), key=lambda x: x[1][1]):
+            out.append({"item": p, "never_adopt": n, "runs": a, "evidence": f"{p}:{i}"})
+    return out
+
+
+def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env=None, cited=None, invokes=None) -> list[dict]:
     """Every point where an installed ECC meets a swarmer guarantee. Read only. f4_19 (AMENDMENT_30 item 12): `cited`
     ({source path: never-adopt number}, from the ledger's original_disposition) adds every installed row a never-adopt
-    item cites, beside the anchors of NEVER_ADOPT.tsv."""
+    item cites, beside the anchors of NEVER_ADOPT.tsv. 1.0.1 (§3 D): `invokes` ({command path: (number, file)}, the
+    pin's data/INVOKES.tsv) adds every installed command whose usual invocation runs a file of a never-adopt item."""
     out = []
     absent = det.get("state") == "absent"
 
@@ -334,4 +365,9 @@ def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env
                 n = cited[op["sourceRelativePath"]]; how = "an entry the ledger ties to this never-adopt item; rejected natively"
             if n:
                 add(f"never-adopt-{int(n):02d}", f"installed: {op['sourceRelativePath']}", how, op.get("destinationPath", ""))
+            elif invokes and op.get("sourceRelativePath", "") in invokes:    # 1.0.1 (§3 D, R1, llm-3-R3)
+                n, f = invokes[op["sourceRelativePath"]]
+                add(f"never-adopt-{int(n):02d}", f"installed: {op['sourceRelativePath']} (its usual invocation runs {f})",
+                    f"a command that runs a file of never-adopt #{int(n)}; rejected natively, swarmer never runs it",
+                    op.get("destinationPath", ""))
     return out

@@ -23,19 +23,56 @@ refuses a changed one by name. It also records the install interval (`INTERVAL.j
 interval history `ecc/INTERVALS.tsv`, beside the stores: no later step rewrites a row, so a second snapshot and the
 deletion of a store keep every past interval. `swarmer ecc affected` lists the convenings and gates of the project's
 swarm that fall inside any of them (`--since T --until T` gives another interval), and names a store that records none.
-A snapshot left without an install (a re-plan with another profile or target, or its store deleted) keeps its interval
-open, so `affected` lists every later convening: `status` names that store (`interval_open`), and `--since T --until T`
-gives the bounded answer. `--until` before `--since` is refused, as is a `--seed` opening in the future; 1.0 has no
-command that corrects an opening `--seed` recorded wrong: `--since T --until T` gives the interval you know. The
-history is written by one command at a time; a history that is a folder is refused by name, one that cannot be read
-is named, and nothing is written.
+A snapshot left without an install keeps its interval open, so `affected` lists every later convening. `status` names
+such a store (`interval_open`) when its store folder no longer exists, whatever the plan; when its `record-install`
+recorded nothing installed; or when its snapshot is another plan's (a re-plan with another profile or target) and no
+install was recorded in it. `--since T --until T` gives the bounded answer. `--until` before `--since` is refused, as
+is a `--seed` opening in the future; there is no command that corrects an opening `--seed` recorded wrong or that
+closes an abandoned snapshot: `--since T --until T` gives the interval you know.
 
-**Upgrading the extension** (from an earlier swarmer-ecc, such as 912ba348): delete the old `ecc/` folder and copy the
-new one (step 1 below), then, once, `swarmer ecc ledger --from DIR` (the ledger and its sha256 file are written again)
-and `swarmer ecc affected --seed`. A store written before 1.0 records no interval: `--seed` records it in the history
+**The clock.** The times of an interval come from the host clock, from file times (`--seed`) and from what you type,
+so `affected` does not trust their order. An interval whose times all parse and are in order (opening ≤ record-install
+≤ close ≤ now) is read as recorded. Any other one (a time that does not parse; a reversed order, from a clock set back; a time
+in the future) is read as open from the earliest time it records to
+now (to its latest time when that is in the future; with no end when it records no close), and named in `unreadable` and by `status` (`interval_suspect`): it lists more, the safe side. A later `restore
+--yes` of the same store closes it there only when it comes at or after every other time of that interval and not
+after now: a restore earlier than a recorded time, a future one included, leaves it open, so it lists more until that
+time has passed. `--seed` never carries a time that does not parse. Rows of a store with no readable opening row before
+them are read the same way, and so is a `record-install` typed after its store's interval closed.
+A clock set back, after the install, by more than the whole interval puts the convenings made after the step before
+every recorded time: no reading of the recorded times lists them; `affected --since T --until T` with the times you
+know does. The history is kept as written: no row is corrected. The history is written by one
+command at a time; a history that is a folder is refused by name, one that cannot be read is named, and nothing is
+written.
+
+**Three limits of the reading (1.0.1).** Each is a stated limit, with what you do instead; a later version removes them.
+(1) A `record-install` typed after its store's interval closed opens its suspect interval from its own time, not from
+the close before it: the convenings between the two are not listed (for example, ECC's files put back by hand after a
+`restore`, and the row typed later). Use `affected --since T` with the time the files came back. 1.0 does not list
+them either. (2) A time that does not parse is never carried: its row opens no interval and is named only by its line
+in `unreadable`; `status` does not name it. Which times parse depends on Python: a trailing `Z` and the basic form
+(20261213T100000+0100) parse on 3.11 and later, not on 3.8-3.10. Type times as `date -Is` prints them
+(YYYY-MM-DDTHH:MM:SS+HH:MM). Use `affected --since T --until T` for an interval whose row is in `unreadable`. (3) The
+suspect reading does not cover a store copied without its file times: `--seed` records the copy's times, in order, so
+the interval reads from the copy time. Use `--seed STORE --since T` with the real opening, or `affected --since T
+--until T`.
+
+**Upgrading the extension** (from an earlier swarmer-ecc, such as 912ba348 or 1.0): delete the old folder first,
+`rm -rf swarmer/extensions/ecc`, then copy the new one, `cp -R PACKAGE/ecc swarmer/extensions/ecc` (step 1 below; swarmer
+5.3.3 ships the folder, and a copy into a folder that exists nests the new one inside it), then `bash swarmer/swarmer.sh regenerate`: this guide (`swarmer/ECC.md`) and the
+swarmer-ecc skill are generated copies, which keep the earlier text until then, and `status` names a guide that is not
+the extension's (`guide`). From 912ba348, then, once, `swarmer ecc ledger --from DIR` (the ledger and its sha256 file
+are written again) and `swarmer ecc affected --seed`. A store written before 1.0 records no interval: `--seed` records it in the history
 from the store's own file times (SNAPSHOT.tsv's for the opening, POST.tsv's for record-install), or from `--seed STORE
 --since T` when you know the opening; check the times it prints. A `record-install` or `restore` typed before
-`--seed` records the store's interval the same way first. `status` names each step until it is done.
+`--seed` records the store's interval the same way first. `status` names each step until it is done. **A store
+written before 1.0** records no sha256 of its SNAPSHOT.tsv, ROOTS.json and POST.tsv, so 1.0 checked only U0.tsv
+there: the first 1.0.1 step that reads the store (`ledger --from DIR`,
+findings or not; `affected --seed`; `status`; or a step of the store) records the three and prints them (`store_recorded`), and every later step refuses a changed one by name.
+Compare them with a value you recorded earlier: they guard what follows, not the time before. So on such a store
+`status` and `affected` are not read-only: the first `status` writes STORE_SHA256.txt and prints the three sha256
+(`store_recorded`), and the first `affected` writes `.swarmer/ecc/state/.gitignore` (`affected --seed` writes both);
+compare the printed sha256 with your own record before any other step.
 
 Exit codes of every command: 0 done (a printed plan counts), 1 cannot run (usage, or a missing pin, ledger,
 disclosure or snapshot), 2 refused or found (a refused clone or update, a pin that does not verify, conflicts,
@@ -51,6 +88,9 @@ clone, when the `--from` folder is no git clone), no active pin, no ledger, no d
   `ecc record-install`, `ecc uninstall --plan`, `ecc restore`), the update check (`ecc update --check`), the audit
   (`ecc audit`), the name collisions (`ecc names`) and packs as data (`ecc pack`).
 - The bridge advises and decides nothing. `ecc route ITEM` prints `native`, `ecc` or `unavailable` for one item.
+  `ecc route never-adopt-06` answers for a never-adopt item by its number, so a deny of yours on a file name does not
+  block the query, and a bare word that a swarmer or crossroads command owns (`ecc route plan`) says so
+  (`bare_word`), as `ecc names` does.
   swarmer does not consult it by itself, and no convening changes because of it. Without a ledger it says that the
   bridge is unavailable and gives no advice.
 - Installing ECC is the user's own commands. swarmer never launches ECC's installer or its uninstaller: `ecc
@@ -77,7 +117,8 @@ swarmer 5.3.2 loads an extension from `<swarm>/extensions/<name>/`, where `<swar
 project (`swarmer/` by default); crossroads sits there. No file of swarmer changes.
 
 1. Copy the folder `ecc/` of the swarmer-ecc package there: `cp -R PACKAGE/ecc swarmer/extensions/ecc`, typed in the project
-   folder (PACKAGE: the folder where the swarmer-ecc package was unpacked).
+   folder (PACKAGE: the folder where the swarmer-ecc package was unpacked). When `swarmer/extensions/ecc` exists already
+   (swarmer 5.3.3 ships it), type `rm -rf swarmer/extensions/ecc` first.
 2. Enable it: `bash swarmer/swarmer.sh extensions --add ecc`.
 3. Check it: `bash swarmer/swarmer.sh ecc status` prints «absent» and exits 0.
 
@@ -122,8 +163,9 @@ no `swarmer` command on PATH. C is the full 40-digit commit id, never a short fo
    **The install window.** Between `swarmer ecc snapshot` and `swarmer ecc record-install` nothing but ECC's
    installer may change the roots: no edit of yours and no Claude Code session in the project (an «always allow»
    writes its settings), and `record-install` is typed once. The restore takes every change of that window as ECC's
-   and puts back the snapshot's state, so a change of yours made there is lost (K-120). The plan (`run.premise`) and
-   `snapshot` print this. `snapshot` also says when it finds ECC already installed (`ecc_found`): if ECC's installer
+   and puts back the snapshot's state, so a change of yours made there is lost (K-120). For target claude the roots are
+   your `~/.claude`, which every project shares: no Claude Code session at all, in any project, and no edit under
+   `~/.claude`. The plan (`run.premise`) and `snapshot` print this, for the plan's target. `snapshot` also says when it finds ECC already installed (`ecc_found`): if ECC's installer
    ran after your last snapshot, type `record-install`, not `snapshot`.
 
    A profile with ECC's hook runtime (core and above) needs the user's hook decision: ECC's installer refuses the
@@ -140,7 +182,17 @@ no `swarmer` command on PATH. C is the full 40-digit commit id, never a short fo
    about 1 400 more at the first read of a .py. The python rules load once per session, at the first Read, Edit or
    Write of a .py, or at a Bash read of one .py (cat, sed -n, head, tail or nl, with no pipe, redirect or second
    command). Your own switch: `claudeMdExcludes` in your Claude Code settings, with `<project>/.claude/rules/**` and
-   `<project>/.claude/AGENTS.md`, drops them all (verified for claude-project). swarmer never writes it.
+   `<project>/.claude/AGENTS.md`, drops them all (verified for claude-project). swarmer never writes it. These figures
+   do not count ECC's session-start listings: the harness also lists every installed skill, agent and command with
+   its description, counted on the lab's claude-project install as 54 skills (17 684 B of descriptions), 72 agents
+   (15 022 B) and 99 commands (14 348 B), 47 054 B in all; `claudeMdExcludes` does not remove them, and their tokens
+   are not measured (a later measurement, with your yes).
+
+   `status` also lists the installed commands whose usual invocation runs a file of a never-adopt item (auto-update
+   runs `scripts/auto-update.js`; evolve, instinct-status, projects, promote and prune run `instinct-cli.py`: the
+   pin's `data/INVOKES.tsv`). instinct-export is not among them: its text runs no file (it describes the steps a
+   session carries out). The ledger's other code-running commands («as never-adopt-10») run your project's tools or
+   ECC's ordinary scripts, not a never-adopt file, so status does not list them.
 7. Optional: `swarmer ecc pack ITEM --from DIR` writes one item as data when the ledger disposes it «as E02»,
    «as E09» or «as E14» (for example `rules/golang/testing.md`). Any other item is refused by name (`pack-family`).
 
@@ -163,28 +215,32 @@ case (a key it cannot spell is `unparsable-key`, a TOML agent outside its strict
 every Python), settings `hooks`, the settings keys Claude Code runs as commands
 (`statusLine`, `apiKeyHelper` and the others), the names in settings `env`, a `headersHelper` and a `command` plugin
 source (all `command`), plugin hooks, MCP and LSP servers, monitors, channels, workflows
-(`.js`, also `.claude/workflows/`), themes and output styles, MCP servers in `.mcp.json` and
+(`.js`, also `.claude/workflows/`), themes and output styles, the skills ECC's installer writes under `.claude/.agents/skills` (no harness is known to
+load that folder; it is read anyway), MCP servers in `.mcp.json` and
 `~/.claude.json`, and git's `core.hooksPath`. A channel it cannot read («not
 read») gives exit 2, never «clean». An ECC installed through Claude Code's plugin route (`/plugin install`) is outside
 the snapshot: `ecc restore` does not reverse it.
 
 ## The way back
 
-The order is fixed: U0, then ECC's official uninstaller, then the restore. Every command is typed in the project
-folder; `swarmer ecc …` stands for `bash swarmer/swarmer.sh ecc …`.
+The order is fixed: U0, then ECC's official uninstaller, then the restore. You type every step, in the project folder;
+`swarmer ecc …` stands for `bash swarmer/swarmer.sh ecc …`. swarmer runs only its own steps (1, 3, 4) and never ECC's.
 
-1. `swarmer ecc uninstall --plan --from DIR`. Despite its name it is a step that writes: `ecc uninstall --plan` writes U0.tsv (the
+1. You: `swarmer ecc uninstall --plan --from DIR` (exit 0 U0 written; 1 a missing step or an unreadable store file,
+   named; 2 refused: the roots or a recorded store file changed). Despite its name it is a step that writes: `ecc uninstall --plan` writes U0.tsv (the
    state right before ECC's uninstall) into the store, runs nothing of ECC, and prints ECC's uninstall with the
    copy's absolute path. Take it right before the next step: only ECC's uninstaller runs between U0 and the restore,
    and the restore attributes every change in between to it (a settings change Claude Code makes meanwhile reads
    DRIFTED). If `install --plan` was run again with another profile or target after the install, `uninstall --plan`
    and `restore` stop and name the store that holds the install: run that install's plan again first.
-2. ECC's own uninstaller, run by the user, the dry run first, typed in the project folder with the absolute path of
+2. You: ECC's own uninstaller (its exit codes are ECC's; swarmer neither runs nor reads them), the dry run first, typed in the project folder with the absolute path of
    the copy the install ran from: `cd PROJECT && node COPY/scripts/ecc.js uninstall --target T --dry-run`, then the
-   same without `--dry-run` (COPY is `DIR_run` when the plan's `run` was followed). The relative `node
-   scripts/ecc.js …` of the disclosure works only inside the copy, which for claude-project is the wrong project.
-3. `swarmer ecc restore`: the plan, read only; exit 0, or 2 with the DRIFTED or refused paths named.
-4. `swarmer ecc restore --yes` writes it; it closes the install interval.
+   same without `--dry-run` (COPY is `DIR_run` when the plan's `run` was followed). `uninstall --plan` prints only this
+   absolute form (`type_in_project`): the disclosure's relative `node scripts/ecc.js …` works only inside the copy,
+   which for claude-project is the wrong project.
+3. You: `swarmer ecc restore`: the plan, read only (exit 0; 2 with the DRIFTED or refused paths named; 1 a missing step).
+4. You: `swarmer ecc restore --yes` writes it and closes the install interval (exit 0 done; 2: every path is written
+   but the DRIFTED or refused ones it names, which stay as they are; 1 a missing step, nothing restored).
 
 **What restore recreates and what it leaves.** It puts back the files and folders the snapshot had (from the
 store's copies) and removes what ECC added under the recorded roots, its state store `~/.claude/ecc/state.db`

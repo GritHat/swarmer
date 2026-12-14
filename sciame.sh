@@ -23259,8 +23259,8 @@ def e8(swarms: dict, base: Path):
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package) is 5.3.3",
-          plugin.get("version") == "5.3.3", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package) is 5.3.4",
+          plugin.get("version") == "5.3.4", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -23281,8 +23281,8 @@ def e8(swarms: dict, base: Path):
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
-        check(f"{L}: {name} has a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
-              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (3, 2, 1, 0)), t[:200])
+        check(f"{L}: {name} has a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
+              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (4, 3, 2, 1, 0)), t[:200])
     script = SOURCE / ".github" / "scripts" / "agensi.py"
     if script.is_file() and (SOURCE / ".git").exists() and shutil.which("git"):
         out_dir = base / "agensi-pkg"
@@ -24576,13 +24576,13 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.3 (5.3.1, then the patches 5.3.2 and 5.3.3)", plugin.get("version") == "5.3.3",
+    check(f"{L}: plugin.json is 5.3.4 (5.3.1, then the patches 5.3.2, 5.3.3 and 5.3.4)", plugin.get("version") == "5.3.4",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.3, then 5.3.2, 5.3.1 and 5.3.0", heads[:4] == ["5.3.3", "5.3.2", "5.3.1", "5.3.0"],
-              heads[:4])
+        check(f"{L}: {name} opens with 5.3.4, then 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:5] == ["5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:5])
     import generate as G
     check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
@@ -25392,7 +25392,7 @@ if __name__ == "__main__":
 - S18: a timestamp .pyc of the same size and mtime as its source, planted in their __pycache__, never runs in place of
   the source: the engine compiles its modules, and the extension modules, from their source;
 - a clean run of every launch form writes no .pyc;
-- the version: plugin.json says 5.3.3 (5.3.2, then the patch 5.3.3) and both CHANGELOGs open with it, then 5.3.2.
+- the version: plugin.json says 5.3.4 (5.3.2, then the patches 5.3.3 and 5.3.4) and both CHANGELOGs open with it, then 5.3.3.
 
 Every launch form, with `python3 -I -B` (swarmer.sh finds `python3` in the PATH, here the interpreter under test):
 swarmer.sh (a command, help, an extension command through the loader extensions.entry), the engine's module scripts
@@ -25623,10 +25623,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.3", plugin.get("version") == "5.3.3", plugin.get("version"))
+    check("version: plugin.json is 5.3.4", plugin.get("version") == "5.3.4", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.3, then 5.3.2", heads[:2] == ["5.3.3", "5.3.2"], heads[:3])
+        check(f"version: {name} opens with 5.3.4, then 5.3.3", heads[:2] == ["5.3.4", "5.3.3"], heads[:3])
 
 
 def main():
@@ -34390,6 +34390,7 @@ def staged(repo, *pathspec):
 path	bytes	sha256
 data/CROSSWALK.tsv	3541	fb6622f5f90a05bd00233db6e649b2685229c8734f5853a49a80a26e8bd7199a
 data/ENTRY_FAMILY.tsv	5359	dd839bf04bd6e187e1e659b82c0e98c91755a4d5caa0327b438a63d749c4992c
+data/INVOKES.tsv	1023	6776ac64427833e17b91563023130454aa9e8cc443828e39eda8dbaa5c565127
 data/MERGE_DECISIONS.tsv	2212	d6f4cd7c18537868802925615dfc530a7c551dfbafe1a7862e4aea72b548a24c
 data/NEVER_ADOPT.tsv	1683	c79860db9017cf59c78b3dc94ae65f64054fc9ebf3166fc3cd82b0963835b5f2
 data/RESEARCH_PROVENANCE.tsv	705	fd0f547ebe8352fdb9e236c86732050adda2e492a2bcc7feb335d0cb59eb8918
@@ -34397,13 +34398,13 @@ data/research/gap-3.lines.tsv	17026	30c5ab28e75196a6ea01c3d6101280ef23f4cda2327b
 data/research/gap-5.UNITS.tsv	1402	f514c7e3b65993489a42048a25f67185fd22d1a05fa7ecac1b9511bd7b631e9b
 data/research/gap-5.lines.tsv	5552	0c26323b927b3e577a4cbe14c58924d40d4694a124648948829f6d74a58b1255
 data/research/gap-6.UNITS.tsv	2780	89454d968ca98c9a122dbc80eefd36c182f926df9ecb6d3ed3debf292f414a23
-docs/en/ECC.md	17707	22d21d543ac28994124d893dfe858c58abeaefb079697d0972387a6003b25b85
+docs/en/ECC.md	23805	79a07671f1121981dbbf26022bd7b2ee70138965fb34aeacc9eec4370e64bc21
 docs/en/SKILL.md	960	e32f43ad1c820135d1c2b9fa9e381dfb71c6bb42e0f2f2fedb455a2e615fd093
-docs/it/ECC.md	20265	e11e1a4b8c6f8076724225088879206926e84cecbdd256b208a6ccaf26a46f1f
+docs/it/ECC.md	27101	f31eda6c7feb0ecdbac3b9a1a68100ed00d70731828d50e2c45bc85d1a9f40a5
 docs/it/SKILL.md	1009	80663ce013b54fc69580e302d3354065524425474e6403a5f57ab164aef8a073
 engine/ecc.py	-	-
-engine/ecc_audit.py	47072	5d70e2c49166e14132a9e4ea41ee06532ae52acf5d8937c4199a1a5bf75e31d4
-engine/ecc_bridge.py	20204	da10e0e445360d44dc05b9019d2fdfce113693869ee3826ecc39a1ff81ba0e99
+engine/ecc_audit.py	47664	82727002877c923ee913bf4e3338151697f43363689d65e7a2d95871ab72b75e
+engine/ecc_bridge.py	22436	ba3e6652f40096c5afef916aaeec70f26089a9ed5809518b524966b28f792e54
 engine/ecc_disclose.py	17878	8cb57474008742eb9f3d6d78072c51d296c05966f533c4cebe5f271b8333a971
 engine/ecc_inventory.py	10820	536775c34e8960c89cfbf3e1c9fa5f1a4c097c0608eef7fba85e678a85f0d38b
 engine/ecc_ledger.py	38635	697413f6eb41076fd54bafc7269760786952caceed280a4a67be42a12de2125c
@@ -34413,7 +34414,7 @@ engine/ecc_pin.py	15971	b1e4762bf900c8d29ba4fabdc2523558cba5676ab9782f982e1b22f5
 engine/ecc_state.py	30385	49cfab62f58b5127911f5e5e809464b488e463169a1e1f75bc6d12a109313232
 engine/ecc_toml.py	11708	678785224d584e6024d9a34329166167f7b45ead87ec6c068d3b2a87bd36d376
 engine/ecc_update.py	11291	5e5367c9943d04717e20856cdb1e91944781ba1c35959d1ab715f2f6d0a92a31
-engine/ecc_util.py	4641	2a71ea7ba643cba822a085b707ab05f678ec900179887f01d796edbe81b99882
+engine/ecc_util.py	5149	1ec9802d0bf37f9eed1592577c40e454a62921cadf63569ea6e374bf13a00dc3
 extension.json	417	fe58f2da1c2dcd3e8658e371f61c6abe84bfa1b7f86fc7969ceebcb8af1e0a35
 i18n/en.json	814	02332b2c60545517f883936bced41f3a3895dc3101778f99b3919f29d1dc7a8a
 i18n/it.json	1129	2146ea94ce7bf9ca8e70c6b058deea4ca27b90e7ba3e0e3ceb3ae99e10c9922f
@@ -34541,6 +34542,15 @@ skill-host-compat	never-adopt-10		CODE	gap-3.md:300 (#10); commands/skill-host-c
 token-card	E07		E07 names	gap-3.md:354; commands/token-card.md
 update-docs	never-adopt-10		CODE	gap-3.md:300 (#10); commands/update-docs.md
 vue-review	never-adopt-10		CODE	gap-3.md:300 (#10); commands/vue-review.md
+#==== swarmer.sh: file extensions/ecc/data/INVOKES.tsv ====
+commit	item	never_adopt	runs	evidence
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/auto-update.md	6	scripts/auto-update.js	commands/auto-update.md:15
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/evolve.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/evolve.md:14
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/instinct-import.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/instinct-import.md:14
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/instinct-status.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/instinct-status.md:22
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/projects.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/projects.md:16
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/promote.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/promote.md:16
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/prune.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/prune.md:16
 #==== swarmer.sh: file extensions/ecc/data/MERGE_DECISIONS.tsv ====
 source	item	stands	why
 gap-3	C03	portfolio	portfolio's own reading «use off» (f3/H-038 DISPOSITIONS.portfolio.tsv; unresolved effect)
@@ -34780,19 +34790,56 @@ refuses a changed one by name. It also records the install interval (`INTERVAL.j
 interval history `ecc/INTERVALS.tsv`, beside the stores: no later step rewrites a row, so a second snapshot and the
 deletion of a store keep every past interval. `swarmer ecc affected` lists the convenings and gates of the project's
 swarm that fall inside any of them (`--since T --until T` gives another interval), and names a store that records none.
-A snapshot left without an install (a re-plan with another profile or target, or its store deleted) keeps its interval
-open, so `affected` lists every later convening: `status` names that store (`interval_open`), and `--since T --until T`
-gives the bounded answer. `--until` before `--since` is refused, as is a `--seed` opening in the future; 1.0 has no
-command that corrects an opening `--seed` recorded wrong: `--since T --until T` gives the interval you know. The
-history is written by one command at a time; a history that is a folder is refused by name, one that cannot be read
-is named, and nothing is written.
+A snapshot left without an install keeps its interval open, so `affected` lists every later convening. `status` names
+such a store (`interval_open`) when its store folder no longer exists, whatever the plan; when its `record-install`
+recorded nothing installed; or when its snapshot is another plan's (a re-plan with another profile or target) and no
+install was recorded in it. `--since T --until T` gives the bounded answer. `--until` before `--since` is refused, as
+is a `--seed` opening in the future; there is no command that corrects an opening `--seed` recorded wrong or that
+closes an abandoned snapshot: `--since T --until T` gives the interval you know.
 
-**Upgrading the extension** (from an earlier swarmer-ecc, such as 912ba348): delete the old `ecc/` folder and copy the
-new one (step 1 below), then, once, `swarmer ecc ledger --from DIR` (the ledger and its sha256 file are written again)
-and `swarmer ecc affected --seed`. A store written before 1.0 records no interval: `--seed` records it in the history
+**The clock.** The times of an interval come from the host clock, from file times (`--seed`) and from what you type,
+so `affected` does not trust their order. An interval whose times all parse and are in order (opening ≤ record-install
+≤ close ≤ now) is read as recorded. Any other one (a time that does not parse; a reversed order, from a clock set back; a time
+in the future) is read as open from the earliest time it records to
+now (to its latest time when that is in the future; with no end when it records no close), and named in `unreadable` and by `status` (`interval_suspect`): it lists more, the safe side. A later `restore
+--yes` of the same store closes it there only when it comes at or after every other time of that interval and not
+after now: a restore earlier than a recorded time, a future one included, leaves it open, so it lists more until that
+time has passed. `--seed` never carries a time that does not parse. Rows of a store with no readable opening row before
+them are read the same way, and so is a `record-install` typed after its store's interval closed.
+A clock set back, after the install, by more than the whole interval puts the convenings made after the step before
+every recorded time: no reading of the recorded times lists them; `affected --since T --until T` with the times you
+know does. The history is kept as written: no row is corrected. The history is written by one
+command at a time; a history that is a folder is refused by name, one that cannot be read is named, and nothing is
+written.
+
+**Three limits of the reading (1.0.1).** Each is a stated limit, with what you do instead; a later version removes them.
+(1) A `record-install` typed after its store's interval closed opens its suspect interval from its own time, not from
+the close before it: the convenings between the two are not listed (for example, ECC's files put back by hand after a
+`restore`, and the row typed later). Use `affected --since T` with the time the files came back. 1.0 does not list
+them either. (2) A time that does not parse is never carried: its row opens no interval and is named only by its line
+in `unreadable`; `status` does not name it. Which times parse depends on Python: a trailing `Z` and the basic form
+(20261213T100000+0100) parse on 3.11 and later, not on 3.8-3.10. Type times as `date -Is` prints them
+(YYYY-MM-DDTHH:MM:SS+HH:MM). Use `affected --since T --until T` for an interval whose row is in `unreadable`. (3) The
+suspect reading does not cover a store copied without its file times: `--seed` records the copy's times, in order, so
+the interval reads from the copy time. Use `--seed STORE --since T` with the real opening, or `affected --since T
+--until T`.
+
+**Upgrading the extension** (from an earlier swarmer-ecc, such as 912ba348 or 1.0): delete the old folder first,
+`rm -rf swarmer/extensions/ecc`, then copy the new one, `cp -R PACKAGE/ecc swarmer/extensions/ecc` (step 1 below; swarmer
+5.3.3 ships the folder, and a copy into a folder that exists nests the new one inside it), then `bash swarmer/swarmer.sh regenerate`: this guide (`swarmer/ECC.md`) and the
+swarmer-ecc skill are generated copies, which keep the earlier text until then, and `status` names a guide that is not
+the extension's (`guide`). From 912ba348, then, once, `swarmer ecc ledger --from DIR` (the ledger and its sha256 file
+are written again) and `swarmer ecc affected --seed`. A store written before 1.0 records no interval: `--seed` records it in the history
 from the store's own file times (SNAPSHOT.tsv's for the opening, POST.tsv's for record-install), or from `--seed STORE
 --since T` when you know the opening; check the times it prints. A `record-install` or `restore` typed before
-`--seed` records the store's interval the same way first. `status` names each step until it is done.
+`--seed` records the store's interval the same way first. `status` names each step until it is done. **A store
+written before 1.0** records no sha256 of its SNAPSHOT.tsv, ROOTS.json and POST.tsv, so 1.0 checked only U0.tsv
+there: the first 1.0.1 step that reads the store (`ledger --from DIR`,
+findings or not; `affected --seed`; `status`; or a step of the store) records the three and prints them (`store_recorded`), and every later step refuses a changed one by name.
+Compare them with a value you recorded earlier: they guard what follows, not the time before. So on such a store
+`status` and `affected` are not read-only: the first `status` writes STORE_SHA256.txt and prints the three sha256
+(`store_recorded`), and the first `affected` writes `.swarmer/ecc/state/.gitignore` (`affected --seed` writes both);
+compare the printed sha256 with your own record before any other step.
 
 Exit codes of every command: 0 done (a printed plan counts), 1 cannot run (usage, or a missing pin, ledger,
 disclosure or snapshot), 2 refused or found (a refused clone or update, a pin that does not verify, conflicts,
@@ -34808,6 +34855,9 @@ clone, when the `--from` folder is no git clone), no active pin, no ledger, no d
   `ecc record-install`, `ecc uninstall --plan`, `ecc restore`), the update check (`ecc update --check`), the audit
   (`ecc audit`), the name collisions (`ecc names`) and packs as data (`ecc pack`).
 - The bridge advises and decides nothing. `ecc route ITEM` prints `native`, `ecc` or `unavailable` for one item.
+  `ecc route never-adopt-06` answers for a never-adopt item by its number, so a deny of yours on a file name does not
+  block the query, and a bare word that a swarmer or crossroads command owns (`ecc route plan`) says so
+  (`bare_word`), as `ecc names` does.
   swarmer does not consult it by itself, and no convening changes because of it. Without a ledger it says that the
   bridge is unavailable and gives no advice.
 - Installing ECC is the user's own commands. swarmer never launches ECC's installer or its uninstaller: `ecc
@@ -34834,7 +34884,8 @@ swarmer 5.3.2 loads an extension from `<swarm>/extensions/<name>/`, where `<swar
 project (`swarmer/` by default); crossroads sits there. No file of swarmer changes.
 
 1. Copy the folder `ecc/` of the swarmer-ecc package there: `cp -R PACKAGE/ecc swarmer/extensions/ecc`, typed in the project
-   folder (PACKAGE: the folder where the swarmer-ecc package was unpacked).
+   folder (PACKAGE: the folder where the swarmer-ecc package was unpacked). When `swarmer/extensions/ecc` exists already
+   (swarmer 5.3.3 ships it), type `rm -rf swarmer/extensions/ecc` first.
 2. Enable it: `bash swarmer/swarmer.sh extensions --add ecc`.
 3. Check it: `bash swarmer/swarmer.sh ecc status` prints «absent» and exits 0.
 
@@ -34879,8 +34930,9 @@ no `swarmer` command on PATH. C is the full 40-digit commit id, never a short fo
    **The install window.** Between `swarmer ecc snapshot` and `swarmer ecc record-install` nothing but ECC's
    installer may change the roots: no edit of yours and no Claude Code session in the project (an «always allow»
    writes its settings), and `record-install` is typed once. The restore takes every change of that window as ECC's
-   and puts back the snapshot's state, so a change of yours made there is lost (K-120). The plan (`run.premise`) and
-   `snapshot` print this. `snapshot` also says when it finds ECC already installed (`ecc_found`): if ECC's installer
+   and puts back the snapshot's state, so a change of yours made there is lost (K-120). For target claude the roots are
+   your `~/.claude`, which every project shares: no Claude Code session at all, in any project, and no edit under
+   `~/.claude`. The plan (`run.premise`) and `snapshot` print this, for the plan's target. `snapshot` also says when it finds ECC already installed (`ecc_found`): if ECC's installer
    ran after your last snapshot, type `record-install`, not `snapshot`.
 
    A profile with ECC's hook runtime (core and above) needs the user's hook decision: ECC's installer refuses the
@@ -34897,7 +34949,17 @@ no `swarmer` command on PATH. C is the full 40-digit commit id, never a short fo
    about 1 400 more at the first read of a .py. The python rules load once per session, at the first Read, Edit or
    Write of a .py, or at a Bash read of one .py (cat, sed -n, head, tail or nl, with no pipe, redirect or second
    command). Your own switch: `claudeMdExcludes` in your Claude Code settings, with `<project>/.claude/rules/**` and
-   `<project>/.claude/AGENTS.md`, drops them all (verified for claude-project). swarmer never writes it.
+   `<project>/.claude/AGENTS.md`, drops them all (verified for claude-project). swarmer never writes it. These figures
+   do not count ECC's session-start listings: the harness also lists every installed skill, agent and command with
+   its description, counted on the lab's claude-project install as 54 skills (17 684 B of descriptions), 72 agents
+   (15 022 B) and 99 commands (14 348 B), 47 054 B in all; `claudeMdExcludes` does not remove them, and their tokens
+   are not measured (a later measurement, with your yes).
+
+   `status` also lists the installed commands whose usual invocation runs a file of a never-adopt item (auto-update
+   runs `scripts/auto-update.js`; evolve, instinct-status, projects, promote and prune run `instinct-cli.py`: the
+   pin's `data/INVOKES.tsv`). instinct-export is not among them: its text runs no file (it describes the steps a
+   session carries out). The ledger's other code-running commands («as never-adopt-10») run your project's tools or
+   ECC's ordinary scripts, not a never-adopt file, so status does not list them.
 7. Optional: `swarmer ecc pack ITEM --from DIR` writes one item as data when the ledger disposes it «as E02»,
    «as E09» or «as E14» (for example `rules/golang/testing.md`). Any other item is refused by name (`pack-family`).
 
@@ -34920,28 +34982,32 @@ case (a key it cannot spell is `unparsable-key`, a TOML agent outside its strict
 every Python), settings `hooks`, the settings keys Claude Code runs as commands
 (`statusLine`, `apiKeyHelper` and the others), the names in settings `env`, a `headersHelper` and a `command` plugin
 source (all `command`), plugin hooks, MCP and LSP servers, monitors, channels, workflows
-(`.js`, also `.claude/workflows/`), themes and output styles, MCP servers in `.mcp.json` and
+(`.js`, also `.claude/workflows/`), themes and output styles, the skills ECC's installer writes under `.claude/.agents/skills` (no harness is known to
+load that folder; it is read anyway), MCP servers in `.mcp.json` and
 `~/.claude.json`, and git's `core.hooksPath`. A channel it cannot read («not
 read») gives exit 2, never «clean». An ECC installed through Claude Code's plugin route (`/plugin install`) is outside
 the snapshot: `ecc restore` does not reverse it.
 
 ## The way back
 
-The order is fixed: U0, then ECC's official uninstaller, then the restore. Every command is typed in the project
-folder; `swarmer ecc …` stands for `bash swarmer/swarmer.sh ecc …`.
+The order is fixed: U0, then ECC's official uninstaller, then the restore. You type every step, in the project folder;
+`swarmer ecc …` stands for `bash swarmer/swarmer.sh ecc …`. swarmer runs only its own steps (1, 3, 4) and never ECC's.
 
-1. `swarmer ecc uninstall --plan --from DIR`. Despite its name it is a step that writes: `ecc uninstall --plan` writes U0.tsv (the
+1. You: `swarmer ecc uninstall --plan --from DIR` (exit 0 U0 written; 1 a missing step or an unreadable store file,
+   named; 2 refused: the roots or a recorded store file changed). Despite its name it is a step that writes: `ecc uninstall --plan` writes U0.tsv (the
    state right before ECC's uninstall) into the store, runs nothing of ECC, and prints ECC's uninstall with the
    copy's absolute path. Take it right before the next step: only ECC's uninstaller runs between U0 and the restore,
    and the restore attributes every change in between to it (a settings change Claude Code makes meanwhile reads
    DRIFTED). If `install --plan` was run again with another profile or target after the install, `uninstall --plan`
    and `restore` stop and name the store that holds the install: run that install's plan again first.
-2. ECC's own uninstaller, run by the user, the dry run first, typed in the project folder with the absolute path of
+2. You: ECC's own uninstaller (its exit codes are ECC's; swarmer neither runs nor reads them), the dry run first, typed in the project folder with the absolute path of
    the copy the install ran from: `cd PROJECT && node COPY/scripts/ecc.js uninstall --target T --dry-run`, then the
-   same without `--dry-run` (COPY is `DIR_run` when the plan's `run` was followed). The relative `node
-   scripts/ecc.js …` of the disclosure works only inside the copy, which for claude-project is the wrong project.
-3. `swarmer ecc restore`: the plan, read only; exit 0, or 2 with the DRIFTED or refused paths named.
-4. `swarmer ecc restore --yes` writes it; it closes the install interval.
+   same without `--dry-run` (COPY is `DIR_run` when the plan's `run` was followed). `uninstall --plan` prints only this
+   absolute form (`type_in_project`): the disclosure's relative `node scripts/ecc.js …` works only inside the copy,
+   which for claude-project is the wrong project.
+3. You: `swarmer ecc restore`: the plan, read only (exit 0; 2 with the DRIFTED or refused paths named; 1 a missing step).
+4. You: `swarmer ecc restore --yes` writes it and closes the install interval (exit 0 done; 2: every path is written
+   but the DRIFTED or refused ones it names, which stay as they are; 1 a missing step, nothing restored).
 
 **What restore recreates and what it leaves.** It puts back the files and folders the snapshot had (from the
 store's copies) and removes what ECC added under the recorded roots, its state store `~/.claude/ecc/state.db`
@@ -35001,21 +35067,59 @@ chiude), e ciascuno di questi passi lo aggiunge alla storia degli intervalli `ec
 archivi: nessun passo successivo riscrive una riga, così un secondo snapshot e la cancellazione di un archivio
 conservano ogni intervallo passato. `sciame ecc coinvolti` (in inglese `affected`) elenca le convocazioni e i gate
 dello sciame del progetto che cadono dentro uno di essi (`--since T --until T` dà un altro intervallo), e nomina un
-archivio che non ne registra nessuno. Uno snapshot rimasto senza installazione (un nuovo piano con un altro profilo o
-destinazione, o il suo archivio cancellato) lascia aperto il suo intervallo, così `affected` elenca ogni convocazione
-successiva: `status` nomina quell'archivio (`interval_open`), e `--since T --until T` dà la risposta limitata. `--until`
-prima di `--since` è rifiutato, come un'apertura di `--seed` nel futuro; la 1.0 non ha un comando che corregga
-un'apertura registrata male da `--seed`: `--since T --until T` dà l'intervallo che conosci. La storia è scritta da un
-comando alla volta; una storia che è una cartella è rifiutata per nome, una che non si può leggere è nominata, e niente
-è scritto.
+archivio che non ne registra nessuno. Uno snapshot rimasto senza installazione lascia aperto il suo intervallo, così
+`affected` elenca ogni convocazione successiva. `status` nomina quell'archivio (`interval_open`) quando la sua cartella
+non esiste più, qualunque sia il piano; quando il suo `record-install` non ha registrato nulla di installato; o quando
+il suo snapshot è di un altro piano (un nuovo piano con un altro profilo o destinazione) e non vi è registrata alcuna
+installazione. `--since T --until T` dà la risposta limitata. `--until` prima di `--since` è rifiutato, come
+un'apertura di `--seed` nel futuro; non c'è un comando che corregga un'apertura registrata male da `--seed` o che chiuda
+uno snapshot abbandonato: `--since T --until T` dà l'intervallo che conosci.
 
-**Aggiornare l'estensione** (da uno swarmer-ecc precedente, come 912ba348): cancella la vecchia cartella `ecc/` e
-copia la nuova (passo 1 qui sotto), poi, una volta, `sciame ecc ledger --from DIR` (il registro e il file del suo
+**L'orologio.** Gli orari di un intervallo vengono dall'orologio della macchina, dagli orari dei file (`--seed`) e da ciò
+che scrivi, quindi `affected` non si fida del loro ordine. Un intervallo i cui orari si leggono tutti e sono in ordine
+(apertura ≤ record-install ≤ chiusura ≤ adesso) è letto come registrato. Ogni altro (un orario che non si legge; un
+ordine rovesciato, da un orologio messo indietro; un orario nel
+futuro) è letto come aperto dal primo orario che registra fino ad adesso (fino al suo ultimo orario quando è nel futuro; senza fine quando non registra una chiusura), e nominato in `unreadable` e da `status`
+(`interval_suspect`): elenca di più, il lato sicuro. Un `restore --yes` successivo dello stesso archivio lo chiude lì
+solo quando viene dopo, o allo stesso orario di, ogni altro orario di quell'intervallo e non dopo adesso: un restore
+precedente a un orario registrato, anche futuro, lo lascia aperto, così elenca di più finché quell'orario non è passato.
+`--seed` non riporta mai un orario che non si legge. Le righe di un archivio senza una riga di apertura leggibile prima
+di loro sono lette allo stesso modo, e così un `record-install` scritto dopo che l'intervallo del suo archivio si è chiuso. Un orologio messo indietro, dopo l'installazione, di più dell'intero intervallo mette
+le convocazioni fatte dopo il salto prima di ogni orario registrato: nessuna lettura degli orari registrati le elenca;
+`affected --since T --until T` con gli orari che conosci sì. La
+storia resta com'è scritta: nessuna riga è corretta. La storia è scritta da un comando alla volta; una storia che è una
+cartella è rifiutata per nome, una che non si può leggere è nominata, e niente è scritto.
+
+**Tre limiti della lettura (1.0.1).** Ciascuno è un limite dichiarato, con ciò che fai invece; una versione successiva li
+toglie. (1) Un `record-install` scritto dopo che l'intervallo del suo archivio si è chiuso apre il suo intervallo
+sospetto dal proprio orario, non dalla chiusura prima di esso: le convocazioni fra le due non sono elencate (per
+esempio, i file di ECC rimessi a mano dopo un `restore`, e la riga scritta più tardi). Usa `affected --since T` con
+l'orario in cui i file sono tornati. Neanche la 1.0 le elenca. (2) Un orario che non si legge non è mai riportato: la
+sua riga non apre alcun intervallo ed è nominata solo dalla sua riga in `unreadable`; `status` non la nomina. Quali
+orari si leggono dipende da Python: una `Z` finale e la forma compatta (20261213T100000+0100) si leggono dalla 3.11 in
+poi, non sulla 3.8-3.10. Scrivi gli orari come li stampa `date -Is` (AAAA-MM-GGTHH:MM:SS+HH:MM). Usa `affected --since T
+--until T` per un intervallo la cui riga è in `unreadable`. (3) La lettura sospetta non copre un archivio copiato senza
+gli orari dei suoi file: `--seed` registra gli orari della copia, in ordine, così l'intervallo si legge dall'orario
+della copia. Usa `--seed ARCHIVIO --since T` con l'apertura vera, oppure `affected --since T --until T`.
+
+**Aggiornare l'estensione** (da uno swarmer-ecc precedente, come 912ba348 o la 1.0): prima cancella la vecchia
+cartella, `rm -rf sciame/extensions/ecc`, poi copia la nuova, `cp -R PACCHETTO/ecc sciame/extensions/ecc` (passo 1 qui
+sotto; swarmer 5.3.3 porta già la cartella, e una copia in una cartella che esiste vi annida dentro la nuova; in
+un'installazione in inglese `rm -rf swarmer/extensions/ecc` prima di `cp -R PACCHETTO/ecc swarmer/extensions/ecc`), poi `bash sciame/sciame.sh rigenera` (`regenerate`): questa guida (`sciame/ECC.md`) e
+lo skill di swarmer-ecc sono copie generate, che fino ad allora tengono il testo precedente, e `status` nomina una guida
+che non è quella dell'estensione (`guide`). Da 912ba348, poi, una volta, `sciame ecc ledger --from DIR` (il registro e il file del suo
 sha256 sono riscritti) e `sciame ecc affected --seed`. Un archivio scritto prima della 1.0 non registra alcun
 intervallo: `--seed` lo registra nella storia dagli orari dei file dell'archivio stesso (quello di SNAPSHOT.tsv per
 l'apertura, quello di POST.tsv per record-install), oppure da `--seed ARCHIVIO --since T` se conosci l'apertura;
 controlla gli orari che stampa. Un `record-install` o un `restore` scritto prima di `--seed` registra prima, allo
-stesso modo, l'intervallo dell'archivio. `status` nomina ogni passo finché non è fatto.
+stesso modo, l'intervallo dell'archivio. `status` nomina ogni passo finché non è fatto. **Un archivio scritto prima
+della 1.0** non registra lo sha256 di SNAPSHOT.tsv, ROOTS.json e POST.tsv, quindi la 1.0 vi controllava solo U0.tsv:
+il primo passo della 1.0.1 che legge l'archivio (`ledger --from DIR`,
+con o senza rilievi; `affected --seed`; `status`; o un passo dell'archivio) registra i tre e li stampa (`store_recorded`), e ogni passo successivo rifiuta per nome uno cambiato.
+Confrontali con un valore che hai registrato prima: proteggono ciò che segue, non il tempo di prima. Quindi su un tale
+archivio `status` e `affected` non sono di sola lettura: il primo `status` scrive STORE_SHA256.txt e stampa i tre sha256
+(`store_recorded`), e il primo `affected` scrive `.sciame/ecc/state/.gitignore` (`affected --seed` scrive entrambi);
+confronta gli sha256 stampati con il tuo registro prima di ogni altro passo.
 
 Codici di uscita di ogni comando: 0 fatto (un piano stampato vale), 1 non eseguibile (uso, oppure manca il pin,
 il registro, la divulgazione o lo snapshot), 2 rifiutato o trovato (un clone o un aggiornamento rifiutato, un pin
@@ -35033,6 +35137,9 @@ registro, nessuna divulgazione, nessuno snapshot (uscita 1).
   (`ecc update --check`), l'ispezione (`ecc audit`), le collisioni di nomi (`ecc names`) e i pacchetti come dati
   (`ecc pack`).
 - Il ponte consiglia e non decide nulla. `ecc route VOCE` stampa `native`, `ecc` o `unavailable` per una voce.
+  `ecc route never-adopt-06` risponde per una voce never-adopt dal suo numero, così un tuo divieto sul nome di un file
+  non blocca la domanda, e una parola nuda che appartiene a un comando di swarmer o di crossroads (`ecc route plan`)
+  lo dice (`bare_word`), come fa `ecc names`.
   swarmer non lo consulta da solo, e nessuna convocazione cambia per causa sua. Senza registro dice che il ponte non
   è disponibile e non dà alcun consiglio.
 - Installare ECC è fatto dai comandi dell'utente. swarmer non lancia mai l'installatore di ECC né il suo
@@ -35063,7 +35170,8 @@ progetto; crossroads sta lì. Nessun file di swarmer cambia. Un'installazione in
 negli stessi comandi.
 
 1. Copia lì la cartella `ecc/` del pacchetto swarmer-ecc: `cp -R PACCHETTO/ecc sciame/extensions/ecc`, scritto nella
-   cartella del progetto (PACCHETTO: la cartella in cui il pacchetto swarmer-ecc è stato estratto).
+   cartella del progetto (PACCHETTO: la cartella in cui il pacchetto swarmer-ecc è stato estratto). Quando
+   `sciame/extensions/ecc` esiste già (swarmer 5.3.3 la porta), scrivi prima `rm -rf sciame/extensions/ecc`.
 2. Abilitala: `bash sciame/sciame.sh extensions --add ecc` (o, con i nomi italiani, `bash sciame/sciame.sh estensioni
    --aggiungi ecc`).
 3. Controllala: `bash sciame/sciame.sh ecc status` stampa «absent» ed esce con 0 (o con 2: vedi sotto, «Con ECC
@@ -35118,7 +35226,9 @@ HEAD` stampa quello del clone.
    di ECC può cambiare le radici: nessuna tua modifica e nessuna sessione di Claude Code nel progetto (un «consenti
    sempre» scrive le sue impostazioni), e `record-install` si scrive una volta sola. Il ripristino prende ogni
    cambiamento di quella finestra come di ECC e rimette lo stato dell'istantanea, quindi una tua modifica fatta lì va
-   persa (K-120). Il piano (`run.premise`) e `snapshot` lo stampano. `snapshot` dice anche quando trova ECC già
+   persa (K-120). Per la destinazione claude le radici sono il tuo `~/.claude`, comune a ogni progetto: nessuna
+   sessione di Claude Code, in nessun progetto, e nessuna modifica sotto `~/.claude`. Il piano (`run.premise`) e
+   `snapshot` lo stampano, per la destinazione del piano. `snapshot` dice anche quando trova ECC già
    installato (`ecc_found`): se l'installatore di ECC è girato dopo il tuo ultimo snapshot, scrivi `record-install`, non
    `snapshot`.
 
@@ -35139,7 +35249,18 @@ HEAD` stampa quello del clone.
    lettura di un .py. Le regole python entrano una volta per sessione, al primo Read, Edit o Write di un .py, o a una
    lettura Bash di un solo .py (cat, sed -n, head, tail o nl, senza pipe, redirezione o secondo comando). Il tuo
    interruttore: `claudeMdExcludes` nelle tue impostazioni di Claude Code, con `<progetto>/.claude/rules/**` e
-   `<progetto>/.claude/AGENTS.md`, le toglie tutte (verificato per claude-project). swarmer non lo scrive mai.
+   `<progetto>/.claude/AGENTS.md`, le toglie tutte (verificato per claude-project). swarmer non lo scrive mai. Queste
+   cifre non contano gli elenchi di ECC all'inizio della sessione: l'harness elenca anche ogni skill, agente e comando
+   installato con la sua descrizione, contati sull'installazione claude-project del laboratorio in 54 skill (17 684 B
+   di descrizioni), 72 agenti (15 022 B) e 99 comandi (14 348 B), 47 054 B in tutto; `claudeMdExcludes` non li toglie,
+   e i loro token non sono misurati (una misura successiva, con il tuo sì).
+
+   `status` elenca anche i comandi installati la cui invocazione abituale esegue un file di una voce never-adopt
+   (auto-update esegue `scripts/auto-update.js`; evolve, instinct-status, projects, promote e prune eseguono
+   `instinct-cli.py`: `data/INVOKES.tsv` del pin). instinct-export non è fra questi: il suo testo non esegue alcun file
+   (descrive i passi che una sessione compie). Gli altri comandi del registro che eseguono codice («as never-adopt-10»)
+   eseguono gli strumenti del tuo progetto o gli script ordinari di ECC, non un file never-adopt, quindi status non li
+   elenca.
 7. Facoltativo: `sciame ecc pack VOCE --from DIR` scrive una voce come dati quando il registro la dispone «as E02»,
    «as E09» o «as E14» (per esempio `rules/golang/testing.md`). Ogni altra voce è rifiutata per nome (`pack-family`).
 
@@ -35163,29 +35284,33 @@ qualsiasi maiuscola (una chiave che non sa scrivere è `unparsable-key`, un agen
 `unparsable`, su ogni Python), gli `hooks` dei settings, le chiavi dei
 settings che Claude Code esegue come comandi (`statusLine`, `apiKeyHelper` e le altre), i nomi in `env` dei settings,
 un `headersHelper` e una sorgente di plugin `command` (tutti `command`), gli hook, i server MCP e LSP e i monitor dei
-plugin, i canali, i workflow (`.js`, anche `.claude/workflows/`), i temi e gli stili di output, i server MCP in `.mcp.json` e `~/.claude.json`, e `core.hooksPath` di git. Un
+plugin, i canali, i workflow (`.js`, anche `.claude/workflows/`), i temi e gli stili di output, gli skill che l'installatore di ECC scrive sotto `.claude/.agents/skills` (nessun harness risulta caricare quella cartella; è letta comunque), i server MCP in `.mcp.json` e `~/.claude.json`, e `core.hooksPath` di git. Un
 canale che non riesce a leggere («not read») dà uscita 2, mai «clean». Un ECC installato dalla via dei plugin di Claude
 Code (`/plugin install`) è fuori dall'istantanea: `ecc restore` non lo annulla.
 
 ## La via del ritorno
 
-L'ordine è fisso: U0, poi il disinstallatore ufficiale di ECC, poi il ripristino. Ogni comando si scrive nella
-cartella del progetto; `sciame ecc …` sta per `bash sciame/sciame.sh ecc …`.
+L'ordine è fisso: U0, poi il disinstallatore ufficiale di ECC, poi il ripristino. Ogni passo lo scrivi tu, nella
+cartella del progetto; `sciame ecc …` sta per `bash sciame/sciame.sh ecc …`. swarmer esegue solo i suoi passi (1, 3, 4)
+e mai quelli di ECC.
 
-1. `sciame ecc uninstall --plan --from DIR`. Nonostante il nome è un passo che scrive: `ecc uninstall --plan` scrive U0.tsv (lo stato
+1. Tu: `sciame ecc uninstall --plan --from DIR` (uscita 0 U0 scritto; 1 un passo mancante o un file dell'archivio
+   illeggibile, nominato; 2 rifiutato: le radici o un file registrato dell'archivio sono cambiati). Nonostante il nome è un passo che scrive: `ecc uninstall --plan` scrive U0.tsv (lo stato
    subito prima della disinstallazione di ECC) nell'archivio, non esegue nulla di ECC, e stampa la disinstallazione
    di ECC con il percorso assoluto della copia. Fallo subito prima del passo seguente: tra U0 e il ripristino gira
    solo il disinstallatore di ECC, e il ripristino gli attribuisce ogni cambiamento avvenuto in mezzo (un'impostazione
    che Claude Code cambia nel frattempo risulta DRIFTED). Se dopo l'installazione `install --plan` è stato rieseguito
    con un altro profilo o un'altra destinazione, `uninstall --plan` e `restore` si fermano e nominano l'archivio che
    tiene l'installazione: riesegui prima il piano di quell'installazione.
-2. Il disinstallatore di ECC, lanciato dall'utente, prima la prova a vuoto, nella cartella del progetto con il
+2. Tu: il disinstallatore di ECC (i suoi codici di uscita sono di ECC; swarmer non lo esegue né li legge), prima la prova a vuoto, nella cartella del progetto con il
    percorso assoluto della copia da cui è partita l'installazione: `cd PROGETTO && node COPIA/scripts/ecc.js uninstall
-   --target T --dry-run`, poi lo stesso senza `--dry-run` (COPIA è `DIR_run` se si è seguito `run` del piano). Il
-   relativo `node scripts/ecc.js …` della divulgazione funziona solo dentro la copia, che per claude-project è il
-   progetto sbagliato.
-3. `sciame ecc restore`: il piano, in sola lettura; uscita 0, o 2 con i percorsi DRIFTED o rifiutati nominati.
-4. `sciame ecc restore --yes` lo scrive; chiude l'intervallo dell'installazione.
+   --target T --dry-run`, poi lo stesso senza `--dry-run` (COPIA è `DIR_run` se si è seguito `run` del piano).
+   `uninstall --plan` stampa solo questa forma assoluta (`type_in_project`): il relativo `node scripts/ecc.js …` della
+   divulgazione funziona solo dentro la copia, che per claude-project è il progetto sbagliato.
+3. Tu: `sciame ecc restore`: il piano, in sola lettura (uscita 0; 2 con i percorsi DRIFTED o rifiutati nominati; 1 un
+   passo mancante).
+4. Tu: `sciame ecc restore --yes` lo scrive e chiude l'intervallo dell'installazione (uscita 0 fatto; 2: ogni percorso
+   è scritto tranne i DRIFTED o rifiutati che nomina, che restano come sono; 1 un passo mancante, niente ripristinato).
 
 **Che cosa ricrea il ripristino e che cosa lascia.** Rimette i file e le cartelle che l'istantanea aveva (dalle copie
 dell'archivio) e toglie ciò che ECC ha aggiunto sotto le radici registrate, compreso il suo archivio di stato
@@ -35700,21 +35825,92 @@ def _installed_context(root: Path) -> dict:
     return _context(fs) if fs else {}
 
 
-def _cited(state: Path) -> dict:
+def _cited(state: Path, rows=None) -> dict:
     """{ECC source path: never-adopt number} for every ledger row whose original_disposition cites a never-adopt item
-    (f4_19 item 12: status names instinct-import, #4 by its entry); {} without a readable ledger."""
-    if not (state / "DISPOSITIONS.tsv").is_file():
-        return {}
-    try:
-        rows = _ledger(state)
-    except Usage:
-        return {}
+    (f4_19 item 12: status names instinct-import, #4 by its entry); {} without a readable ledger. 1.0.1 (§3 E,
+    prestazioni-20-1): status passes the rows its own ledger check read, so the ledger is read once."""
+    if rows is None:
+        if not (state / "DISPOSITIONS.tsv").is_file():
+            return {}
+        try:
+            rows = _ledger(state)
+        except Usage:
+            return {}
     out_ = {}
     for r in rows:
         m = re.match(r"never-adopt#(\d+)", r.get("original_disposition", ""))
         if m and r["source"].startswith("manifest@"):
             out_[r["item"].split("#", 1)[0]] = m.group(1)
     return out_
+
+
+def _nothing_installed(store: Path) -> bool:
+    """1.0.1 (§2, I1): the store's POST.tsv records the same paths as its SNAPSHOT.tsv (record-install's `installed:
+    nothing`); False when either is absent or unreadable (the steps that read them name it)."""
+    import ecc_state as S
+    if not ((store / "POST.tsv").is_file() and (store / "SNAPSHOT.tsv").is_file()):
+        return False
+    try:
+        a, b = S.load(store, "SNAPSHOT.tsv"), S.load(store, "POST.tsv")
+    except (OSError, ValueError, S.StateRefused):
+        return False
+    return {p: v[:3] for p, v in a.items()} == {p: v[:3] for p, v in b.items()}
+
+
+def _invokes(pin) -> dict:
+    """1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R1, llm-3-R3): {command path: (never-adopt number, the file it runs)} for the
+    commands of the active pin whose usual invocation runs a file of a never-adopt item (data/INVOKES.tsv, derived from
+    the pin's bytes by ecc_bridge.invoking_commands; tests/gen_invokes.py); {} at a pin the table was not derived for."""
+    import ecc_util as U
+    c = (pin or {}).get("commit") if isinstance(pin, dict) else None
+    try:
+        rows = U.read_tsv(HERE.parent / "data" / "INVOKES.tsv")
+    except (OSError, ValueError):
+        return {}
+    return {r["item"]: (r["never_adopt"], r["runs"]) for r in rows if c and r["commit"] == c}
+
+
+def _launcher(sw: Path, lang: str) -> str:
+    """1.0.1 revision (avversario D3): the swarm's launcher is swarmer.sh (sciame.sh in an Italian swarm) whatever the
+    folder is called: the one of the swarm's language when it exists, else the other one that exists, else the language's."""
+    names = ("sciame.sh", "swarmer.sh") if lang == "it" else ("swarmer.sh", "sciame.sh")
+    return next((n for n in names if (sw / n).is_file()), names[0])
+
+
+def _guide(ctx: dict) -> str:
+    """1.0.1 (DESIGN_REVIEW_1_0_1 §3 C, arbitro-1-0-R1, affidabilita-3b-P1, slice 1 R3, U-b4cc82dfdd2b): "" when the swarm
+    folder's ECC.md is what `regenerate` writes from the enabled extension's docs/<lang>/ECC.md, else the sentence that
+    names it. regenerate (swarmer 5.3, engine/generate.py swarm_files) does not copy the file byte for byte: it writes its
+    GENERATED note as line 1, then the text adapted to the swarm folder (`adapt`: swarmer/ becomes the folder's name when
+    it is not the default; the guides name no local folder, so that is the whole change). The comparison is with that."""
+    sw = ctx.get("swarm"); root = ctx.get("root")
+    if not sw:
+        return ""
+    sw = Path(sw); lang = str(ctx.get("lang") or "en")
+    docs = HERE.parent / "docs"; dl = lang if (docs / lang).is_dir() else "en"
+    try:
+        want = (docs / dl / "ECC.md").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return ""
+    try:
+        folder = sw.resolve().relative_to(Path(root or ".").resolve()).as_posix()
+    except ValueError:
+        folder = sw.name
+    dflt = "sciame" if lang == "it" else "swarmer"
+    if folder != dflt:
+        want = re.sub(r"(?<![A-Za-z0-9_.-])" + re.escape(dflt) + r"/(?=[A-Za-z_.`])", folder + "/", want)
+    gen = sw / "ECC.md"; cmd = f"bash {folder}/{_launcher(sw, lang)} {'rigenera' if lang == 'it' else 'regenerate'}"
+    if not gen.is_file():
+        return f"{gen} is missing: {cmd} writes it from the enabled extension's docs/{dl}/ECC.md"
+    try:
+        have = gen.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        have = ""
+    first, _, body = have.partition("\n")
+    if first.startswith("<!--") and first.endswith("-->") and body == want:
+        return ""
+    return (f"{gen} is not the enabled extension's guide (docs/{dl}/ECC.md): it was generated before the extension was "
+            f"upgraded, or edited; {cmd} writes it again")
 
 
 def status(state: Path, ctx: dict) -> int:
@@ -35724,7 +35920,14 @@ def status(state: Path, ctx: dict) -> int:
     active, pin, man = _pin(state)
     det = B.detect(home, project, pin, man, env=_env(ctx))
     na = U.read_tsv(HERE.parent / "data" / "NEVER_ADOPT.tsv")
-    cf = B.conflicts(home, project, det, na, env=_env(ctx), cited=_cited(state) if det["state"] != "absent" else None)
+    extra, lrows = {}, None
+    if (state / "DISPOSITIONS.tsv").is_file():
+        try:        # f4_19 RV1: a ledger status cannot read is said (its never-adopt rows are then not listed); no exit change
+            lrows = _ledger(state)      # 1.0.1 (§3 E, prestazioni-20-1): read once, for this check and for _cited
+        except Usage as e:
+            extra["ledger"] = f"{e}; until then route, check and pack refuse it and status lists no ledger row"
+    cf = B.conflicts(home, project, det, na, env=_env(ctx), cited=(_cited(state, lrows) if lrows is not None else {})
+                     if det["state"] != "absent" else None, invokes=_invokes(pin) if det["state"] != "absent" else None)
     word = det["state"]
     if active and not pin["commit"]:
         cf.append({"id": "pin-unverified", "what": f"ACTIVE {active} does not verify", "guarantee": "a verified pin",
@@ -35734,7 +35937,6 @@ def status(state: Path, ctx: dict) -> int:
         cf.append({"id": "ecc-unreadable", "what": det["why"], "guarantee": "every ECC root named",
                    "where": "CLAUDE_CONFIG_DIR", "choices": ["set CLAUDE_CONFIG_DIR to an absolute path", "unset it"]})
     roots = [r["root"] for r in det["roots"]]
-    extra = {}
     if det["state"] != "absent":
         # f4_19 (AMENDMENT_30 item 12, slice 1): ECC's state store (state.db) is a root of the install too
         eccd = Path(os.path.realpath(home / ".claude")) / "ecc"
@@ -35747,26 +35949,44 @@ def status(state: Path, ctx: dict) -> int:
                 extra["context"] = ctxf          # f4_19 (AMENDMENT_30 item 13)
     if det["state"] == "absent" and cf:
         extra["owner"] = "the conflicts come from your own settings: ECC is absent (exit 2 says only that they meet a guarantee)"
-    if (state / "DISPOSITIONS.tsv").is_file():
-        try:        # f4_19 RV1: a ledger status cannot read is said (its never-adopt rows are then not listed); no exit change
-            _ledger(state)
-        except Usage as e:
-            extra["ledger"] = f"{e}; until then route, check and pack refuse it and status lists no ledger row"
     try:            # f4_20 revision RV1 (debugger D1): an unreadable history is said; status keeps its shape and exit
-        ivs_ = _intervals(state)[0]
+        ivs_, ibad = _intervals(state)
     except Usage as e:
-        ivs_ = []; extra["interval_history"] = str(e)
+        ivs_, ibad = [], []; extra["interval_history"] = str(e)
     uns = [x["store"] for x in ivs_ if x.get("source") == "unseeded"]
     try:
         cur = json.loads((state / "DISCLOSURE.json").read_text(encoding="utf-8"))["sha256"][:12]
     except (OSError, ValueError, KeyError, TypeError):
         cur = None
-    opn = [x["store"] for x in ivs_ if x.get("source") == "history" and not x.get("closes") and x["store"] != cur
-           and not (state / "state" / x["store"] / "POST.tsv").is_file()]
-    if opn:         # f4_20 revision RV6 (debugger D6, avversario N7): a snapshot left without an install; no exit change
-        extra["interval_open"] = (f"the install interval of the store {', '.join(opn)} is still open: its snapshot is not "
-                                  "this plan's and no install was recorded in it, so ecc affected lists every later "
-                                  "convening; ecc affected --since T --until T gives the bounded answer")
+    # f4_20 revision RV6 and 1.0.1 (DESIGN_REVIEW_1_0_1 §2, «I1 in code»): every interval still open (no close, or suspect
+    # and not settled) is named when its store folder no longer exists, whatever the plan; when its record-install
+    # recorded nothing installed; or when its snapshot is not this plan's and no install was recorded in it. No exit change
+    opn = []
+    for x in ivs_:
+        if x.get("source") not in ("history", "recorded") or (x.get("closes") and not x.get("suspect")) or \
+                (x.get("reads") or {}).get("to", "now") not in ("now", "no end"):
+            continue
+        sdir = state / "state" / x["store"]
+        why = ("its store folder no longer exists" if not sdir.is_dir() else
+               "its record-install recorded nothing installed" if _nothing_installed(sdir) else
+               "its snapshot is not this plan's and no install was recorded in it"
+               if x["store"] != cur and not (sdir / "POST.tsv").is_file() else "")
+        if why and x["store"] not in {o[0] for o in opn}:
+            opn.append((x["store"], why))
+    if opn:
+        extra["interval_open"] = ("the install interval of " + "; of ".join(f"the store {sid} is still open: {w}"
+                                                                           for sid, w in opn) +
+                                  ", so ecc affected lists every later convening; ecc affected --since T --until T gives "
+                                  "the bounded answer")
+    sus = [b for b in ibad if " is suspect " in b or " has no time that parses " in b]
+    if sus:         # 1.0.1 (§2): a suspect interval, read as open by affected; no exit change
+        extra["interval_suspect"] = sus
+    rec = _adopt_stores(state) if (state / "state").is_dir() else []       # 1.0.1 (§3 A)
+    if rec:
+        extra["store_recorded"] = rec
+    g = _guide(ctx)                 # 1.0.1 (§3 C, arbitro-1-0-R1): a generated guide that is not the extension's
+    if g:
+        extra["guide"] = g
     if uns:         # f4_20 (AMENDMENT_31 item 7): a store of an earlier swarmer-ecc records no install interval; no exit change
         extra["interval"] = (f"the store {', '.join(uns)} records no install interval (written by an earlier swarmer-ecc): "
                              "ecc affected --seed records it from the store's own file times, or ecc affected --seed STORE --since T "
@@ -35809,6 +36029,9 @@ def owner_records_for(ctx: dict, item: str) -> "list[str]":
 LEDGER_SUM = "DISPOSITIONS_SHA256.txt"
 
 
+_LEDGER_SHA = {}     # 1.0.1 (§3 E): {state folder: the sha256 _ledger verified}, so check prints it without a second read
+
+
 def _ledger(state: Path) -> list:
     """debugger-18 D4: the stored ledger as route, check and pack read it. A file that is cut, empty, not UTF-8 or not a
     ledger (an interrupted `ecc ledger`, a hand edit) is a missing prerequisite: exit 1, the step named, never a traceback."""
@@ -35817,17 +36040,20 @@ def _ledger(state: Path) -> list:
     if not s.is_file():         # f4_19 RV1: no sha256 beside it, so its bytes cannot be checked
         raise Usage(f"no readable ledger (no {LEDGER_SUM} beside it: a ledger of an earlier swarmer-ecc, kept by an "
                     "upgrade, or placed by hand): ecc ledger --from DIR writes it again")
+    b = None
     if s.is_file():
-        try:
+        try:        # 1.0.1 (§3 E, prestazioni-19-1's rest): the ledger's bytes read once, hashed and parsed
             m = re.fullmatch(r"([0-9a-f]{64})  DISPOSITIONS\.tsv\n", s.read_text(encoding="utf-8"))
-            ok = bool(m) and U.sha256_file(state / "DISPOSITIONS.tsv") == m.group(1)
+            b = (state / "DISPOSITIONS.tsv").read_bytes()
+            ok = bool(m) and U.sha256_bytes(b) == m.group(1)
         except (OSError, ValueError):
             ok = False
         if not ok:      # a ledger cut at a line end, a hand edit, an interrupted write: never read as a shorter table
             raise Usage(f"no readable ledger (its bytes differ from the sha256 stored beside it in {LEDGER_SUM}): "
                         "ecc ledger --from DIR writes it again")
+        _LEDGER_SHA[str(state)] = m.group(1)
     try:
-        rows = U.read_tsv(state / "DISPOSITIONS.tsv")
+        rows = U.parse_tsv(b, state / "DISPOSITIONS.tsv")
         if rows and any(h not in rows[0] for h in L.HEADER):
             raise ValueError("not a ledger: a column of DISPOSITIONS.tsv is missing")
     except (ValueError, OSError) as e:      # TSVRefused and UnicodeDecodeError are ValueError
@@ -35861,6 +36087,9 @@ def route_cli(state: Path, ctx: dict, item: str) -> int:
     if other:
         out({"item": item, "bridge": "unavailable", "why": f"the ledger is of the pin {other[0]}, the active pin is "
              f"{active}: no advice", "next": "ecc ledger --from DIR"}); return 1
+    m = re.fullmatch(r"never-adopt-?#?0*(\d{1,2})", item, re.ASCII)   # 1.0.1 revision (avversario D4): ASCII digits only
+    if m:       # 1.0.1 (§3 D, slice 1 R4): a never-adopt item by its id, so a deny on a file name does not block the query
+        return _route_never_adopt(state, ctx, item, int(m.group(1)), rows, pin, man)
     hit = [r for r in rows if r["item"] == item]
     if not hit and "/" not in item:
         # debugger F5 (N14), f4_3 K-012: a bare name is a command, an agent or a skill; with more than one of them
@@ -35882,11 +36111,60 @@ def route_cli(state: Path, ctx: dict, item: str) -> int:
     except ValueError:      # debugger-18 D4, same class
         raise Usage("MODULE_PATHS.json does not parse: ecc install --plan --from DIR writes it again") from None
     res = {"item": row["item"], **B.route(row, det, mp)}
+    if "/" not in item:     # 1.0.1 (§3 D, slice 1 R2): the owner of the bare word, as ecc names says it
+        bw = _bare_word(ctx, item, row, det)
+        if bw:
+            res["bare_word"] = bw
     rec = owner_records_for(ctx, row["item"])
     if rec:
         res["records_not_applied"] = rec
         res["records_why"] = "owner records fail closed until crossroads' user-only channel exists (U-b96c56db6828)"
     out(res)
+    return 0
+
+
+def _bare_word(ctx: dict, item: str, row: dict, det: dict) -> dict:
+    """1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R2): when an ECC command, agent or skill named by its bare word has the
+    name of a swarmer or extension command or role (ecc names' exact and translation rows), route names that owner: the
+    bare word stays theirs, as names' rule says, so `route plan` and `names` no longer give opposite advice."""
+    import ecc_names as N
+    if not ctx.get("swarm"):
+        return {}
+    kind = row["item"].split("/", 1)[0].rstrip("s")
+    try:
+        c = [x for x in N.collisions([{"kind": kind, "name": item, "path": row["item"]}], N.register(Path(ctx["swarm"])))
+             if x["how"] in ("exact", "translation")]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    if not c:
+        return {}
+    ch = det["roots"][0]["channel"] if len(det.get("roots", [])) == 1 else ""
+    x = c[0]
+    return {"owner": x["owner"], "swarmer": x["swarmer"], "swarmer_kind": x["swarmer_kind"], "how": x["how"],
+            "says": f"the bare word {item} is {x['owner']}'s {x['swarmer_kind']} ({x['swarmer']}): it stays theirs. "
+                    + (f"ECC's {kind} is served as ecc:{item}" if ch == "plugin" else
+                       f"An ECC install by hand (claude, claude-project) serves ECC's {kind} under the bare name {item}, "
+                       f"and the plugin as ecc:{item}") + "; type swarmer's own commands as swarmer.sh …, as ecc names says"}
+
+
+def _route_never_adopt(state: Path, ctx: dict, item: str, n: int, rows, pin, man) -> int:
+    """1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R4): `ecc route never-adopt-06` answers for a never-adopt item by its
+    number: what it is, its anchor files, their ledger rows and routes, and which of them the install wrote. The query
+    then names no file, so a user's deny on a file name (the lab's `Bash(*auto-update.js*)`) does not refuse it."""
+    import ecc_bridge as B, ecc_util as U
+    na = {int(r["n"]): r for r in U.read_tsv(HERE.parent / "data" / "NEVER_ADOPT.tsv")}
+    if n not in na:
+        out({"item": item, "use": "unavailable", "why": f"no never-adopt item {n}: they are 1 to {max(na)}"}); return 1
+    r = na[n]; anchors = r["anchors"].split(",")
+    det = B.detect(_home(ctx), Path(ctx.get("root", ".")), pin, man, env=_env(ctx))
+    inst = set(det.get("installed", []))
+    led = [x for x in rows if any(x["item"].split("#", 1)[0] == a or (a.endswith("/") and x["item"].startswith(a))
+                                  for a in anchors)]
+    out({"item": f"never-adopt-{n:02d}", "never_adopt": n, "gap3": r["gap3"], "what": r["what"], "use": "native",
+         "why": "rejected natively (gap-3 §5); swarmer never runs it", "anchors": anchors,
+         "installed": sorted(a for a in anchors if a in inst or (a.endswith("/") and any(i.startswith(a) for i in inst))),
+         "rows": [{"item": x["item"], "disposition": x["disposition"], **B.route(x, det, {})} for x in led[:40]],
+         "rows_count": len(led), "ecc": det["state"]})
     return 0
 
 
@@ -35956,8 +36234,9 @@ def cmd_ledger(state, ctx, a) -> int:
     sha = U.write_tsv(state / "DISPOSITIONS.tsv", L.HEADER, rows)
     U.write_text(state / LEDGER_SUM, f"{sha}  DISPOSITIONS.tsv\n")
     f = _check(state, rows, a, man_rows)
+    adopted = _adopt_stores(state)      # 1.0.1 (§3 A): the upgrade's first step records an earlier store's sha256
     out({"ledger": str(state / "DISPOSITIONS.tsv"), "sha256": sha, "rows": len(rows), "merged": len(log),
-         "findings": f[:50], "findings_count": len(f)})
+         "findings": f[:50], "findings_count": len(f), **({"store_recorded": adopted} if adopted else {})})
     return 2 if f else 0
 
 
@@ -35981,7 +36260,7 @@ def cmd_check(state, ctx, a) -> int:
         raise Usage(f"a stored table is unreadable ({str(e)[-120:]}): ecc ledger --from DIR writes it again") from None
     # f4_19 (AMENDMENT_30 item 12, slice 1): the ledger checked, by its sha256 and its row count
     out({"check": "findings" if f else "clean", "findings": f[:50], "findings_count": len(f),
-         "ledger_sha256": U.sha256_file(led), "rows": len(rows), "pin": active})
+         "ledger_sha256": _LEDGER_SHA.get(str(state)) or U.sha256_file(led), "rows": len(rows), "pin": active})
     return 2 if f else 0
 
 
@@ -36075,12 +36354,12 @@ def _run_steps(ctx: dict, src, profile: str, target: str, no_hooks: bool) -> dic
     # f4_19 revision RV6 (avversario I2, debugger D5): every step is a command as typed (`bash -n` reads it); swarmer's
     # own steps name swarmer's launcher by its path, never a bare `ecc` (the bin name of ECC's npm package)
     swp = Path(os.path.abspath(str(ctx["swarm"]))) if ctx.get("swarm") else None
-    sw = f"bash {_q(swp / (swp.name + '.sh'))} ecc" if swp else "bash swarmer/swarmer.sh ecc"
+    sw = f"bash {_q(swp / _launcher(swp, str(ctx.get('lang') or 'en')))} ecc" if swp else "bash swarmer/swarmer.sh ecc"
     # cp -a into a folder that exists nests the copy inside it, and the steps below would run the older copy
     # f4_20 (AMENDMENT_31 item 3, N6): the command stands outside any parenthesis
     old = {"copy_exists": f"{copy} exists, and cp -a would nest the new copy inside it, so that the steps below run the "
                           f"older one; remove it first: rm -rf {_q(copy)}"} if src and os.path.lexists(copy) else {}
-    return {"folder": str(proj), "copy": copy, **old, "premise": INSTALL_WINDOW,
+    return {"folder": str(proj), "copy": copy, **old, "premise": _window(target),
             "why": "ECC's installer adds node_modules/ (and rewrites yarn.lock) where it runs, and the verified clone would "
                    "then be refused: it runs from a fresh copy, which must not exist before cp -a; for claude-project ECC "
                    "takes the project from the folder it runs in, so every command is typed in the project folder with "
@@ -36102,6 +36381,15 @@ INSTALL_WINDOW = ("between ecc snapshot (step 4) and ecc record-install (step 6)
                   "roots: no edit of yours and no Claude Code session in the project (an «always allow» writes its "
                   "settings), and ecc record-install is typed once. restore takes every change of that window as ECC's "
                   "and puts back the state of the snapshot, so a change of yours made there is lost (K-120)")
+# 1.0.1 (DESIGN_REVIEW_1_0_1 §3 C, V2 ha-20-2): for target claude the roots are ~/.claude, which every project shares
+INSTALL_WINDOW_CLAUDE = INSTALL_WINDOW.replace(
+    "no edit of yours and no Claude Code session in the project (an «always allow» writes its settings)",
+    "no Claude Code session at all, in any project, and no edit under ~/.claude (target claude: the roots are your "
+    "~/.claude, which every project shares, and an «always allow» or a user-scope agent made there is lost)")
+
+
+def _window(target) -> str:
+    return INSTALL_WINDOW_CLAUDE if target == "claude" else INSTALL_WINDOW
 
 
 def _uninstall_steps(proj, copy, target) -> "list[str]":
@@ -36318,6 +36606,40 @@ def _store_write(store: Path, rec: dict) -> None:
     U.write_text(store / STORE_SUM, "".join(f"{rec[n]}  {n}\n" for n in STORE_FILES if n in rec))
 
 
+ADOPT_FILES = ("SNAPSHOT.tsv", "ROOTS.json", "POST.tsv")
+
+
+def _adopt(store: Path) -> list:
+    """swarmer-ecc 1.0.1 (DESIGN_REVIEW_1_0_1 §3 A, U-bed601cbcbb1 (a), RUN proposal 2): a store an earlier swarmer-ecc wrote
+    (912ba348: no STORE_SHA256.txt, or one that holds U0.tsv only) gets the sha256 of its SNAPSHOT.tsv, ROOTS.json and
+    POST.tsv recorded by the first 1.0.1 step that reads it, and printed, so the user can compare them with a value they
+    recorded earlier; every later step then refuses a changed one by name. It guards the rest of the interval, not the
+    time before. Never for a store whose INTERVAL.json holds an opening (round 19 and later record at write time, so a
+    missing entry there is a change, refused by name), nor for a record that does not parse (refused by the next step)."""
+    import ecc_state as S, ecc_util as U
+    if store.is_symlink() or not (store / "SNAPSHOT.tsv").is_file() or "snapshot" in _read_interval(store):
+        return []
+    try:
+        rec = _store_record(store)
+    except S.StateRefused:
+        return []
+    new = [n for n in ADOPT_FILES if n not in rec and (store / n).is_file() and not (store / n).is_symlink()]
+    if not new:
+        return []
+    for n in new:
+        rec[n] = U.sha256_file(store / n)
+    _store_write(store, rec)
+    return [{"store": store.name, "file": n, "sha256": rec[n], "recorded_in": str(store / STORE_SUM)} for n in new]
+
+
+def _adopt_stores(state: Path) -> list:
+    """_adopt over every store of the project (status, ledger --from, affected --seed)."""
+    sd = state / "state"; got = []
+    for s in sorted(p for p in sd.iterdir() if p.is_dir() and not p.is_symlink()) if sd.is_dir() and not sd.is_symlink() else []:
+        got += _adopt(s)
+    return got
+
+
 def _read_interval(store: Path) -> dict:
     """The store's INTERVAL.json as {snapshot, record_install, restore} (strings only); {} when absent or unreadable."""
     f = store / INTERVAL
@@ -36441,7 +36763,7 @@ def _history_rows(state: Path):
         except ValueError:
             ok = False
         if ok:
-            rows.append(dict(zip(("time", "event", "store", "target", "how"), c)))
+            rows.append(dict(zip(("time", "event", "store", "target", "how"), c), line=i))
         else:
             bad.append(f"{f}:{i}")
     if lines[0] + "\n" != IV_HEAD:
@@ -36449,31 +36771,122 @@ def _history_rows(state: Path):
     return rows, bad
 
 
-def _intervals(state: Path):
+def _time(s):
+    """A time with its offset, or None (1.0.1: the reader never trusts a value it cannot parse)."""
+    import datetime
+    try:
+        t = datetime.datetime.fromisoformat(s) if isinstance(s, str) else None
+    except ValueError:
+        t = None
+    return t if t is not None and t.tzinfo is not None else None
+
+
+def _judge(iv: dict, chain, later, now, where: str, bad: list, force: str = "") -> None:
+    """swarmer-ecc 1.0.1 (DESIGN_REVIEW_1_0_1 §2, U-e04828401d10, U-2ffe64fd432d (a)): the conservative reader of one
+    interval. chain: its times in the order the steps write them (the opening, each record-install, the close), as
+    strings; later: the `restore` rows of its store written after its close (and before the store's next snapshot).
+    - well-formed: every time parses and opening ≤ record-install ≤ close ≤ now: read as recorded;
+    - suspect (a time that does not parse, a reversed order, a time in the future): read as open from the earliest time
+      it records to now, and named in `unreadable` with the reason, so `affected` can only list more (the safe side);
+    - settled: a suspect interval closes at a later `restore` row whose time parses, is ≤ now and ≥ every other time of
+      the interval (§2 point 3 as written, AMENDMENT_35 item 1, D7/K-121): a restore earlier than a recorded time, a
+      future one included, leaves it suspect, so it over-lists until that time passes, and it is named.
+    Sets iv["t"] = (from, to) when some time parses; the history keeps every row as it is (append-only evidence).
+    1.0.1 revision (avversario D1): a closed suspect interval not settled reads to now or to its latest time, whichever is
+    later, so a time in the future (a clock that was ahead) never shortens the envelope. (D2): force names a reason the
+    rows alone do not show (rows of a store with no readable opening row before them; AMENDMENT_35 item 3, D8: a
+    record_install row after its store's interval closed), which makes the interval suspect. AMENDMENT_35 item 2 (D6): a
+    suspect interval with no close reads from its earliest time with no end: its latest time is not an end."""
+    ts = [_time(x) for x in chain]
+    ok = [t for t in ts if t is not None]
+    why = [w for w, c in (("a time that does not parse", len(ok) < len(ts)), ("a time in the future", any(t > now for t in ok)),
+                          ("a reversed order", any(a > b for a, b in zip(ok, ok[1:])))) if c]
+    if force:
+        why.insert(0, force)
+    if not why:
+        iv["t"] = (ok[0], ok[-1] if iv.get("closes") else now)
+        return
+    if not ok:
+        iv["why"] = "its times do not parse: give --since T"
+        bad.append(f"{where}: the install interval of the store {iv['store']} has no time that parses ({', '.join(why)}): "
+                   "not read; ecc affected --since T --until T gives the interval you know")
+        return
+    import datetime
+    no_end = datetime.datetime.max.replace(tzinfo=datetime.timezone.utc)     # round 22 (AMENDMENT_35 item 2, D6)
+    t0 = min(ok); t1 = None
+    for r in later:
+        tr = _time(r.get("time"))
+        if tr is not None and tr <= now and tr >= max(ok):
+            t1 = tr; iv["settled_by"] = f"the restore of {r['time']}" + (f" ({where.split(':', 1)[0]}:{r['line']})"
+                                                                         if r.get("line") else ""); break
+    iv["suspect"] = "; ".join(why)
+    end = t1 or (max([now] + ok) if iv.get("closes") else no_end)
+    iv["reads"] = {"from": t0.isoformat(), "to": t1.isoformat() if t1 else "no end" if end == no_end else "now" if end == now
+                   else end.isoformat()}
+    iv["t"] = (t0, end)
+    bad.append(f"{where}: the install interval of the store {iv['store']} is suspect ({'; '.join(why)}): read as open from "
+               f"{t0.isoformat()} " + (f"to {t1.isoformat()}, where a later restore settles it" if t1 else
+                                       "with no end, since it records no close" if end == no_end else "to now" if end == now
+                                       else f"to {end.isoformat()}, its latest time, which is after now"))
+
+
+def _intervals(state: Path, now=None):
     """(intervals, unreadable): every install interval this project's stores record. From the history: each `snapshot` row
     opens one, the later `record_install` and `restore` rows of that store complete its latest; a store's interval still
     open at that store's next `snapshot` row closes there (the next one opens at the same instant, so no time between is
     left out, vm-19-4's snapshot typed after the install included). Then each store's
     INTERVAL.json whose opening the history lacks (round 19's pin). Then every store with a SNAPSHOT.tsv and no interval
-    at all is named (`unseeded`: written by an earlier swarmer-ecc), with the step that records it."""
+    at all is named (`unseeded`: written by an earlier swarmer-ecc), with the step that records it.
+    1.0.1: each interval is then read by `_judge` (well-formed / suspect / settled), which sets its envelope "t"."""
+    import datetime
+    now = now or datetime.datetime.now().astimezone()
     rows, bad = _history_rows(state)
-    ivs, last = [], {}
+    f = state / INTERVALS
+    ivs, last, orph = [], {}, {}
     for r in rows:
         if r["event"] == "snapshot":
+            orph.pop(r["store"], None)
             prev = last.get(r["store"])
             if prev is not None and prev["closes"] is None:
                 prev["closes"], prev["closed_by"] = r["time"], "the next ecc snapshot of the store"
+                prev["_chain"].append(r)
             last[r["store"]] = iv = {"source": "history", "store": r["store"], "target": r["target"], "opens": r["time"],
-                                     "record_install": None, "closes": None, "how": r["how"]}
+                                     "record_install": None, "closes": None, "how": r["how"], "_chain": [r], "_later": []}
             ivs.append(iv)
         elif r["store"] in last and last[r["store"]]["closes"] is None:
             last[r["store"]]["record_install" if r["event"] == "record_install" else "closes"] = r["time"]
+            last[r["store"]]["_chain"].append(r)
+        elif r["store"] in last and r["event"] == "restore":
+            last[r["store"]]["_later"].append(r)
+        elif r["store"] in last:
+            # 1.0.1 revision of round 22 (AMENDMENT_35 item 3, D8): a record_install row after its store's interval closed
+            # opens a suspect interval, named in `unreadable`, never dropped (§2 point 2); its later rows complete it
+            last[r["store"]] = iv = {"source": "history", "store": r["store"], "target": r["target"], "opens": None,
+                                     "record_install": r["time"], "closes": None, "how": r["how"], "_chain": [r],
+                                     "_later": [], "_force": "a record_install row after its store's interval closed"}
+            ivs.append(iv)
+        elif r["store"] not in last:
+            # 1.0.1 revision (avversario D2): the rows of a store with no readable opening row before them (its snapshot
+            # row did not parse, or was typed without its offset) are one suspect interval, never dropped (§2 point 2)
+            iv = orph.get(r["store"])
+            if iv is None:
+                orph[r["store"]] = iv = {"source": "history", "store": r["store"], "target": r["target"], "opens": None,
+                                         "record_install": None, "closes": None, "how": r["how"], "_chain": [], "_later": [],
+                                         "_force": "no readable opening row before it"}
+                ivs.append(iv)
+            iv["record_install" if r["event"] == "record_install" else "closes"] = r["time"]
+            iv["_chain"].append(r)
+    for iv in ivs:
+        ch = iv.pop("_chain")
+        _judge(iv, [r["time"] for r in ch], iv.pop("_later"), now, f"{f}:{','.join(str(r['line']) for r in ch)}", bad,
+               iv.pop("_force", ""))
     sd = state / "state"
     for s in sorted(p for p in sd.iterdir() if p.is_dir() and not p.is_symlink()) if sd.is_dir() else []:
         iv = _read_interval(s)
         if iv.get("snapshot") and not any(x["store"] == s.name and x["opens"] == iv["snapshot"] for x in ivs):
             ivs.append({"source": "recorded", "store": s.name, "opens": iv["snapshot"],
                         "record_install": iv.get("record_install"), "closes": iv.get("restore")})
+            _judge(ivs[-1], [iv[k] for k in IV_KEYS if iv.get(k)], [], now, str(s / INTERVAL), bad)
         elif not iv.get("snapshot") and (s / "SNAPSHOT.tsv").is_file() and not any(x["store"] == s.name for x in ivs):
             ivs.append({"source": "unseeded", "store": s.name,
                         "why": "the store records no install interval (written by an earlier swarmer-ecc)",
@@ -36496,6 +36909,42 @@ def _gitignore(store: Path) -> str:
     ign = g.is_file() and "*" in g.read_text(encoding="utf-8", errors="replace").splitlines()
     return (f"ignored by git ({g} holds «*»)" if ign else f"not ignored by git ({g} is not swarmer-ecc's)") + \
         ": never commit the store, it holds plaintext copies of your settings"
+
+
+def _ignore_store(state: Path) -> None:
+    """1.0.1 (DESIGN_REVIEW_1_0_1 §3 B, V2 proposal 4, ha-20-3): `affected` and `affected --seed` write the stores'
+    .gitignore when it is missing (a store of an earlier swarmer-ecc, as 912ba348's, has none); a folder that takes no new
+    file is left as it is here (the command still answers; `ecc snapshot` names it)."""
+    sd = state / "state"
+    if sd.is_dir() and not sd.is_symlink() and not os.path.lexists(sd / ".gitignore") and \
+            any(p.is_dir() for p in sd.iterdir()):
+        try:
+            _gitignore(next(p for p in sorted(sd.iterdir()) if p.is_dir()))
+        except OSError:
+            pass
+
+
+# 1.0.1 (DESIGN_REVIEW_1_0_1 §3 E, P20-4): swarmer's gates begin with {"phase": …, "time": …}; a gate larger than GATE_WHOLE
+# is read by its head (the two keys) and its last byte (a gate cut by an interrupted write does not end with «}»), not
+# parsed whole: the lab's 11 such gates hold 86.9 MB of fingerprints that affected never reads. Any other shape, or a
+# "time" key repeated in the head, falls back to the whole parse, so the result is the same on every gate swarmer writes.
+GATE_WHOLE = 262144
+GATE_HEAD = re.compile(rb'\A\{\s*"phase"\s*:\s*("(?:[^"\\]|\\.)*"|null)\s*,\s*"time"\s*:\s*("(?:[^"\\]|\\.)*")\s*[,}]')
+
+
+def _gate_head(g: Path) -> dict:
+    with open(g, "rb") as fh:
+        size = os.fstat(fh.fileno()).st_size
+        if size > GATE_WHOLE:
+            head = fh.read(4096); m = GATE_HEAD.match(head)
+            fh.seek(max(size - 64, 0)); tail = fh.read().rstrip()
+            # 1.0.1 revision (avversario D5): swarmer writes its gates indented (convene.json_bytes, indent=1), where the
+            # only «}» at the start of a line is the last one; a gate cut after an inner «}» ends «\n  }» and takes the
+            # whole parse, which names it. A gate not in that form takes the whole parse too.
+            if m and head.startswith(b"{\n") and tail.endswith(b"\n}") and head.count(b'"time"') == 1:
+                return {"phase": json.loads(m.group(1)), "time": json.loads(m.group(2))}
+            fh.seek(0)
+        return json.loads(fh.read().decode("utf-8"))
 
 
 def _elsewhere(state: Path, store: Path) -> str:
@@ -36525,7 +36974,9 @@ def cmd_snap(state, ctx, a, name) -> int:
         raise Usage("no snapshot: ecc snapshot before the install" + _elsewhere(state, store))
     import ecc_bridge as B
     found = {}
+    adopted, chk = [], None
     try:
+        adopted = [] if name == "SNAPSHOT.tsv" else _adopt(store)        # 1.0.1 (§3 A): an earlier version's store
         rec = {} if name == "SNAPSHOT.tsv" else _store_record(store)
         chk = None if name == "SNAPSHOT.tsv" else _store_check(store)       # f4_19 item 14: before ROOTS.json is read
         if name == "U0.tsv":    # f4_20 (AMENDMENT_31 item 3, N2): the files restore needs are read before the step speaks
@@ -36559,16 +37010,19 @@ def cmd_snap(state, ctx, a, name) -> int:
             rec["ROOTS.json"] = U.write_text(store / "ROOTS.json", U.jdump(want))
         _store_write(store, rec)        # f4_19 item 14: the sha256 of every file this step wrote, by rename
     except (S.StateRefused, B.ConfigDirRefused) as e:
-        out({"snapshot": "refused", "why": str(e), "written": 0}); return 2
+        out({"snapshot": "refused", "why": str(e), "written": 0, **({"store_recorded": adopted} if adopted else {}),
+             **({"store_record": chk} if chk else {})}); return 2      # 1.0.1: what was verified before the refusal
     except ValueError as e:     # f4_19 (AMENDMENT_29 item 5, avversario-18-8): a cut store file names the step that repairs
         raise Usage(_store_unreadable(store, e)) from None
     res = {"store": str(store), "file": name, "sha256": sha, "paths": len(snap), "recorded_in": STORE_SUM,
            "store_git": _gitignore(store)}
     if chk is not None:
         res["store_record"] = chk
+    if adopted:
+        res["store_recorded"] = adopted
     res.update(found)
     if name == "SNAPSHOT.tsv":
-        res["premise"] = INSTALL_WINDOW     # f4_20 (AMENDMENT_31 item 2, K-120)
+        res["premise"] = _window(d["target"])   # f4_20 (AMENDMENT_31 item 2, K-120); 1.0.1 ha-20-2
     if name in ("SNAPSHOT.tsv", "POST.tsv"):        # f4_19 item 15: the interval opens at the snapshot
         res["interval"] = _interval(state, store, "snapshot" if name == "SNAPSHOT.tsv" else "record_install", d["target"])
     if name == "POST.tsv":      # f4_19 (AMENDMENT_29 item 3, Q2 RUN §6.2): a refused or absent install is said
@@ -36583,7 +37037,8 @@ def cmd_snap(state, ctx, a, name) -> int:
         # f4_19 (AMENDMENT_30 item 14, affidabilita-3-P4): `uninstall --plan` runs nothing of ECC and writes U0.tsv
         res["wrote"] = (f"{store / name}: the state right before ECC's uninstall; ecc uninstall --plan writes it and "
                         "runs nothing, so take it right before ECC's uninstall")
-        res["official_uninstall"] = d["official_uninstall"]
+        # 1.0.1 (§3 C, R2 of the first self-check): only the absolute path is printed; the disclosure's relative
+        # `node scripts/ecc.js …` (official_uninstall in DISCLOSURE.json, unchanged) works only inside the copy
         # f4_19 (AMENDMENT_30 item 14, affidabilita-3-P2): typed in the project folder with the copy's absolute path
         proj = Path(os.path.abspath(str(ctx.get("root", "."))))
         copy = os.path.abspath(str(a.src)).rstrip(os.sep) + "_run" if a.src else "COPY"
@@ -36607,16 +37062,19 @@ def cmd_restore(state, ctx, a) -> int:
     import ecc_bridge as B
     if a.yes:
         _history_rows(state)        # f4_20 revision RV1 (debugger D1): read before the restore writes anything
+    adopted, chk = [], None
     try:
+        adopted = _adopt(store)         # 1.0.1 (§3 A): an earlier version's store, recorded before it is checked
         chk = _store_check(store)       # f4_19 item 14: SNAPSHOT, ROOTS, POST and U0 as their steps wrote them
         rts = _roots(state, ctx, d["target"]); _same_roots(store, rts, False)
         rep = S.restore(store, rts, yes=a.yes, force=a.force, harness=rts[0], keep=_keep(d), ecc_keys=_ecc_keys(d))
     except (S.StateRefused, B.ConfigDirRefused) as e:
-        out({"restore": "refused", "why": str(e)}); return 2
+        out({"restore": "refused", "why": str(e), **({"store_recorded": adopted} if adopted else {}),
+             **({"store_record": chk} if chk else {})}); return 2
     except ValueError as e:     # f4_19 item 5 (avversario-18-8)
         raise Usage(_store_unreadable(store, e)) from None
     res = {"restore": "done" if a.yes else "plan", **{k: v for k, v in rep.items() if k != "ok"}, "ok": len(rep["ok"]),
-           "store_record": chk}
+           "store_record": chk, **({"store_recorded": adopted} if adopted else {})}
     if a.yes:       # f4_19 (AMENDMENT_30 item 15): the restore closes the install interval
         res["interval"] = _interval(state, store, "restore", d["target"])
         res["store_git"] = _gitignore(store)
@@ -36650,8 +37108,9 @@ def cmd_affected(state, ctx, a) -> int:
     ECC install interval: from `ecc snapshot` to `ecc restore --yes` (now while it is open). With --since T [--until T]
     the interval is the one given; without, every interval the stores record, past ones included (f4_20: the interval
     history INTERVALS.tsv, then INTERVAL.json, and a store with none is named). A convening is listed when it was created
-    inside the interval or has a gate inside it. Read only (but --seed, which appends to the history); exit 1 when no
-    interval is known."""
+    inside the interval or has a gate inside it. Exit 1 when no interval is known. It reads the convenings; it writes only
+    in ecc's state: --seed appends to the history, and 1.0.1 writes a store's missing .gitignore (§3 B; 1.0.1 revision,
+    avversario RP2: no longer «read only» on a store an earlier version wrote)."""
     import datetime
 
     def when(s, what):
@@ -36674,15 +37133,10 @@ def cmd_affected(state, ctx, a) -> int:
     elif a.until:
         raise Usage("ecc affected --since T [--until T]")
     else:
-        # f4_20 (AMENDMENT_31 items 1 and 7): the history first, then INTERVAL.json, then the stores with no interval
-        ivs, hbad = _intervals(state)
-        for iv in ivs:
-            if iv["source"] == "unseeded":
-                continue
-            try:
-                iv["t"] = (when(iv["opens"], "opens"), when(iv["closes"], "closes") if iv.get("closes") else now)
-            except Usage:
-                iv["why"] = "its times do not parse: give --since T"
+        # f4_20 (AMENDMENT_31 items 1 and 7): the history first, then INTERVAL.json, then the stores with no interval;
+        # 1.0.1 (DESIGN_REVIEW_1_0_1 §2): each read by the conservative reader, which gives its envelope "t"
+        ivs, hbad = _intervals(state, now)
+        _ignore_store(state)        # 1.0.1 (§3 B, V2 proposal 4): the store's .gitignore when it is missing
     known = [iv for iv in ivs if "t" in iv]
     if not known:
         out({"affected": [], "intervals": ivs, "why": "no install interval is known", "unreadable": hbad,
@@ -36701,7 +37155,7 @@ def cmd_affected(state, ctx, a) -> int:
         gates = []
         for g in sorted(c.glob("GATE_*.json")):
             try:
-                gj = json.loads(g.read_text(encoding="utf-8")); gt = when(gj.get("time"), "time")
+                gj = _gate_head(g); gt = when(gj.get("time"), "time")
             except (OSError, ValueError, AttributeError, Usage):
                 unread.append(str(g)); continue
             gates.append((g.name, gj.get("phase"), gj.get("time"), gt))
@@ -36733,7 +37187,13 @@ def _seed(state: Path, a, when) -> int:
     make the store's missing record a refusal). Prints what it recorded, so the user can check it against their own.
     f4_20 revision: under the history's lock (RV2); an opening after its close or in the future is refused, nothing
     written (RV3); bare --seed also copies into the history an interval only INTERVAL.json holds (a store of round 19's
-    pin), so deleting that store keeps it (RV4, debugger D4, avversario N10)."""
+    pin), so deleting that store keeps it (RV4, debugger D4, avversario N10).
+    1.0.1: with no ecc state it writes nothing and says so (I6); it carries only times that parse and that the history
+    lacks (I4); it records the sha256 of the stores' files an earlier version left unrecorded (§3 A) and writes their
+    .gitignore when it is missing (§3 B)."""
+    if not (state / "state").is_dir():      # 1.0.1 (I6): no folder is created for an answer that writes nothing
+        out({"seeded": [], "why": f"no ecc state in {state}: there is no snapshot store to seed",
+             "next": "ecc install --plan --from DIR, then ecc snapshot, records an interval"}); return 1
     with _hist_lock(state):
         return _seed_locked(state, a, when)
 
@@ -36741,10 +37201,16 @@ def _seed(state: Path, a, when) -> int:
 def _seed_locked(state: Path, a, when) -> int:
     import datetime
     now = datetime.datetime.now().astimezone()
-    ivs, _ = _intervals(state)
+    ivs, _ = _intervals(state, now)
     todo = [x["store"] for x in ivs if x["source"] == "unseeded"]
+    hist = {(r["store"], r["event"], r["time"]) for r in _history_rows(state)[0]}
+    ev_ = {"opens": "snapshot", "record_install": "record_install", "closes": "restore"}
+    # 1.0.1 (I4): a time that does not parse is never carried again, nor one the history already holds; a store whose
+    # opening does not parse carries nothing (its rows would open no interval) and is said
+    nocarry = [x["store"] for x in ivs if x["source"] == "recorded" and _time(x.get("opens")) is None]
     carry = [] if a.item or a.since or a.until else [(x["store"], k, x[k]) for x in ivs if x["source"] == "recorded"
-                                                   for k in ("opens", "record_install", "closes") if x.get(k)]
+                                                   and x["store"] not in nocarry for k in ("opens", "record_install", "closes")
+                                                   if _time(x.get(k)) is not None and (x["store"], ev_[k], x[k]) not in hist]
     if a.item:
         if a.item not in todo:
             raise Usage(f"ecc affected --seed {a.item}: no store of that name without an interval"
@@ -36775,6 +37241,7 @@ def _seed_locked(state: Path, a, when) -> int:
         if (s / "POST.tsv").is_file():
             new.append((_mtime(s / "POST.tsv"), "record_install", sid, tg, "seeded: the mtime of POST.tsv"))
         rs = _read_interval(s).get("restore")      # a restore an earlier version recorded alone (no opening)
+        rs = rs if _time(rs) is not None else None  # 1.0.1 (I4): a value that does not parse is never carried
         if a.until or rs:
             new.append((a.until, "restore", sid, tg, "seeded: given --until") if a.until else
                        (rs, "restore", sid, tg, "from INTERVAL.json"))
@@ -36790,7 +37257,16 @@ def _seed_locked(state: Path, a, when) -> int:
                      **{k: t for s_, k, t in carry if s_ == sid}})
     if rows:
         _history(state, rows)
-    out({"seeded": done, "history": str(state / INTERVALS),
+    extra = {}
+    if nocarry and not (a.item or a.since or a.until):
+        extra["not_carried"] = [{"store": sid, "why": f"the opening in {state / 'state' / sid / INTERVAL} does not parse, so "
+                                 "nothing of it is carried; ecc affected reads it as suspect and names it; ecc affected "
+                                 "--since T --until T gives the interval you know"} for sid in nocarry]
+    _ignore_store(state)                    # 1.0.1 (§3 B, V2 proposal 4)
+    rec = _adopt_stores(state)              # 1.0.1 (§3 A, U-bed601cbcbb1)
+    if rec:
+        extra["store_recorded"] = rec
+    out({"seeded": done, "history": str(state / INTERVALS), **extra,
          **({"next": "ecc affected lists the convenings and gates inside it; check the opening against your own record "
                      "; a copy that did not keep the file times gives them wrong, and then --since T gives the opening"} if done else
             {"why": "every store already records its interval"})})
@@ -37014,7 +37490,7 @@ def _refuse_bytecode(ctx) -> "int | None":
 # extension folder (path, bytes, sha256), ecc.py by name only; its own sha256 is this constant, so the list cannot be
 # edited without editing ecc.py, which is the trust root (K71-SELF). tests/gen_engine_manifest.py writes both.
 ENGINE_MANIFEST = "ENGINE_MANIFEST.tsv"
-ENGINE_MANIFEST_SHA256 = "005df998c66620c716c2b83b00c25fb2f6a4aa4db594d3a6ca6cfd3bd763451f"
+ENGINE_MANIFEST_SHA256 = "a518173aba9a0b06e472626ba92511f9d0bb460031f09b9f937bdabb336347ad"
 
 
 def unpinned(root) -> "list[str]":
@@ -37211,6 +37687,16 @@ def main(argv=None, ctx=None):
         print(f"ecc: {e.filename or e} cannot be read or written: {e.strerror}. Give it back its permissions, for example "
               "chmod u+rw on it, then run the command again", file=sys.stderr)
         return 1
+    except OSError as e:
+        # 1.0.1 (DESIGN_REVIEW_1_0_1 §3 B, I5 and debugger D7's class; adversary: the author of a repository the user
+        # clones, boundary: the project folder, AMENDMENT_26 rule 2): one boundary for every other OSError of a state
+        # file (a folder where a file is kept, a FIFO, a full disk): the path named, exit 1, never a traceback
+        what = ("is a folder, where ecc keeps a plain file" if isinstance(e, IsADirectoryError) else
+                "is not a folder, where ecc keeps one" if isinstance(e, NotADirectoryError) else
+                f"cannot be read or written: {e.strerror or e}")
+        print(f"ecc: {e.filename or e} {what}. Put back the file the step wrote (or remove what stands in its place), "
+              "then run the command again", file=sys.stderr)
+        return 1
     except ValueError as e:     # debugger F3 (N10): a merge without a ruling is a finding, exit 2
         if type(e).__name__ in ("TSVRefused", "UnicodeDecodeError", "JSONDecodeError"):   # debugger-18 D4: never a traceback
             print(f"ecc: a stored file is unreadable ({str(e)[-200:]}): run again the command that writes it: ecc ledger "
@@ -37264,6 +37750,11 @@ ALLOW = {
     # finding, no key is allowed)
     "output-styles": {"name", "description", "keep-coding-instructions", "force-for-plugin"},
     "workflows": set(),
+    # 1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R5): ECC's installer writes its `.agents/skills` under the harness folder
+    # too (<project>/.claude/.agents/skills for claude-project, ~/.claude/.agents/skills for claude). No harness is known
+    # to load that folder (not verified); it is read with the open Agent Skills allowlist anyway (over-reporting, the
+    # safe side), so a SKILL.md there with allowed-tools is a finding
+    "claude-agents": {"name", "description", "license", "metadata", "compatibility"},
 }
 PRIVILEGE = {"hooks", "mcpServers", "mcp_servers", "memory", "tools", "allowed-tools", "allowedTools", "permissionMode",
              "sandbox_mode", "approval_policy", "skills", "isolation", "background"}
@@ -37279,10 +37770,10 @@ AGENT_DIRS = {"claude": (".claude/agents", ".md"), "codex": (".codex/agents", ".
               "antigravity": (".agents/agents", ".md"), "gemini": (".gemini/agents", ".md"),
               "agents": (".agents/skills", "SKILL.md"), "claude-skills": (".claude/skills", "SKILL.md"),
               "commands": (".claude/commands", ".md"), "output-styles": (".claude/output-styles", ".md"),
-              "workflows": (".claude/workflows", CODE_EXT)}
+              "workflows": (".claude/workflows", CODE_EXT), "claude-agents": (".claude/.agents/skills", "SKILL.md")}
 # architetto f4_8: every target folder is walked recursively (K-053: commands/sub/x.md is «sub:x»; arbitro-6 V7-2:
 # agents/sub/a.md), and a name matches in any case (K-054: CC's /^skill\.md$/i; «.MD», «.Toml»), over-reporting
-FLAT_TARGETS = ("claude", "claude-skills", "commands", "output-styles", "workflows")     # what the harness reads under CLAUDE_CONFIG_DIR
+FLAT_TARGETS = ("claude", "claude-skills", "commands", "output-styles", "workflows", "claude-agents")     # what the harness reads under CLAUDE_CONFIG_DIR
 # architetto f4_8 architetto-7-1 (C15): settings «env» reaches every command the harness starts (NODE_OPTIONS, PATH,
 # LD_PRELOAD, BASH_ENV …); no name list is complete, so every name is reported (never a value), the safe side
 ENV_KEY = "env"
@@ -38248,10 +38739,41 @@ def route(row: dict, det: dict, modules_paths: dict) -> dict:
     return {"use": "unavailable", "why": f"ECC {st}", "hint": hint}
 
 
-def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env=None, cited=None) -> list[dict]:
+# 1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R1, llm-3-R3): the files of a never-adopt item that run as programs
+RUNNABLE = (".js", ".py", ".sh")
+
+
+def invoking_commands(man_rows, read, never_adopt) -> list:
+    """The commands of a pin whose usual invocation runs a file of a never-adopt item: a fenced code block of
+    commands/<name>.md names that file's path (as `node "$ECC_ROOT/scripts/auto-update.js"` or `python3
+    …/skills/continuous-learning-v2/scripts/instinct-cli.py status`). Rows {item, never_adopt, runs, evidence}; read(path)
+    gives the pin's bytes (checked against MANIFEST.tsv by the caller). A command that only describes its steps, as
+    instinct-export, runs no such file and is not listed."""
+    anchors = sorted((a, n["n"]) for n in never_adopt for a in n["anchors"].split(",") if a.endswith(RUNNABLE))
+    out = []
+    for r in sorted(man_rows, key=lambda r: r["path"]):
+        p = r["path"]
+        if not (p.startswith("commands/") and p.endswith(".md") and p.count("/") == 1):
+            continue
+        lines = read(p).decode("utf-8", "replace").split("\n")
+        fence, hits = False, {}
+        for i, l in enumerate(lines, 1):
+            if l.lstrip().startswith("```"):
+                fence = not fence; continue
+            if fence:
+                for a, n in anchors:
+                    if a in l and a not in hits:
+                        hits[a] = (n, i)
+        for a, (n, i) in sorted(hits.items(), key=lambda x: x[1][1]):
+            out.append({"item": p, "never_adopt": n, "runs": a, "evidence": f"{p}:{i}"})
+    return out
+
+
+def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env=None, cited=None, invokes=None) -> list[dict]:
     """Every point where an installed ECC meets a swarmer guarantee. Read only. f4_19 (AMENDMENT_30 item 12): `cited`
     ({source path: never-adopt number}, from the ledger's original_disposition) adds every installed row a never-adopt
-    item cites, beside the anchors of NEVER_ADOPT.tsv."""
+    item cites, beside the anchors of NEVER_ADOPT.tsv. 1.0.1 (§3 D): `invokes` ({command path: (number, file)}, the
+    pin's data/INVOKES.tsv) adds every installed command whose usual invocation runs a file of a never-adopt item."""
     out = []
     absent = det.get("state") == "absent"
 
@@ -38321,6 +38843,11 @@ def conflicts(home: Path, project: Path, det: dict, never_adopt: list[dict], env
                 n = cited[op["sourceRelativePath"]]; how = "an entry the ledger ties to this never-adopt item; rejected natively"
             if n:
                 add(f"never-adopt-{int(n):02d}", f"installed: {op['sourceRelativePath']}", how, op.get("destinationPath", ""))
+            elif invokes and op.get("sourceRelativePath", "") in invokes:    # 1.0.1 (§3 D, R1, llm-3-R3)
+                n, f = invokes[op["sourceRelativePath"]]
+                add(f"never-adopt-{int(n):02d}", f"installed: {op['sourceRelativePath']} (its usual invocation runs {f})",
+                    f"a command that runs a file of never-adopt #{int(n)}; rejected natively, swarmer never runs it",
+                    op.get("destinationPath", ""))
     return out
 #==== swarmer.sh: file extensions/ecc/engine/ecc_disclose.py ====
 """swarmer-ecc: what ECC's official installer would execute and change, item by item, read as text from the pin.
@@ -40987,7 +41514,11 @@ def write_bytes(p, b: bytes) -> str:
         os.unlink(tmp)          # a stale temporary of this pid (a crash): ours by name, removed, never followed
     except FileNotFoundError:
         pass
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o666)
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o666)
+    except OSError as e:    # 1.0.1 (I3): the folder that takes no new file is named, never the temporary that was not made
+        raise type(e)(e.errno, f"{e.strerror} (no new file can be made in the folder {p.parent}, so {p.name} cannot be "
+                               "written)", str(p.parent)) from None
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(b); f.flush(); os.fsync(f.fileno())
@@ -41036,7 +41567,11 @@ def read_tsv(p) -> list[dict]:
     """FORMATS_2 A.3: the bytes split on LF only and each line on TAB only; refused, naming the line, on a BOM, a CR
     before an LF, a last line without an LF, a row with another field count than the header, a field beginning
     with a quote."""
-    b = Path(p).read_bytes()
+    return parse_tsv(Path(p).read_bytes(), p)
+
+
+def parse_tsv(b: bytes, p) -> list[dict]:
+    """read_tsv on bytes already read (1.0.1, §3 E: the ledger is read once, hashed and parsed from the same bytes)."""
     if b.startswith(b"\xef\xbb\xbf"):
         raise TSVRefused(f"{p}: line 1: BOM")
     if b and not b.endswith(b"\n"):
