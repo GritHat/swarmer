@@ -29,7 +29,11 @@ def write_bytes(p, b: bytes) -> str:
         os.unlink(tmp)          # a stale temporary of this pid (a crash): ours by name, removed, never followed
     except FileNotFoundError:
         pass
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o666)
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o666)
+    except OSError as e:    # 1.0.1 (I3): the folder that takes no new file is named, never the temporary that was not made
+        raise type(e)(e.errno, f"{e.strerror} (no new file can be made in the folder {p.parent}, so {p.name} cannot be "
+                               "written)", str(p.parent)) from None
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(b); f.flush(); os.fsync(f.fileno())
@@ -78,7 +82,11 @@ def read_tsv(p) -> list[dict]:
     """FORMATS_2 A.3: the bytes split on LF only and each line on TAB only; refused, naming the line, on a BOM, a CR
     before an LF, a last line without an LF, a row with another field count than the header, a field beginning
     with a quote."""
-    b = Path(p).read_bytes()
+    return parse_tsv(Path(p).read_bytes(), p)
+
+
+def parse_tsv(b: bytes, p) -> list[dict]:
+    """read_tsv on bytes already read (1.0.1, §3 E: the ledger is read once, hashed and parsed from the same bytes)."""
     if b.startswith(b"\xef\xbb\xbf"):
         raise TSVRefused(f"{p}: line 1: BOM")
     if b and not b.endswith(b"\n"):

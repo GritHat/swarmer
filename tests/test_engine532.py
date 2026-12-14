@@ -7,7 +7,7 @@
 - S18: a timestamp .pyc of the same size and mtime as its source, planted in their __pycache__, never runs in place of
   the source: the engine compiles its modules, and the extension modules, from their source;
 - a clean run of every launch form writes no .pyc;
-- the version: plugin.json says 5.3.3 (5.3.2, then the patch 5.3.3) and both CHANGELOGs open with it, then 5.3.2.
+- the version: plugin.json says 5.3.4 (5.3.2, then the patches 5.3.3 and 5.3.4) and both CHANGELOGs open with it, then 5.3.3.
 
 Every launch form, with `python3 -I -B` (swarmer.sh finds `python3` in the PATH, here the interpreter under test):
 swarmer.sh (a command, help, an extension command through the loader extensions.entry), the engine's module scripts
@@ -238,10 +238,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.3", plugin.get("version") == "5.3.3", plugin.get("version"))
+    check("version: plugin.json is 5.3.4", plugin.get("version") == "5.3.4", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.3, then 5.3.2", heads[:2] == ["5.3.3", "5.3.2"], heads[:3])
+        check(f"version: {name} opens with 5.3.4, then 5.3.3", heads[:2] == ["5.3.4", "5.3.3"], heads[:3])
 
 
 def main():

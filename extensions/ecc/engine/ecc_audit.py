@@ -29,6 +29,11 @@ ALLOW = {
     # finding, no key is allowed)
     "output-styles": {"name", "description", "keep-coding-instructions", "force-for-plugin"},
     "workflows": set(),
+    # 1.0.1 (DESIGN_REVIEW_1_0_1 §3 D, slice 1 R5): ECC's installer writes its `.agents/skills` under the harness folder
+    # too (<project>/.claude/.agents/skills for claude-project, ~/.claude/.agents/skills for claude). No harness is known
+    # to load that folder (not verified); it is read with the open Agent Skills allowlist anyway (over-reporting, the
+    # safe side), so a SKILL.md there with allowed-tools is a finding
+    "claude-agents": {"name", "description", "license", "metadata", "compatibility"},
 }
 PRIVILEGE = {"hooks", "mcpServers", "mcp_servers", "memory", "tools", "allowed-tools", "allowedTools", "permissionMode",
              "sandbox_mode", "approval_policy", "skills", "isolation", "background"}
@@ -44,10 +49,10 @@ AGENT_DIRS = {"claude": (".claude/agents", ".md"), "codex": (".codex/agents", ".
               "antigravity": (".agents/agents", ".md"), "gemini": (".gemini/agents", ".md"),
               "agents": (".agents/skills", "SKILL.md"), "claude-skills": (".claude/skills", "SKILL.md"),
               "commands": (".claude/commands", ".md"), "output-styles": (".claude/output-styles", ".md"),
-              "workflows": (".claude/workflows", CODE_EXT)}
+              "workflows": (".claude/workflows", CODE_EXT), "claude-agents": (".claude/.agents/skills", "SKILL.md")}
 # architetto f4_8: every target folder is walked recursively (K-053: commands/sub/x.md is «sub:x»; arbitro-6 V7-2:
 # agents/sub/a.md), and a name matches in any case (K-054: CC's /^skill\.md$/i; «.MD», «.Toml»), over-reporting
-FLAT_TARGETS = ("claude", "claude-skills", "commands", "output-styles", "workflows")     # what the harness reads under CLAUDE_CONFIG_DIR
+FLAT_TARGETS = ("claude", "claude-skills", "commands", "output-styles", "workflows", "claude-agents")     # what the harness reads under CLAUDE_CONFIG_DIR
 # architetto f4_8 architetto-7-1 (C15): settings «env» reaches every command the harness starts (NODE_OPTIONS, PATH,
 # LD_PRELOAD, BASH_ENV …); no name list is complete, so every name is reported (never a value), the safe side
 ENV_KEY = "env"

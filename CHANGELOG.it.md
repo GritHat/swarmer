@@ -2,6 +2,54 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.3.4
+
+Una versione che contiene swarmer-ecc 1.0.1. Compatibile all'indietro: nessun cambio di cancelli, manifesti o formati di
+file, e la versione del motore resta 5.3. Il file `extension.json` dell'estensione dice ancora «1.0»: la 1.0.1 è
+nominata qui e dal suo pin.
+
+### Che cos'è la 1.0.1
+- La cartella `extensions/ecc` (31 file: i 30 della 1.0 più `data/INVOKES.tsv`) è identica byte per byte al pin
+  verificato `823d0723bf4135544cc654391a3a76672d0c3a33bd02152897c516ce04304d22` (112 file con i suoi test;
+  ENGINE_MANIFEST a518173a, aiutante dei percorsi 8d8e3c86 invariato). Verificata per swarmer da 5.3.0 a 5.3.3, con ciò
+  per cui era verificata la 1.0 (Linux, CPython da 3.8 a 3.14 con `-I -B`, ECC 4adeee67 e il suo registro bb9cca7d,
+  installazioni minimal a mano, target claude e claude-project).
+- **`affected` legge l'orologio in modo prudente.** Un intervallo i cui orari sono tutti leggibili e in ordine è letto
+  come registrato. Uno invertito, nel futuro o comunque sospetto è letto come aperto dal suo orario più vecchio e nominato
+  in `unreadable` e da `status` (`interval_suspect`): elenca di più, il lato sicuro. Un `restore --yes` successivo lo
+  chiude solo se viene a o dopo ogni altro orario di quell'intervallo e non dopo adesso. Questo corregge il limite
+  dell'orologio della 1.0.
+- `status` ora nomina un intervallo aperto il cui store è stato cancellato (l'erratum di ECC.md della 1.0, corretto
+  anche nella guida).
+- **Uno store scritto prima della 1.0** (da 912ba348, per esempio): il primo passo della 1.0.1 che lo legge (`ledger
+  --from DIR`, `affected --seed`, `status`, o un passo dello store) registra lo sha256 di SNAPSHOT.tsv, ROOTS.json e
+  POST.tsv e li stampa (`store_recorded`). Quindi su uno store così il primo `status` scrive STORE_SHA256.txt e il primo
+  `affected` scrive `.swarmer/ecc/state/.gitignore`: confronta gli sha256 stampati con un valore registrato prima.
+- Nessun traceback quando un file di stato è sostituito da una cartella o da una FIFO; la guida nomina gli elenchi di
+  ECC a inizio sessione.
+- `affected --since` sui 92,8 MB di cancelli del lab ora richiede circa 0,26 s (1.0: da 0,51 a 0,55 s).
+
+### Aggiornamento
+- Con questo sciame.sh, `install` e `update` portano la nuova cartella. A mano: prima `rm -rf sciame/extensions/ecc`,
+  poi `cp -R PACCHETTO/ecc sciame/extensions/ecc` (una copia in una cartella che esiste già annida la nuova dentro).
+- Poi `bash sciame/sciame.sh rigenera` (ECC.md e la skill swarmer-ecc sono copie generate), poi `ecc status`.
+
+### Limiti dichiarati (in ECC.md, «Tre limiti della lettura»)
+- Un `record-install` digitato dopo che l'intervallo del suo store si è chiuso apre il suo intervallo sospetto dal
+  proprio orario: le convocazioni fra la chiusura e quella riga non sono elencate. Usa `affected --since T`. Nemmeno la
+  1.0 le elenca.
+- Un orario illeggibile non apre nessun intervallo ed è nominato solo in `unreadable`; quali orari si leggono dipende da
+  Python (una `Z` finale e la forma compatta si leggono dalla 3.11, non dalla 3.8 alla 3.10). Scrivi gli orari come li
+  stampa `date -Is`.
+- Uno store copiato senza gli orari dei file si legge dall'ora della copia: usa `--seed STORE --since T` o `affected
+  --since T --until T`.
+- Tre frasi di ECC.md dicono ancora più di quanto il codice faccia, da correggere nella prossima versione: il paragrafo
+  sull'orologio nomina anche i casi dei primi due limiti fra quelli sicuri; «elenca di più finché quell'ora non è
+  passata» richiede un `restore --yes` successivo, a o dopo quell'ora; «ogni passo successivo rifiuta per nome uno
+  cambiato» non vale per `status`, che tace su un POST.tsv cambiato.
+- Un orologio spostato indietro di più dell'intero intervallo non è ancora rilevato: la risposta è `affected --since T
+  --until T` con gli orari che conosci.
+
 ## 5.3.3
 
 Una versione che contiene swarmer-ecc 1.0. Compatibile all'indietro: nessun cambio di cancelli, manifesti o formati di

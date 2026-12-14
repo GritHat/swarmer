@@ -1,0 +1,8 @@
+commit	item	never_adopt	runs	evidence
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/auto-update.md	6	scripts/auto-update.js	commands/auto-update.md:15
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/evolve.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/evolve.md:14
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/instinct-import.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/instinct-import.md:14
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/instinct-status.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/instinct-status.md:22
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/projects.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/projects.md:16
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/promote.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/promote.md:16
+4adeee6732a12d1540f49a4d50a38ce8c97f9a53	commands/prune.md	4	skills/continuous-learning-v2/scripts/instinct-cli.py	commands/prune.md:16
