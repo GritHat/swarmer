@@ -225,7 +225,7 @@ def e8_sources():
             heads.append(f"{p.relative_to(SOURCE)}: {first[:60]}")
     check(f"{L}: no docstring of the engine or of a wrapper states a version of swarmer as its own", not heads, heads)
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package follow it) is {v}.<patch>",
+    check(f"{L}: plugin.json (the Claude Code plugin follows it) is {v}.<patch>",
           re.fullmatch(rf"{re.escape(v)}\.\d+", plugin), plugin)
     for rel in ("engine/head.sh", "swarmer.sh", "sciame.sh"):
         second = (SOURCE / rel).read_text(encoding="utf-8").splitlines()[1]
