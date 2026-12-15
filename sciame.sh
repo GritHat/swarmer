@@ -23259,8 +23259,8 @@ def e8(swarms: dict, base: Path):
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package) is 5.3.4",
-          plugin.get("version") == "5.3.4", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.5",
+          plugin.get("version") == "5.3.5", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -23281,18 +23281,8 @@ def e8(swarms: dict, base: Path):
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
-        check(f"{L}: {name} has a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
-              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (4, 3, 2, 1, 0)), t[:200])
-    script = SOURCE / ".github" / "scripts" / "agensi.py"
-    if script.is_file() and (SOURCE / ".git").exists() and shutil.which("git"):
-        out_dir = base / "agensi-pkg"
-        rc, out = py(script, "--package", out_dir / "swarmer", "--api", base / "agensi-site")
-        skill = out_dir / "swarmer" / "SKILL.md"
-        ver = re.search(r"^version: (\S+)", skill.read_text(encoding="utf-8"), re.M) if skill.is_file() else None
-        check(f"{L}: the Agensi edition's package states 5.3", rc == 0 and ver and ver.group(1).startswith("5.3"),
-              (rc, out[-600:], ver and ver.group(1)))
-    else:
-        print(f"skip {L}: the Agensi package needs the git checkout")
+        check(f"{L}: {name} has a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
+              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (5, 4, 3, 2, 1, 0)), t[:200])
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -24576,13 +24566,13 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.4 (5.3.1, then the patches 5.3.2, 5.3.3 and 5.3.4)", plugin.get("version") == "5.3.4",
+    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.5)", plugin.get("version") == "5.3.5",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.4, then 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:5] == ["5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:5])
+        check(f"{L}: {name} opens with 5.3.5, then 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:6] == ["5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:6])
     import generate as G
     check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
@@ -25623,10 +25613,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.4", plugin.get("version") == "5.3.4", plugin.get("version"))
+    check("version: plugin.json is 5.3.5", plugin.get("version") == "5.3.5", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.4, then 5.3.3", heads[:2] == ["5.3.4", "5.3.3"], heads[:3])
+        check(f"version: {name} opens with 5.3.5, then 5.3.4", heads[:2] == ["5.3.5", "5.3.4"], heads[:3])
 
 
 def main():
@@ -28007,7 +27997,7 @@ def e8_sources():
             heads.append(f"{p.relative_to(SOURCE)}: {first[:60]}")
     check(f"{L}: no docstring of the engine or of a wrapper states a version of swarmer as its own", not heads, heads)
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package follow it) is {v}.<patch>",
+    check(f"{L}: plugin.json (the Claude Code plugin follows it) is {v}.<patch>",
           re.fullmatch(rf"{re.escape(v)}\.\d+", plugin), plugin)
     for rel in ("engine/head.sh", "swarmer.sh", "sciame.sh"):
         second = (SOURCE / rel).read_text(encoding="utf-8").splitlines()[1]

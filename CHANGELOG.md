@@ -2,6 +2,17 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.3.5
+
+A release that detaches the Agensi edition. Backward compatible: no engine, gate, manifest or file format change; the
+engine's version stays 5.3 and swarmer-ecc stays 1.0.1.
+
+- **The Agensi edition leaves the main project.** `agensi/`, `.github/scripts/agensi.py`, `mdhtml.py`, `docs_ui.*.md` and
+  the `agensi.yml` workflow are removed from `main`; the edition is frozen as it was in 5.3.4 on the branch `agensi`,
+  not kept updated. The catalog and documentation pages already on GitHub Pages stay as published and are no longer
+  regenerated. swarmer goes forward on GitHub with its extensions: swarmer-crossroads, swarmer-ecc and swarmer-propolis.
+- CI no longer builds the Agensi package; the tests that checked it are removed.
+
 ## 5.3.4
 
 A release that ships swarmer-ecc 1.0.1. Backward compatible: no gate, manifest or file format changes, and the engine's

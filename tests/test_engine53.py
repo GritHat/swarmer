@@ -867,8 +867,8 @@ def e8(swarms: dict, base: Path):
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin and the Agensi package) is 5.3.4",
-          plugin.get("version") == "5.3.4", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.5",
+          plugin.get("version") == "5.3.5", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -889,18 +889,8 @@ def e8(swarms: dict, base: Path):
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
-        check(f"{L}: {name} has a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
-              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (4, 3, 2, 1, 0)), t[:200])
-    script = SOURCE / ".github" / "scripts" / "agensi.py"
-    if script.is_file() and (SOURCE / ".git").exists() and shutil.which("git"):
-        out_dir = base / "agensi-pkg"
-        rc, out = py(script, "--package", out_dir / "swarmer", "--api", base / "agensi-site")
-        skill = out_dir / "swarmer" / "SKILL.md"
-        ver = re.search(r"^version: (\S+)", skill.read_text(encoding="utf-8"), re.M) if skill.is_file() else None
-        check(f"{L}: the Agensi edition's package states 5.3", rc == 0 and ver and ver.group(1).startswith("5.3"),
-              (rc, out[-600:], ver and ver.group(1)))
-    else:
-        print(f"skip {L}: the Agensi package needs the git checkout")
+        check(f"{L}: {name} has a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
+              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (5, 4, 3, 2, 1, 0)), t[:200])
 
 
 # ------------------------------------------------------------------------------------------------------------------

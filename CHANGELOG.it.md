@@ -2,6 +2,18 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.3.5
+
+Una versione che stacca l'edizione Agensi. Compatibile all'indietro: nessun cambiamento del motore, dei cancelli, dei
+manifesti o dei formati; la versione del motore resta 5.3 e swarmer-ecc resta 1.0.1.
+
+- **L'edizione Agensi esce dal progetto principale.** `agensi/`, `.github/scripts/agensi.py`, `mdhtml.py`,
+  `docs_ui.*.md` e il workflow `agensi.yml` sono tolti da `main`; l'edizione resta congelata com'era nella 5.3.4 sul
+  branch `agensi`, senza aggiornamenti. Il catalogo e le pagine di documentazione già su GitHub Pages restano come
+  pubblicati e non sono più rigenerati. swarmer va avanti su GitHub con le sue estensioni: swarmer-crossroads,
+  swarmer-ecc e swarmer-propolis.
+- La CI non costruisce più il pacchetto Agensi; i test che lo controllavano sono tolti.
+
 ## 5.3.4
 
 Una versione che contiene swarmer-ecc 1.0.1. Compatibile all'indietro: nessun cambio di cancelli, manifesti o formati di
