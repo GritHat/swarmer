@@ -1040,6 +1040,8 @@ def migration(base):
 def main():
     global FAKE_AGENTS, D
     with tempfile.TemporaryDirectory() as base:
+        # K-102: git never climbs out of the fixtures (a TMPDIR inside a repository would otherwise be found)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(Path(base).resolve().parent)
         ag = Path(base) / "_agents"
         ag.mkdir()
         for r in FAKE_ROLES:

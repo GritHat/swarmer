@@ -466,9 +466,10 @@ def battery(base: Path):
         rc, out = bash(SOURCE / "swarmer.sh", "-C", r, "update")
         after = tree(r)
         check("T6: update of the 5.0 with the 5.1", rc == 0, out)
-        check("T6: the same files in the project (names), and no folder of another target",
-              set(after) == set(before) and not any((r / d).exists() for d in (".codex", ".gemini", ".agents")),
-              sorted(set(after) ^ set(before))[:5])
+        new54 = {".claude/agents/swarmer-generalist.md"}   # 5.4 (C-1): the one new card
+        check("T6: the same files in the project (names), plus the 5.4 generalist card, and no folder of another target",
+              set(after) == set(before) | new54 and not any((r / d).exists() for d in (".codex", ".gemini", ".agents")),
+              sorted(set(after) ^ (set(before) | new54))[:5])
         check("T6: the agents byte for byte", all(after[k] == before[k] for k in before if k.startswith(".claude/agents/")),
               [k for k in before if k.startswith(".claude/agents/") and after.get(k) != before[k]][:3])
         check("T6: config.json and CLAUDE.md as they were", after["CLAUDE.md"] == before["CLAUDE.md"]

@@ -7,7 +7,9 @@ Codex, Antigravity, Gemini CLI e ogni strumento che legge `AGENTS.md` e le Agent
 per una richiesta, con una di otto strategie. I ruoli sono **professionisti** (le competenze generali) e
 **sottoprofessionisti** (le loro specializzazioni), in un database unico, in inglese e, se si vuole, nelle altre lingue della skill. Tutta la skill
 (documenti, database e motore) sta in un file solo, `swarmer.sh`, con la sola bash e la libreria standard di Python.
-La versione 5.3 aggiunge le regole 3 dei cancelli, che leggono dai sigilli l'ordine dei controlli di un ramo e legano
+La versione 5.4 aggiunge la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0
+e rifiuta, prima di ogni scrittura, quello che non sa leggere), la corsia rapida (`corsia`) con la scheda del
+generalista, l'istantanea `criteri` di un contratto e un avvio più breve dei comandi delle estensioni; la 5.3 ha aggiunto le regole 3 dei cancelli, che leggono dai sigilli l'ordine dei controlli di un ramo e legano
 ogni cancello al contratto, i giri nuovi di un ramo e della chiusura, le sentinelle di ogni fase con la consegna
 scritta dal motore e una numerazione sola delle contraddizioni di una convocazione; la 5.2 ha aggiunto le estensioni facoltative,
 la prima delle quali è incroci (le decisioni di un progetto come grafo, e la via del ritorno a un bivio a monte), e

@@ -29,6 +29,10 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
   extensions [--add X] [--remove X]  the extensions: without options the enabled and the available ones; --add
                                enables one (its skill, its documents, its block in every strategy skill), --remove
                                disables it (its state folder stays, it is the project's)
+  lane check|record DIFF [--user U-… --pin COMMIT]  the fast lane (convene.py lane): check says auto, user or
+                               convene for a diff; record enters an allowed one in the debt ledger; never a
+                               verdict, a gate or a seal
+  criteria CONVENING           the live and superseded criteria of a convening's contract (convene.py criteria)
 
 Abbreviated options are not accepted: write them in full. The Italian names of the commands and options
 (installa, aggiorna, --cartella, …) work in every installation.

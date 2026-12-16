@@ -48,6 +48,10 @@ RESERVED = set(STRATEGIES) | C.RESERVED_IT | {"local", "light"}
 PREFIX_ALT = "|".join(C.AGENT_PREFIXES)
 TITLE = re.compile(r"^### ([0-9]+(?:\.[0-9]+)?)\. (.+?) — `(?:" + PREFIX_ALT + r")-([a-z0-9-]+)`\s*$")
 TEXT_FIELDS = ("name", "short", "keywords", "body")
+# 5.4 (C-1): the plain role for quick tasks. It is numbered after every other entry, so that adding it moves no
+# existing card number (its core is not the last one).
+GENERALIST_ID = "generalist"
+NUMBERED_LAST = (GENERALIST_ID,)
 CONTROL = re.compile(r"[\x00-\x1f\x7f  ]")
 
 
@@ -157,6 +161,23 @@ def english_problems(entry: dict) -> list[str]:
     return text_problems((entry.get("texts") or {}).get("en"), str(entry.get("id", "?")), "en")
 
 
+def former_problems(v: dict, where: str) -> list[str]:
+    """5.4 (R-1): `former`, the other ids of an entry or a core (absent == []), is a sorted list of unique ASCII ids,
+    none equal to the entry's own id. The cross-entry rules (no clash with another id, a strategy, a command word)
+    are resolver.check_names'."""
+    if "former" not in v:
+        return []
+    f = v["former"]
+    if not isinstance(f, list) or not all(isinstance(x, str) for x in f):
+        return [f"{where}: «former» is not a list of ids"]
+    errors = [f"{where}: former id «{x}» not matching {ID_RE.pattern}" for x in f if not (x.isascii() and ID_RE.match(x))]
+    if f != sorted(set(f)):
+        errors.append(f"{where}: «former» is not sorted or has a duplicate")
+    if v.get("id") in f:
+        errors.append(f"{where}: «former» contains the entry's own id")
+    return errors
+
+
 def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQUIRED) -> list[str]:
     """The errors of the database: structure, ids, parents, cores, texts. The languages of `required` (English, by
     default: the public database, K.1) are mandatory for every entry; every other language present in an entry, and
@@ -171,6 +192,7 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
         for l in required:
             if not n.get("texts", {}).get(l, {}).get("name"):
                 errors.append(f"core {n.get('id')}: name missing in «{l}»")
+        errors += former_problems(n, f"core {n.get('id')}")
     seen, by_id = set(), {}
     for i, v in enumerate(d["entries"]):
         s = v.get("id", "")
@@ -185,6 +207,7 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
         by_id[s] = v
         if v.get("type") not in TYPES:
             errors.append(f"{where}: type «{v.get('type')}» not in {TYPES}")
+        errors += former_problems(v, where)
         if v.get("status", "active") not in STATUSES:
             errors.append(f"{where}: status «{v.get('status')}» not in {STATUSES}")
         if v.get("core") not in cores:
@@ -225,21 +248,30 @@ def reserved_ids(d: dict) -> list[str]:
 
 def ordered(d: dict) -> list[dict]:
     """The active entries in order: by core, the professionals in the order of the database, each followed by its
-    sub-professionals. Assigns the number: «7» to a professional, «7.2» to its second sub-professional."""
+    sub-professionals. Assigns the number: «7» to a professional, «7.2» to its second sub-professional. The entries of
+    NUMBERED_LAST (5.4: the generalist) come after all the others, in the order of the cores, so they move no number."""
     active = [v for v in d["entries"] if v.get("status", "active") == "active"]
     children = {}
     for v in active:
         if v["type"] == "subprofessional":
             children.setdefault(v["parent"], []).append(v)
-    out, n = [], 0
+    out, n, last = [], 0, []
     for core in d["cores"]:
         for v in active:
             if v["type"] != "professional" or v["core"] != core["id"]:
+                continue
+            if v["id"] in NUMBERED_LAST:
+                last.append(v)
                 continue
             n += 1
             out.append(dict(v, number=str(n)))
             for k, f in enumerate(children.get(v["id"], []), 1):
                 out.append(dict(f, number=f"{n}.{k}"))
+    for v in last:
+        n += 1
+        out.append(dict(v, number=str(n)))
+        for k, f in enumerate(children.get(v["id"], []), 1):
+            out.append(dict(f, number=f"{n}.{k}"))
     return out
 
 

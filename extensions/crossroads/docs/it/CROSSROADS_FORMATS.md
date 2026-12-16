@@ -1,11 +1,11 @@
-# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.0
+# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.1
 
 Questo documento è il contratto tra incroci e chiunque lo usi (compresa la prossima estensione). §1–§6 traducono il
 testo sigillato dei formati della convocazione crossroads-r2 (fetta 1); il testo che fa fede è quello inglese,
 `CROSSROADS_FORMATS.md`, riportato parola per parola. I percorsi citati (`f4/…`, `work/…`) sono l'archivio di progetto
 di quelle convocazioni, lasciati come furono scritti. §7 è l'interfaccia per chi consuma, §8 il glossario, §9 i corpi
 dei tre record, §10 l'emendamento F, che cambia §3 dove lo dice ed è l'unico testo a farlo. Dove §1–§6 e §10 non
-concordano vale §10. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
+concordano vale §10. §11 (1.1) cambia i nodi valore `who:` di §2 e la lettura delle sorgenti, e nient'altro. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
 `.swarmer/` del progetto (in italiano `.sciame/`); i nomi al suo interno sono canonici in ogni lingua (per esempio
 `crossroads/view/graph.jsonl` è `.sciame/incroci/view/graph.jsonl` in un'installazione italiana).
 
@@ -250,3 +250,17 @@ prova di `tests/test_crossroads.py` che la controlla.
 - **F-7, voci minori.** `stage` rifiuta ogni percorso con una componente `.git`, oltre alla radice, alla cartella di
   stato e ai percorsi fuori dalla radice. Una convocazione o una giuria trovata sotto la profondità di lettura (fino a
   tre livelli) dà il rilievo di rapporto SOURCE-SKIPPED, mai il silenzio. Prove: `B4 stage`, `F-7 SOURCE-SKIPPED`.
+
+## 11. incroci 1.1 (sciame >=5.4)
+- **X-1, `who:` attraverso R.** Un nodo valore `who:<ruolo>` porta l'id canonico del ruolo: `<ruolo>` passa per
+  `resolver.canon("role", …)` del motore (sciame 5.4), così un id precedente dà l'id che il database scrive
+  (`who:arbiter` e `who:arbitro` sono un solo nodo, `who:arbitro`). Un token che R non conosce (`user`, `coordinator`,
+  un ruolo locale) e un id di nucleo usato come ruolo restano come scritti. Vale per ogni `by` (triage, selezione,
+  giuria, record U e N) e per ogni token `who:` delle evidenze. I record non vengono mai riscritti: l'id canonico esiste
+  solo nella vista.
+- **X-2, un solo prefisso.** Un `BY` scritto `who:<ruolo>` non riceve un secondo prefisso: `BY user` e `BY who:user`
+  danno entrambi `who:user`, mai `who:who:user`.
+- **X-1, la chiave marcatore.** Un MANIFEST(O).json, jury.json/giuria.json o OUTCOME/ESITO json che al primo livello
+  porta la chiave marcatore di un contenitore 6.0 (`ids`, in italiano `sigle`) è rifiutato, mai raccolto come chiave
+  sconosciuta: SOURCE-ERROR (bloccante) su quella sorgente, che non dà nodi. Le altre chiavi sconosciute si raccolgono
+  come in 1.0.

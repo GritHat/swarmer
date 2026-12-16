@@ -848,27 +848,27 @@ def e6(s: Swarm, base: Path):
 
 
 # ------------------------------------------------------------------------------------------------------------------
-# E8 (ENG-14): the version, 5.3 everywhere it is stated
+# E8 (ENG-14): the version, 5.4 everywhere it is stated
 # ------------------------------------------------------------------------------------------------------------------
 
 def e8(swarms: dict, base: Path):
     L = "E8"
     for lang, s in swarms.items():
         v = (s.swarm / "VERSION").read_text(encoding="utf-8").split()
-        check(f"{L} [{lang}]: the installed VERSION says 5.3", v[:1] == ["5.3"], v)
-        check(f"{L} [{lang}]: the catalog says 5.3", s.cat.get("version") == "5.3", s.cat.get("version"))
+        check(f"{L} [{lang}]: the installed VERSION says 5.4", v[:1] == ["5.4"], v)
+        check(f"{L} [{lang}]: the catalog says 5.4", s.cat.get("version") == "5.4", s.cat.get("version"))
         rc, out = s.run("--help")
-        check(f"{L} [{lang}]: convene --help says swarmer 5.3", "swarmer 5.3" in out, out[:300])
+        check(f"{L} [{lang}]: convene --help says swarmer 5.4", "swarmer 5.4" in out, out[:300])
         c, _ = s.prepare()
-        check(f"{L} [{lang}]: a new convening's manifest records 5.3", s.manifest(c).get("version") == "5.3",
+        check(f"{L} [{lang}]: a new convening's manifest records 5.4", s.manifest(c).get("version") == "5.4",
               s.manifest(c).get("version"))
         for w in ("convene.py", "jury.py"):
             t = (s.swarm / w).read_text(encoding="utf-8")
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.6",
-          plugin.get("version") == "5.3.6", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin) is 5.4.0",
+          plugin.get("version") == "5.4.0", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -880,10 +880,10 @@ def e8(swarms: dict, base: Path):
               not any(re.search(r"(swarmer|sciame)\s+5\.[0-2]\b", x) for x in head), head)
     for sh in ("swarmer.sh", "sciame.sh"):
         t = (SOURCE / sh).read_text(encoding="utf-8").split("\n", 3)[1]
-        check(f"{L}: {sh} says version 5.3 in its head", "5.3" in t, t)
+        check(f"{L}: {sh} says version 5.4 in its head", "5.4" in t, t)
     for lang in ("en", "it"):
         t = (SOURCE / "docs" / lang / "README.md").read_text(encoding="utf-8").split("\n", 1)[0]
-        check(f"{L}: docs/{lang}/README.md says 5.3", "5.3" in t, t)
+        check(f"{L}: docs/{lang}/README.md says 5.4", "5.4" in t, t)
         t = (SOURCE / "docs" / lang / "PIPELINE.md").read_text(encoding="utf-8")[:600]
         check(f"{L}: docs/{lang}/PIPELINE.md's status says 5.3", re.search(r"(Version|Versione) 5\.3", t), t)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):

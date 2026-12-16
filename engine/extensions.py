@@ -44,7 +44,7 @@ _MODULES: dict = {}
 RESERVED = frozenset({"install", "update", "single", "fan-out", "classic", "jury", "light-jury", "full", "plenary",
                       "expert", "auto", "help", "language", "roles", "professionals", "check", "regenerate", "remove",
                       "targets", "instructions", "models", "requests", "count", "approve", "propose", "build", "verify",
-                      "tests", "import-cards", "translate", "extensions"})
+                      "tests", "import-cards", "translate", "extensions", "lane", "criteria"})   # 5.4: C-1, C-2
 
 
 class Error(C.Error):
@@ -277,3 +277,77 @@ def block(swarm, name: str, lang: str, ref: str) -> str:
             if b in blocks:
                 return blocks[b]
     raise Error(f"{FOLDER}/{name}/docs/{lang}/{doc}: the block «{b}» is missing")
+
+
+# --- 5.4 (P-1): the short way of `swarmer.sh <extension command>` ---
+
+def _texts(swarm: Path, lang: str) -> dict:
+    """The core texts of the language over the English ones (as generate.i18n, without importing generate)."""
+    out = {}
+    for l in dict.fromkeys(("en", lang)):
+        p = Path(swarm) / "i18n" / f"{l}.json"
+        if p.is_file():
+            for k, v in json.loads(p.read_text(encoding="utf-8")).items():
+                out[k] = {**out[k], **v} if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def dispatch(argv: list) -> "int | None":
+    """P-1 (U-222833188fe1): head.sh hands `--swarm <swarm> <word> …` here. When <word> is an extension command (or an
+    alias of one), the extension's entry runs without compiling swarmer.py, its parser tree, convene, jury and the
+    other extensions (B8: ~200 ms of the 5.3.6 dispatch); every module still compiled from its source (K-100). Else
+    None, and the caller runs swarmer.py unchanged. Same checks as swarmer.py's pre-dispatch: the alias collisions of
+    the command namespace (its parsers are not built here, so only that namespace is checked; `check` and `verify` run
+    the full check), the extension enabled in an installation."""
+    import aliases as A
+    import paths as S
+    if len(argv) < 3 or argv[0] != "--swarm":
+        return None
+    swarm = Path(argv[1]).resolve()
+    if not (swarm / "i18n").is_dir() or not (swarm / "engine" / "swarmer.py").is_file():
+        return None
+    try:
+        al = A.load(swarm)
+        own = command_owner(swarm, al, argv[2])
+    except (C.Error, OSError, ValueError):
+        return None
+    if not own:
+        return None
+    lang = C.language(swarm)
+    t = _texts(swarm, lang)
+    prefix = str(t.get("cli_prefix", "swarmer: "))
+    per_lang = A.per_language(swarm)
+    union = {"commands": {}, "options": {}, "values": {}}
+    for sec in per_lang.values():
+        for c, names in sec["commands"].items():
+            union["commands"].setdefault(c, [])
+            union["commands"][c] += [x for x in names if x not in union["commands"][c]]
+    bad = A.collisions({**per_lang, "all": union}, {"swarmer": {"commands": sorted(RESERVED | set(commands(swarm)))}})
+    if bad:
+        print(prefix + "\n".join(bad), file=sys.stderr)
+        return 1
+    name, command = own
+    try:
+        root_file = next((swarm / n for n in ("ROOT", C.STATE_NAMES["ROOT"]) if (swarm / n).exists()), None)
+        fab = any((swarm / n).exists() for n in ("FACTORY.json", C.STATE_NAMES["FACTORY.json"]))
+        if root_file is not None and root_file.is_file() and fab:
+            root = (swarm / root_file.read_text(encoding="utf-8").strip()).resolve()
+            if name not in enabled(root):
+                return None   # swarmer.py writes the refusal, with the command in the user's language
+        else:
+            root = Path.cwd()
+        ctx = {"swarm": swarm, "root": root, "lang": lang, "state": S.state_dir(root, lang),
+               "i18n": i18n(swarm, name, lang)}
+        return int(entry(swarm, name, command).main(argv[3:], ctx) or 0)
+    except C.Error as e:
+        print(f"{prefix}{e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":   # head.sh (5.4): the extension commands here, every other command to swarmer.py
+    _rc = dispatch(sys.argv[1:])
+    if _rc is not None:
+        sys.exit(_rc)
+    import runpy
+    sys.argv[0] = str(_HERE / "swarmer.py")
+    runpy.run_path(sys.argv[0], run_name="__main__")

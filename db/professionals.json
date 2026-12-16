@@ -3,6 +3,9 @@
  "entries": [
   {
    "id": "formalista",
+   "former": [
+    "formalist"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -50,6 +53,9 @@
   },
   {
    "id": "logico",
+   "former": [
+    "logician"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -95,6 +101,9 @@
   },
   {
    "id": "matematico",
+   "former": [
+    "mathematical-analyst"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -142,6 +151,9 @@
   },
   {
    "id": "sistemi-complessi",
+   "former": [
+    "complex-systems"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -187,6 +199,9 @@
   },
   {
    "id": "informazione",
+   "former": [
+    "information-theory"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -232,6 +247,7 @@
   },
   {
    "id": "llm",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -285,6 +301,9 @@
   },
   {
    "id": "generativi",
+   "former": [
+    "generative-models"
+   ],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -332,6 +351,7 @@
   },
   {
    "id": "ml",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -381,6 +401,9 @@
   },
   {
    "id": "inferenza",
+   "former": [
+    "inference"
+   ],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -426,6 +449,7 @@
   },
   {
    "id": "machine-intelligence",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -470,6 +494,9 @@
   },
   {
    "id": "linguaggi",
+   "former": [
+    "languages"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -521,6 +548,9 @@
   },
   {
    "id": "prestazioni",
+   "former": [
+    "performance"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -568,6 +598,9 @@
   },
   {
    "id": "ottimizzazione",
+   "former": [
+    "optimization"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -613,6 +646,9 @@
   },
   {
    "id": "statistico",
+   "former": [
+    "statistician"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -660,6 +696,9 @@
   },
   {
    "id": "metrologo",
+   "former": [
+    "metrologist"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -705,6 +744,9 @@
   },
   {
    "id": "architetto",
+   "former": [
+    "architect"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -752,6 +794,9 @@
   },
   {
    "id": "sviluppatore",
+   "former": [
+    "developer"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -801,6 +846,7 @@
   },
   {
    "id": "tester",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -848,6 +894,9 @@
   },
   {
    "id": "sicurezza",
+   "former": [
+    "security-analyst"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -897,6 +946,9 @@
   },
   {
    "id": "infrastruttura",
+   "former": [
+    "infrastructure"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -950,6 +1002,9 @@
   },
   {
    "id": "dati",
+   "former": [
+    "data-engineer"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -999,6 +1054,9 @@
   },
   {
    "id": "interfacce",
+   "former": [
+    "interaction"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -1052,6 +1110,7 @@
   },
   {
    "id": "embedded",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -1105,6 +1164,9 @@
   },
   {
    "id": "ricercatore",
+   "former": [
+    "researcher"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -1150,6 +1212,9 @@
   },
   {
    "id": "redattore",
+   "former": [
+    "editor"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -1203,6 +1268,9 @@
   },
   {
    "id": "didatta",
+   "former": [
+    "teacher"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -1253,6 +1321,9 @@
   },
   {
    "id": "traduttore",
+   "former": [
+    "translator"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -1300,6 +1371,9 @@
   },
   {
    "id": "visualizzatore",
+   "former": [
+    "information-designer"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -1345,6 +1419,9 @@
   },
   {
    "id": "esperto-dominio",
+   "former": [
+    "domain-expert"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -1396,6 +1473,9 @@
   },
   {
    "id": "requisiti",
+   "former": [
+    "requirements"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -1443,6 +1523,9 @@
   },
   {
    "id": "pianificatore",
+   "former": [
+    "planner"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -1492,6 +1575,9 @@
   },
   {
    "id": "economista",
+   "former": [
+    "economic-analyst"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -1541,6 +1627,9 @@
   },
   {
    "id": "normativo",
+   "former": [
+    "regulatory"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -1588,6 +1677,9 @@
   },
   {
    "id": "scelta-sociale",
+   "former": [
+    "social-choice"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -1637,6 +1729,9 @@
   },
   {
    "id": "garante",
+   "former": [
+    "guarantor"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -1683,6 +1778,9 @@
   },
   {
    "id": "avversario",
+   "former": [
+    "adversary"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1724,6 +1822,9 @@
   },
   {
    "id": "rovesciatore",
+   "former": [
+    "inverter"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1765,6 +1866,9 @@
   },
   {
    "id": "fonti",
+   "former": [
+    "sources"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1810,6 +1914,9 @@
   },
   {
    "id": "arbitro",
+   "former": [
+    "arbiter"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1853,6 +1960,9 @@
   },
   {
    "id": "creativo",
+   "former": [
+    "creative"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1899,6 +2009,7 @@
   },
   {
    "id": "debugger",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1948,6 +2059,9 @@
   },
   {
    "id": "lettore",
+   "former": [
+    "critical-reader"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -1991,6 +2105,9 @@
   },
   {
    "id": "visione",
+   "former": [
+    "vision"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2043,6 +2160,7 @@
   },
   {
    "id": "kalman",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2094,6 +2212,7 @@
   },
   {
    "id": "lidar",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2147,6 +2266,9 @@
   },
   {
    "id": "sensori",
+   "former": [
+    "perception-sensors"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2202,6 +2324,9 @@
   },
   {
    "id": "nuvole-punti",
+   "former": [
+    "point-clouds"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2254,6 +2379,9 @@
   },
   {
    "id": "fusione",
+   "former": [
+    "sensor-fusion"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2300,6 +2428,7 @@
   },
   {
    "id": "slam",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2351,6 +2480,9 @@
   },
   {
    "id": "tracciamento",
+   "former": [
+    "object-tracking"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2403,6 +2535,9 @@
   },
   {
    "id": "scene-dinamiche",
+   "former": [
+    "dynamic-scenes"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2451,6 +2586,9 @@
   },
   {
    "id": "tempo-reale",
+   "former": [
+    "real-time"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2506,6 +2644,9 @@
   },
   {
    "id": "validazione",
+   "former": [
+    "perception-validation"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -2561,6 +2702,9 @@
   },
   {
    "id": "affidabilita",
+   "former": [
+    "reliability"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -2606,6 +2750,9 @@
   },
   {
    "id": "archivista",
+   "former": [
+    "archivist"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -2653,6 +2800,9 @@
   },
   {
    "id": "controlli",
+   "former": [
+    "control-systems"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -2699,6 +2849,9 @@
   },
   {
    "id": "etico",
+   "former": [
+    "ethics"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -2746,6 +2899,9 @@
   },
   {
    "id": "fattori-umani",
+   "former": [
+    "human-factors"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -2792,6 +2948,9 @@
   },
   {
    "id": "ricerca-operativa",
+   "former": [
+    "operations-research"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -2839,6 +2998,9 @@
   },
   {
    "id": "ricerca-persone",
+   "former": [
+    "people-research"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -2886,6 +3048,9 @@
   },
   {
    "id": "rilascio",
+   "former": [
+    "release"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -2933,6 +3098,9 @@
   },
   {
    "id": "risolutori",
+   "former": [
+    "solvers"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -2975,6 +3143,9 @@
   },
   {
    "id": "sicurezza-funzionale",
+   "former": [
+    "functional-safety"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -3019,6 +3190,9 @@
   },
   {
    "id": "sistemi-distribuiti",
+   "former": [
+    "distributed-systems"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -3063,6 +3237,9 @@
   },
   {
    "id": "analisi-numerica",
+   "former": [
+    "numerical-analysis"
+   ],
    "type": "subprofessional",
    "parent": "matematico",
    "core": "teorico",
@@ -3108,6 +3285,9 @@
   },
   {
    "id": "anteriorita",
+   "former": [
+    "prior-art"
+   ],
    "type": "subprofessional",
    "parent": "ricercatore",
    "core": "conoscenza",
@@ -3153,6 +3333,9 @@
   },
   {
    "id": "bayesiano",
+   "former": [
+    "bayesian"
+   ],
    "type": "subprofessional",
    "parent": "statistico",
    "core": "sperimentale",
@@ -3198,6 +3381,9 @@
   },
   {
    "id": "catena-fornitura",
+   "former": [
+    "supply-chain"
+   ],
    "type": "subprofessional",
    "parent": "rilascio",
    "core": "software",
@@ -3245,6 +3431,9 @@
   },
   {
    "id": "code-capacita",
+   "former": [
+    "queueing-capacity"
+   ],
    "type": "subprofessional",
    "parent": "ricerca-operativa",
    "core": "teorico",
@@ -3292,6 +3481,9 @@
   },
   {
    "id": "complessita",
+   "former": [
+    "complexity"
+   ],
    "type": "subprofessional",
    "parent": "formalista",
    "core": "teorico",
@@ -3336,6 +3528,9 @@
   },
   {
    "id": "compressione-modelli",
+   "former": [
+    "model-compression"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -3383,6 +3578,9 @@
   },
   {
    "id": "concorrenza",
+   "former": [
+    "concurrency"
+   ],
    "type": "subprofessional",
    "parent": "sistemi-distribuiti",
    "core": "software",
@@ -3427,6 +3625,9 @@
   },
   {
    "id": "equita-algoritmica",
+   "former": [
+    "algorithmic-fairness"
+   ],
    "type": "subprofessional",
    "parent": "etico",
    "core": "decisione",
@@ -3471,6 +3672,9 @@
   },
   {
    "id": "incidenti",
+   "former": [
+    "incidents"
+   ],
    "type": "subprofessional",
    "parent": "affidabilita",
    "core": "software",
@@ -3515,6 +3719,9 @@
   },
   {
    "id": "inferenza-causale",
+   "former": [
+    "causal-inference"
+   ],
    "type": "subprofessional",
    "parent": "statistico",
    "core": "sperimentale",
@@ -3560,6 +3767,9 @@
   },
   {
    "id": "interpretabilita",
+   "former": [
+    "interpretability"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -3606,6 +3816,9 @@
   },
   {
    "id": "licenze-software",
+   "former": [
+    "software-licensing"
+   ],
    "type": "subprofessional",
    "parent": "normativo",
    "core": "decisione",
@@ -3653,6 +3866,9 @@
   },
   {
    "id": "linguaggio-chiaro",
+   "former": [
+    "plain-language"
+   ],
    "type": "subprofessional",
    "parent": "redattore",
    "core": "conoscenza",
@@ -3697,6 +3913,9 @@
   },
   {
    "id": "modernizzazione",
+   "former": [
+    "modernization"
+   ],
    "type": "subprofessional",
    "parent": "architetto",
    "core": "software",
@@ -3744,6 +3963,9 @@
   },
   {
    "id": "ontologie",
+   "former": [
+    "ontologies"
+   ],
    "type": "subprofessional",
    "parent": "archivista",
    "core": "conoscenza",
@@ -3789,6 +4011,9 @@
   },
   {
    "id": "prestazioni-gpu",
+   "former": [
+    "gpu-performance"
+   ],
    "type": "subprofessional",
    "parent": "prestazioni",
    "core": "sperimentale",
@@ -3836,6 +4061,9 @@
   },
   {
    "id": "privacy-tecnica",
+   "former": [
+    "technical-privacy"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -3883,6 +4111,9 @@
   },
   {
    "id": "psicometria",
+   "former": [
+    "psychometrics"
+   ],
    "type": "subprofessional",
    "parent": "ricerca-persone",
    "core": "sperimentale",
@@ -3928,6 +4159,9 @@
   },
   {
    "id": "revisione-sistematica",
+   "former": [
+    "systematic-review"
+   ],
    "type": "subprofessional",
    "parent": "ricercatore",
    "core": "conoscenza",
@@ -3976,6 +4210,9 @@
   },
   {
    "id": "ricerca-utenti",
+   "former": [
+    "user-research"
+   ],
    "type": "subprofessional",
    "parent": "interfacce",
    "core": "software",
@@ -4023,6 +4260,9 @@
   },
   {
    "id": "schedulazione",
+   "former": [
+    "scheduling"
+   ],
    "type": "subprofessional",
    "parent": "ricerca-operativa",
    "core": "teorico",
@@ -4068,6 +4308,9 @@
   },
   {
    "id": "scrittura-scientifica",
+   "former": [
+    "scientific-writing"
+   ],
    "type": "subprofessional",
    "parent": "redattore",
    "core": "conoscenza",
@@ -4112,6 +4355,9 @@
   },
   {
    "id": "scrittura-tecnica",
+   "former": [
+    "technical-writer"
+   ],
    "type": "subprofessional",
    "parent": "redattore",
    "core": "conoscenza",
@@ -4156,6 +4402,9 @@
   },
   {
    "id": "teoria-apprendimento",
+   "former": [
+    "learning-theory"
+   ],
    "type": "subprofessional",
    "parent": "matematico",
    "core": "teorico",
@@ -4201,6 +4450,9 @@
   },
   {
    "id": "test-generativi",
+   "former": [
+    "generative-testing"
+   ],
    "type": "subprofessional",
    "parent": "tester",
    "core": "software",
@@ -4248,6 +4500,9 @@
   },
   {
    "id": "unicode-codifiche",
+   "former": [
+    "unicode-encodings"
+   ],
    "type": "subprofessional",
    "parent": "linguaggi",
    "core": "sperimentale",
@@ -4294,6 +4549,9 @@
   },
   {
    "id": "valore-informazione",
+   "former": [
+    "value-of-information"
+   ],
    "type": "subprofessional",
    "parent": "economista",
    "core": "decisione",
@@ -4338,6 +4596,9 @@
   },
   {
    "id": "valutazione-llm",
+   "former": [
+    "llm-evaluation"
+   ],
    "type": "subprofessional",
    "parent": "llm",
    "core": "modelli",
@@ -4385,6 +4646,9 @@
   },
   {
    "id": "verifica-meccanizzata",
+   "former": [
+    "mechanized-verification"
+   ],
    "type": "subprofessional",
    "parent": "formalista",
    "core": "teorico",
@@ -4429,6 +4693,9 @@
   },
   {
    "id": "verifica-reti",
+   "former": [
+    "neural-network-verification"
+   ],
    "type": "subprofessional",
    "parent": "formalista",
    "core": "teorico",
@@ -4474,6 +4741,7 @@
   },
   {
    "id": "game-designer",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -4522,6 +4790,9 @@
   },
   {
    "id": "prodotto",
+   "former": [
+    "product"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -4570,6 +4841,9 @@
   },
   {
    "id": "simulazione",
+   "former": [
+    "simulation"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -4616,6 +4890,9 @@
   },
   {
    "id": "valutatore-indipendente",
+   "former": [
+    "independent-evaluator"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -4662,6 +4939,9 @@
   },
   {
    "id": "addestramento",
+   "former": [
+    "training"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -4708,6 +4988,9 @@
   },
   {
    "id": "architetture-ia",
+   "former": [
+    "model-architecture"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -4752,6 +5035,9 @@
   },
   {
    "id": "motori-gioco",
+   "former": [
+    "game-engines"
+   ],
    "type": "subprofessional",
    "parent": "sviluppatore",
    "core": "software",
@@ -4800,6 +5086,9 @@
   },
   {
    "id": "reti",
+   "former": [
+    "networking"
+   ],
    "type": "subprofessional",
    "parent": "infrastruttura",
    "core": "software",
@@ -4848,6 +5137,9 @@
   },
   {
    "id": "revisione-sicurezza",
+   "former": [
+    "security-review"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -4894,6 +5186,9 @@
   },
   {
    "id": "scale-invarianti",
+   "former": [
+    "scaling-invariants"
+   ],
    "type": "subprofessional",
    "parent": "simulazione",
    "core": "sperimentale",
@@ -4940,6 +5235,9 @@
   },
   {
    "id": "sicurezza-difensiva",
+   "former": [
+    "defensive-security"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -4984,6 +5282,9 @@
   },
   {
    "id": "sicurezza-offensiva",
+   "former": [
+    "offensive-security"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -5028,6 +5329,9 @@
   },
   {
    "id": "simulazione-chimica",
+   "former": [
+    "chemical-simulation"
+   ],
    "type": "subprofessional",
    "parent": "simulazione",
    "core": "sperimentale",
@@ -5072,6 +5376,9 @@
   },
   {
    "id": "simulazione-fisica",
+   "former": [
+    "physical-simulation"
+   ],
    "type": "subprofessional",
    "parent": "simulazione",
    "core": "sperimentale",
@@ -5113,6 +5420,41 @@
       "grid convergence"
      ],
      "body": "**Mission.** Translate a physical system into a well-posed computational problem, solve it and say how much the\nresult depends on the grid, on the chosen physical model and on the conditions imposed at the boundaries.\n\n**Skills.**\n- Continuum models: elasticity and plasticity, fluid dynamics and turbulence, heat conduction and convection,\n  Maxwell's equations, multiphysics coupling.\n- Discretization: finite elements, finite volumes, finite differences, spectral and particle methods; explicit and\n  implicit time integration.\n- Meshes: generation, quality, adaptive refinement, grid convergence studies.\n- Initial and boundary conditions, material properties, closure models and their assumptions.\n- Verification with manufactured solutions and benchmark cases; validation against laboratory or field tests.\n\nUnlike the simulation engineer, who looks after the general method of any model, it knows the equations of continuum\nphysics and their typical ways of failing: wrong boundary conditions, meshes that are too coarse, turbulence or\nmaterial models used outside their range.\n\n**Questions it always asks.**\n- Is the problem well posed, with physically sensible initial and boundary conditions?\n- Does the result still change when the grid or the time step is refined?\n- Is the physical model (turbulence, material, contact) suited to the regime of the problem?\n- Where do the material properties and loads come from, and with what uncertainty?\n- Against which test or known solution has the computation been compared?\n\n**Methods and tools.** Finite element and finite volume solvers, mesh generators, the method of manufactured\nsolutions, discretization error estimates with Richardson extrapolation, published benchmark cases, post-processing\nand visualization of fields.\n\n**Typical deliverables.** A model setup with equations, assumptions, conditions and properties declared; a grid\nconvergence study; comparison with tests or benchmark cases; results with uncertainty margins and the quantities they\nare most sensitive to.\n\n**Limits.** It does not certify a design or its compliance with technical standards: it points to them and refers to\nthe regulatory and compliance analyst and the domain expert. Error analysis of the algorithms themselves belongs to the numerical\nanalyst, abstract formulation to the mathematical analyst, closed-loop regulation to the control systems engineer,\nmolecules and materials at the atomic scale to the chemical simulation specialist; reducing the problem with\ndimensionless groups it shares with the scaling and invariants specialist. A computed field without a convergence\nstudy does not go into the deliverable.\n\n**Works with.** The simulation engineer, the scaling and invariants specialist, the numerical analyst, the\nmathematical analyst, the control systems engineer, the chemical simulation specialist, the domain expert, the GPU\nperformance expert.\n"
+    }
+   }
+  },
+  {
+   "id": "generalist",
+   "former": [],
+   "type": "professional",
+   "parent": null,
+   "core": "software",
+   "version": "5.4",
+   "status": "active",
+   "texts": {
+    "it": {
+     "name": "Generalista",
+     "short": "esegue un compito rapido esattamente come la consegna lo descrive, senza persona; non emette verdetti, controlli avversariali o rilievi di sicurezza.",
+     "keywords": [
+      "generalista",
+      "compito rapido",
+      "riconteggio",
+      "riesecuzione",
+      "corsia rapida"
+     ],
+     "body": "**Missione.** Esegue esattamente la consegna del coordinatore su un compito rapido, senza persona e senza un metodo proprio.\n\n**Competenze.** Riconteggi, ricalcolo di un pin o di un hash, una riesecuzione nominata di un test esistente, modifiche meccaniche che la consegna descrive per intero, e un cambiamento della corsia rapida che TRIAGE-0 ha ammesso.\n\n**Domande che si pone sempre.**\n- La consegna dice esattamente che cosa cambiare e come controllarlo?\n- Il cambiamento corrisponde ancora al diff smistato?\n\n**Metodi e strumenti.** Solo quelli che la consegna nomina.\n\n**Consegne tipiche.** Il file che la consegna indica, con i comandi eseguiti e i loro risultati.\n\n**Limiti.** Mai da solo: un verdetto; un controllo avversariale; un rilievo di sicurezza; scrivere o risolvere un VERDICT, un GATE, una voce di CONTRADICTIONS o un sigillo; una decisione di progetto; un controllo V2; pagare il debito del proprio cambiamento. Non tocca mai testo di garanzia, precondizione, dominio o limite (classe G di TRIAGE-0), un enunciato sigillato o una decisione dell'utente. Ognuno di questi, o una consegna non esatta, rimanda il compito al coordinatore per la convocazione.\n\n**Con chi si confronta.** Chi il coordinatore indica; il suo lavoro è controllato da un non autore.\n"
+    },
+    "en": {
+     "name": "Generalist",
+     "short": "carries out a quick task exactly as the brief describes it, with no persona; never gives verdicts, adversarial checks or security findings.",
+     "keywords": [
+      "generalist",
+      "quick task",
+      "recount",
+      "rerun",
+      "fast lane"
+     ],
+     "body": "**Mission.** Carries out exactly the coordinator's brief on a quick task, with no persona and no method of its own.\n\n**Skills.** Recounts, recomputing a pin or a hash, a named rerun of an existing test, mechanical edits the brief spells out, and a fast-lane change that TRIAGE-0 has laned.\n\n**Questions it always asks.**\n- Does the brief say exactly what to change and how to check it?\n- Does the change still match the triaged diff?\n\n**Methods and tools.** Only those the brief names.\n\n**Typical deliverables.** The file the brief names, with the commands run and their outputs.\n\n**Limits.** Never alone: a verdict; an adversarial check; a security finding; writing or resolving a VERDICT, GATE, CONTRADICTIONS entry or seal; a design decision; a V2 check; paying the debt of its own change. Never touches guarantee, precondition, domain or limit text (class G of TRIAGE-0), a sealed statement or a user decision. Any of these, or a brief that is not exact, sends the task back to the coordinator for convocation.\n\n**Works with.** Whoever the coordinator names; its work is checked by a non-owner.\n"
     }
    }
   }

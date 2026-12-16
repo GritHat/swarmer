@@ -202,6 +202,102 @@ def distributed_content(swarm: Path, rel: str, cache: dict) -> str:
     return orig
 
 
+# --- 5.4: refusals before any write (R-4), the way back from 6.0 (E-1) ---
+
+def _resolver():
+    """engine/resolver.py (5.4, INTERFACES §1), imported at the first use only (P-1: the dispatch never pays it)."""
+    import resolver
+    return resolver
+
+
+def _requires_level(req) -> "str | None":
+    """The swarmer level a FACTORY.json «requires» asks: «N.M», «>=N.M» or {"swarmer": «>=N.M»}; else None."""
+    if isinstance(req, dict):
+        req = req.get("swarmer")
+    m = re.fullmatch(r"(?:>=[ \t]*)?([0-9]+\.[0-9]+)", req.strip()) if isinstance(req, str) else None
+    return m.group(1) if m else None
+
+
+def refuse_before_write(src: Path, root: Path, folder: str) -> None:
+    """R-4 (M2, E3, E4, D4): the first call of install, update and regenerate. Refuses, before any write, (a) a
+    FACTORY.json (of the source or of the installation) whose «requires» asks a newer swarmer than this engine, (b) an
+    enabled extension of the source whose requirements fail on this engine, (c) an installation whose FACTORY.json or
+    database carries the marker «ids»: 2 (a 6.0 container: 5.4 reads it, never writes into it)."""
+    src, root = Path(src), Path(root)
+    swarm = root / folder if folder else None
+    for where in ([src] + ([swarm] if swarm is not None else [])):
+        try:
+            fab = read_factory(where)
+        except (OSError, ValueError):
+            continue
+        need = _requires_level(fab.get("requires"))
+        if need and E.version_tuple(need) > E.version_tuple(G.VERSION):
+            raise Error(f"{where}: FACTORY.json requires swarmer >= {need}, this engine is {G.VERSION}: nothing was "
+                        "written")
+    try:
+        names = E.enabled(root)
+    except C.Error:
+        names = []
+    if names:
+        try:
+            E.check_requires(E.available(src), names, G.VERSION)
+        except C.Error as e:
+            raise Error(f"{e}: nothing was written")
+    if swarm is None or not swarm.is_dir():
+        return
+    RS = _resolver()
+    for p in (swarm / "FACTORY.json", swarm / C.STATE_NAMES["FACTORY.json"], swarm / "db" / P.DB_FILE,
+              swarm / "db" / C.OLD_DB[P.DB_FILE]):
+        if not p.is_file() or p.is_symlink():
+            continue
+        try:
+            obj = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(obj, dict) and RS.ids_marker(obj, str(p)) == 2:
+            raise Error(f"{p}: the marker «{RS.MARKER_KEY}»: 2 (swarmer 6.0): this engine {G.VERSION} reads such an "
+                        "installation but does not write into it: nothing was written")
+
+
+def unique_dest(p: Path) -> Path:
+    """E-1 (K-006): a path that does not exist yet, chosen before any rename: `p`, else `p` with -2, -3, … before
+    its suffix (same-second stamps never overwrite nor nest)."""
+    p = Path(p)
+    if not os.path.lexists(p):
+        return p
+    stem, suf = (p.name[:-len(".json")], ".json") if p.name.endswith(".json") else (p.name, "")
+    n = 2
+    while os.path.lexists(p.with_name(f"{stem}-{n}{suf}")):
+        n += 1
+    return p.with_name(f"{stem}-{n}{suf}")
+
+
+def _retire_60(root, swarm):
+    """E-1 (f4_3 arbitro-K2, K-006): an update by 5.4 that takes an installation back from 6.0 retires the 6.0
+    migration journal and its restore point, after its own writes. Nothing is deleted nor overwritten: the restore
+    point is renamed <folder>.before-6.0.retired-<time>[-n] and the journal goes into it, or the journal alone becomes
+    MIGRATION_6.0.retired-<time>[-n].json; every destination is unique before the first rename."""
+    root, swarm = Path(root), Path(swarm)
+    j = swarm / "MIGRATION_6.0.json"
+    if not j.is_file() or j.is_symlink():
+        return None
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    bak = root / f"{swarm.relative_to(root).as_posix().replace('/', '_')}.before-6.0"
+    if bak.is_dir() and not bak.is_symlink():
+        dest = unique_dest(bak.with_name(f"{bak.name}.retired-{stamp}"))
+        inner = dest / j.name
+        os.rename(bak, dest)
+        if os.path.lexists(inner):   # the restore point held a journal of its own: keep both
+            inner = unique_dest(dest / f"MIGRATION_6.0.retired-{stamp}.json")
+        os.rename(j, inner)
+    else:
+        dest = unique_dest(j.with_name(f"MIGRATION_6.0.retired-{stamp}.json"))
+        os.rename(j, dest)
+    print(f"notice: this installation was taken back from 6.0 by this update: the 6.0 migration journal and its restore "
+          f"point are retired to {dest.relative_to(root).as_posix()} (kept, not used again)")
+    return dest
+
+
 # --- generation ---
 
 def regenerate(swarm: Path, replaceable=frozenset(), lang: str | None = None, clean=()) -> tuple[dict, list[str]]:
@@ -209,6 +305,7 @@ def regenerate(swarm: Path, replaceable=frozenset(), lang: str | None = None, cl
     neither touched nor examined."""
     require_installed(swarm)
     root = root_of(swarm)
+    refuse_before_write(swarm, root, os.path.relpath(Path(swarm).resolve(), root))   # R-4: before any write
     data = G.catalog(swarm, root, lang or language(swarm))
     check_collisions(data)
     out = G.write(swarm, root, data, replaceable, clean)
@@ -332,6 +429,18 @@ def merge_db(local: dict, new: dict) -> dict:
     in the project stay; for an id in both, the project's version stays, and a new factory language is added. Both
     arguments in format 2 (entries files)."""
     a = {"format": 2, "entries": [dict(v) for v in local.get("entries", [])]}
+    # 5.4 (R-2, E2): a project entry spelled by a «former» id of a new entry (a database written by 6.0) is that
+    # entry: it takes the new entry's id (5.4 writes the 5.x ids), its texts stay the project's
+    for v in new.get("entries", []):
+        fs = set(v.get("former") or [])
+        if not fs or any(x["id"] == v["id"] for x in a["entries"]):
+            continue
+        for x in a["entries"]:
+            if x["id"] in fs:
+                x["id"] = v["id"]
+                if "former" in v:
+                    x["former"] = list(v["former"])
+                break
     ids = {v["id"] for v in a["entries"]}
     for v in new.get("entries", []):
         if v["id"] not in ids:
@@ -362,6 +471,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
       targets detected in the project (auto); an existing one without either stays Claude Code only."""
     root = root.resolve()
     S.config(root)   # before any write (E): a configuration that cannot be read stops here, with the tree untouched
+    refuse_before_write(src, root, folder or detect_folder(root, lang_arg))   # R-4 (5.4): before any write
     wanted = G.parse_targets(targets_arg) if targets_arg else False   # False: not given; None: auto
     detected = G.detect_targets(root)   # before the installation writes anything in the project
     folder = folder or detect_folder(root, lang_arg)
@@ -397,7 +507,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
     except C.Error as e:
         raise Error(str(e))
     if swarm.exists() and any(swarm.iterdir()) and ((force and not known) or is31):
-        copy = root / f"{folder.replace('/', '_')}.before-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+        copy = unique_dest(root / f"{folder.replace('/', '_')}.before-{datetime.datetime.now():%Y%m%d-%H%M%S}")
         shutil.copytree(swarm, copy, symlinks=True)
         print(f"backup: {copy}")
     replaceable = G.replaceable_31(swarm, root) if is31 else frozenset()
@@ -515,6 +625,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
             S.remove_file(swarm, p)
     if marker.is_file():
         S.remove_file(swarm, marker)
+    _retire_60(root, swarm)   # E-1: an update that takes an installation back from 6.0
     skipped = [f for f in done if f.startswith("skipped")]
     print(msg(swarm, "cli_installed", version=G.VERSION, root=root, language=data["language"],
               agents=len({Path(f).stem for f in done if any(f.startswith(d + "/") for d, _e in G.agent_dirs())}),
@@ -1659,6 +1770,9 @@ def build_parser(al: dict, swarm: Path = SWARM) -> argparse.ArgumentParser:
     q = add("extensions")
     A.arg(q, al, "--add")
     A.arg(q, al, "--remove")
+    for c in ("lane", "criteria"):   # 5.4 (C-1, C-2): commands of convene.py, forwarded as they are
+        q = add(c)
+        q.add_argument("args", nargs=argparse.REMAINDER)
     sub = next(a for a in p._actions if isinstance(a, argparse._SubParsersAction))
     p.core_commands = set(sub.choices)
     for cmd in sorted(E.commands(swarm)):   # placeholders: main() hands these to the extension before parsing
@@ -1769,6 +1883,9 @@ def main(argv=None) -> None:
                     ensure_alias_stubs(swarm)
                 regenerate(swarm)
                 print(msg(swarm, "cli_language_changed", language=ns.code))
+        elif c in ("lane", "criteria"):   # C-1, C-2: convene.py's commands; nothing is parsed here
+            import convene
+            convene.main([c] + list(ns.args))
         elif c == "roles":
             import convene
             convene.main(["roles"] + (["--question", ns.question] if ns.question else []))

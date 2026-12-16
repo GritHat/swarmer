@@ -595,7 +595,8 @@ def dialect_of(obj, schema: Schema, default: str) -> str:
 DB_SCHEMA = Schema("db", {
     "format": ("formato",),
     "entries": ("voci", None, {
-        "id": ("sigla",), "type": ("tipo", VALUES["entry_type"]), "parent": ("genitore",), "core": ("nucleo",),
+        "id": ("sigla",), "former": ("former",), "type": ("tipo", VALUES["entry_type"]), "parent": ("genitore",),
+        "core": ("nucleo",),
         "version": ("versione",), "status": ("stato", VALUES["entry_status"]),
         "texts": ("testi", None, {"*": (None, None, {
             "name": ("nome",), "short": ("breve",), "keywords": ("parole",), "body": ("corpo",)})}),
@@ -609,7 +610,8 @@ TRANSLATION_SCHEMA = Schema("translation", {
 })
 CORES_SCHEMA = Schema("cores", {
     "format": ("formato",),
-    "cores": ("nuclei", None, {"id": ("id",), "texts": ("testi", None, {"*": (None, None, {"name": ("nome",)})})}),
+    "cores": ("nuclei", None, {"id": ("id",), "former": ("former",),
+                               "texts": ("testi", None, {"*": (None, None, {"name": ("nome",)})})}),
 })
 CONFIG_SCHEMA = Schema("config.json", {
     "folder": ("cartella",), "local": ("locale",), "project_managed": ("gestiti_dal_progetto",),

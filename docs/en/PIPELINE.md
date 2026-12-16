@@ -1,6 +1,6 @@
 # Swarm convenings: eight strategies
 
-**Status.** Version 5.3 (swarmer): the rules 3 of the gates, which read the order of f4 from the seals, and the
+**Status.** Version 5.4 (swarmer) adds the cost items of cost-policy-design as requirements, not as proven savings: the fast lane, the criteria snapshot, the cost lines of a replay round and the revision after its counterchecks (§«The fast lane, the criteria snapshot and the cost lines»). Version 5.3: the rules 3 of the gates, which read the order of f4 from the seals, and the
 rounds of a branch and of the closure (§«The rules of the gates», §«Branches, workspaces and the closure»); the
 sentinels of f2, f3 and f4 briefed by the engine (§«The sentinel»), one registry of the K# of a convening, and a
 canary per arm of a race. Version 5.2:
@@ -586,6 +586,34 @@ fields of the contract it changes. The coordinator seals it (`seal C AMENDMENT_1
 `gate C A1`, which binds the amendment alone: the contract and G0 stay valid. Under the rules 2 no later gate passes
 while an amendment has no valid gate, or while a gate binds an amendment whose file is gone; the briefs written
 afterwards read the gated amendments.
+
+### The fast lane, the criteria snapshot and the cost lines
+
+Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None is a proven saving.
+
+- **The fast lane** (`convene.py lane check|record DIFF`) is a pre-filter, never a judge. It lanes automatically
+  (`auto`) only whitespace and layout changes of Markdown prose, given as a diff with full context
+  (`git diff -U100000`), outside any heading named Limits, Guarantees or a sealed statement, and never under the
+  engine, the db, the records (`.swarmer/`), the agent cards, the rules, PREAMBLE, CLAUDE.md or AGENTS.md. A change of at most
+  40 lines on no such path is `user`: it enters the lane only with the user's explicit yes, a U record (KIND user,
+  BY user) that names the diff's sha256. Everything else, and anything the pre-filter cannot parse (a rename, a
+  binary, a mode change, a path outside the project), is `convene`. `lane record DIFF --pin COMMIT [--user U-…]`
+  appends one row to `.swarmer/LANE_LEDGER.jsonl` with the rollback pin and an open debt, paid later by a fresh
+  non-owner with predictions sealed first. The lane never writes a verdict, a gate or a seal: a diff that touches a
+  gate, SEALS.jsonl, a VERDICT.md or a CLOSURE.md is refused, and every refusal changes 0 files.
+- **The criteria snapshot** (`convene.py criteria C [BRANCH] [--marks TSV]`, `criteria C --check SNAPSHOT`) prints
+  the binding text of a branch: the contract and every amendment, each sealed with its current sha256, verbatim.
+  An amendment leaves the text only through a later sealed amendment with the line
+  «Supersedes: AMENDMENT_<k>.md <sha256 prefix, 12+ hex>»; an unknown, later or self target, or a wrong hash, is
+  refused with file:line. The coordinator redirects the output into `CRITERIA_<branch>.md` and seals it; `--check`
+  re-derives it and fails on any difference. It is a correctness device only; `--as-of` is not part of 5.4.
+- **The cost lines of a replay round.** A round whose brief (a TASK.md of its folder) holds the line `Replay: yes`
+  replays recorded work to measure a cost. Under the rules 3 its gate is refused unless every PREDICTIONS.md of the
+  round holds the three lines `Metric:`, `Weights:` and `Same-rule control:`, and is first sealed before every
+  other sealed file of its folder: the metric, its weights and the control are fixed before the run, never after.
+- **The revision after its counterchecks.** Under the rules 3 `seal` refuses a REVISION.md of `f4[_k]/H-xxx/` while
+  the round's counterchecks folder has no sealed COUNTERCHECKS.md: the rule 3 order is read from the first seal, so a
+  revision sealed early can never be repaired (cost-policy f4_2/H-028). A brief cannot order it otherwise.
 
 ### Branches, workspaces and the closure
 

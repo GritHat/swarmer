@@ -286,7 +286,7 @@ def group_extensions(base):
     check("extensions: install en (claude + shared targets)", rc == 0, out)
     sh = p / "swarmer" / "swarmer.sh"
     rc, out = bash(sh, "extensions")
-    check("extensions: the listing names crossroads 1.0, none enabled", rc == 0 and "crossroads 1.0" in out, out)
+    check("extensions: the listing names crossroads 1.1, none enabled", rc == 0 and "crossroads 1.1" in out, out)
     rc, out = bash(sh, "crossroads", "derive")
     check("extensions: a disabled extension's command is an error that says how to enable it",
           rc == 1 and "extensions --add crossroads" in out and "Traceback" not in out, out)
@@ -2081,6 +2081,8 @@ def main():
     t0 = time.time()
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
+        # K-102: git never climbs out of the fixtures (a TMPDIR inside a repository would otherwise be found)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(base.resolve().parent)
         for name, fn in GROUPS:
             d = base / name
             d.mkdir()

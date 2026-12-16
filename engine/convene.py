@@ -70,6 +70,7 @@ if not hasattr(sys.modules.get("compat"), "engine_path"):
 sys.modules["compat"].engine_path(HERE)
 import aliases as A  # noqa: E402
 import compat as C  # noqa: E402
+import resolver as RS  # noqa: E402
 import paths as S  # noqa: E402
 
 BASE = HERE.parent if HERE.name in ("engine", C.OLD_TREE["engine"]) else HERE   # the swarm folder, with catalog.json
@@ -582,11 +583,17 @@ def snapshot(ns) -> None:
 
 def seal(ns) -> None:
     conv = Convening.load(Path(ns.C).resolve())
+    files = []
+    for name in ns.file:   # 5.4: every check before the first write, so that a refusal changes 0 files
+        p = Path(name).resolve()
+        if not p.is_file():
+            raise Error(f"{p} does not exist")
+        why = revision_order_refusal(conv, p)
+        if why:
+            raise Error(why)
+        files.append(p)
     with conv.file("SEALS.jsonl").open("a", encoding="utf-8") as f:
-        for name in ns.file:
-            p = Path(name).resolve()
-            if not p.is_file():
-                raise Error(f"{p} does not exist")
+        for p in files:
             row = C.to_dialect({"time": now(), "file": str(p), "sha256": sha(p), "bytes": p.stat().st_size},
                                C.CONVENE_KEYS["seal"], conv.lang)
             f.write(json.dumps(row) + "\n")
@@ -1309,8 +1316,22 @@ def arbiter_verdict(conv: Convening, h: str, d: Path | None = None) -> Path:
     """The verdict of the arbiter of `h`: NN-arbitro/VERDICT.md in the folder of its latest round (or of the round
     folder `d`), the folder that select and repin brief (09-arbitro)."""
     d = f4_dir(conv, h) if d is None else d
+    arbiter = _role_of(C.ROLES["arbiter"])
     folders = [x for x in sorted(d.iterdir()) if x.is_dir() and role_dir(x.name)
-               and _role_of(x.name) == C.ROLES["arbiter"]] if d.is_dir() else []
+               and _role_of(x.name) == arbiter] if d.is_dir() else []
+    # 5.4 (R-3, R-7): the arbiter's folder in two spellings (09-arbitro and 09-arbiter) is refused, not chosen by the
+    # sort order; the message ends with the one command that merges them: the other spelling goes, whole, into the
+    # workspace of the folder that stays (the one 5.4 briefs), which no reader takes for a verdict. Its bytes are kept;
+    # a gate that bound it is no longer valid, so the round is re-pinned.
+    spellings = sorted({ROLE_DIR.sub("", x.name, count=1) for x in folders})
+    if len(spellings) > 1:
+        keep = next((x for x in folders if ROLE_DIR.sub("", x.name, count=1) == C.ROLES["arbiter"]), folders[0])
+        work = keep / conv.name("work")
+        import shlex
+        moves = " && ".join(f"mv -n {shlex.quote(str(x))} {shlex.quote(str(work) + '/')}" for x in folders if x != keep)
+        raise Error(f"{d.parent.name}/{d.name}: the arbiter's folder in two "
+                    f"spellings ({', '.join(x.name for x in folders)}): refused. Merge them with: "
+                    f"mkdir -p {shlex.quote(str(work))} && {moves}")
     for x in folders:
         if (x / conv.name("VERDICT.md")).is_file():
             return x / conv.name("VERDICT.md")
@@ -1350,7 +1371,14 @@ def proven(conv: Convening, h: str, warnings: list[str] | None = None, lvl: int 
 
 
 def _role_of(folder_name: str) -> str:
-    return ROLE_DIR.sub("", folder_name, count=1) if role_dir(folder_name) else folder_name
+    """The role of a folder NN-<role>, or of a bare role token, as its canonical id (5.4, R-2): the id the 5.3.6
+    writers write (resolver.canon); a token R does not know (a local role, `coordinator`) or of another kind, or a db
+    R cannot read, stays as typed, so the reader behaves exactly as 5.3.6 where R has nothing to say."""
+    name = ROLE_DIR.sub("", folder_name, count=1) if role_dir(folder_name) else folder_name
+    try:
+        return RS.canon("role", name)
+    except (C.Error, OSError, ValueError):
+        return name
 
 
 def team(conv: Convening, h: str) -> set[str]:
@@ -1468,8 +1496,8 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
             elif s["sha256"] != sha(p):
                 errors.append(f"{p.name} changed after the seal")
             mt = re.search(C.CONVENE_LINES["amends_re"], p.read_text(encoding="utf-8"), re.M)
-            known = {f.lower(): f for f in CONTRACT_FIELDS} | {v.lower(): k for k, v in
-                                                              C.CONVENE_LINES["contract_fields"].items()}
+            known = {**{f.lower(): f for f in CONTRACT_FIELDS},   # 5.4 (E-2, K-007): no dict | under 3.8
+                     **{v.lower(): k for k, v in C.CONVENE_LINES["contract_fields"].items()}}
             named = [x.strip().strip(".").lower() for x in re.split(r"[,;]", mt.group(1))] if mt else []
             if not mt or not named or any(x not in known for x in named):
                 text = (f"{p.name}: the line {C.CONVENE_LINES['amends'][conv.lang]} is missing or names no field of "
@@ -1539,7 +1567,28 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
             if out:
                 errors.append(f"the selection names H# the triage does not have: {', '.join(sorted(out))}")
             stext = selection.read_text(encoding="utf-8")
-            if not any(x in stext for x in C.CONVENE_LINES["countersign"].values()):
+            # 5.4 (R-3, M4, K-003): the countersign is a whole line, «Countersign: <role>» or «Controfirma: <role>»
+            # (up to 3 spaces of indent, a list bullet, bold or a code span around the role, a final period), outside
+            # every fenced block (CommonMark: a fence closes only on its own character, at least as long, with nothing
+            # after it; an unclosed fence runs to the end), and it holds iff there is one and every such line names
+            # the arbiter through R: never a substring of prose or of a quotation.
+            words = "|".join(re.escape(x.split(":", 1)[0]) for x in C.CONVENE_LINES["countersign"].values())
+            line_rx = re.compile(rf"^ {{0,3}}(?:[-*+][ \t]+)?(?:\*\*|__)?(?:{words}):(?:\*\*|__)?[ \t]*"
+                                 rf"(?:\*\*|__|`)?([a-z][a-z0-9-]*)(?:\*\*|__|`)?[ \t]*\.?[ \t]*"
+                                 rf"(?:\*\*|__)?[ \t]*\r?$")
+            signed, fence = [], None
+            for line in stext.split("\n"):
+                fm = FENCE.match(line.rstrip("\r"))
+                if fence is None:
+                    if fm and not (fm.group(1)[0] == "`" and "`" in fm.group(2)):
+                        fence = (fm.group(1)[0], len(fm.group(1)))
+                        continue
+                    cm = line_rx.match(line)
+                    if cm:
+                        signed.append(cm.group(1))
+                elif fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= fence[1] and not fm.group(2).strip():
+                    fence = None
+            if not (signed and all(_role_of(x) == _role_of(C.ROLES["arbiter"]) for x in signed)):
                 errors.append(f"the selection does not have the line «{C.CONVENE_LINES['countersign'][conv.lang]}»")
         # ENG-17: the sentinel of f2 that prepare briefed delivers before G2, which binds every file of f2: one
         # delivered after G2 would invalidate it. Under the rules 3, its deliverable or its «not delivered».
@@ -1844,6 +1893,7 @@ def gate(ns) -> None:
         label = round_label("f5", k)
     nd = {r.strip() for r in (ns.not_delivered or "").split(",") if r.strip()}
     errors, info = conditions(conv, label, nd, lvl)
+    errors = errors + cost_checks(conv, label, lvl)   # 5.4, C-3
     if errors:
         print(T("gate_refused", phase=label))
         for e in errors:
@@ -2009,7 +2059,7 @@ def _draw_sentinel(conv: Convening, cat: dict, skip: Path | None = None) -> tupl
     `roles --question` finds them, the professionals first; among all the free roles when none is fit; the logician
     when none is free."""
     m = conv.m
-    used = _convened(conv, cat, skip)
+    used = {_role_of(x) for x in _convened(conv, cat, skip)}   # 5.4 (R-2): what was convened, canonical
     free = [r for r in cat["roles"] if r["id"] not in used]
     hits = {r["id"]: keyword_hits(r, m.get("question") or "") for r in free}
     fit = [r for r in free if hits[r["id"]]]
@@ -2058,12 +2108,12 @@ def _sentinel_roles(conv: Convening) -> set[str]:
         if d.is_dir() and split_label(d.name)[0] == "f5":
             out |= {brief_agent(d / x / conv.name("TASK.md")) for x in SENTINEL_DIRS
                     if (d / x / conv.name("TASK.md")).is_file()}
-    return out - {None}
+    return {_role_of(x) for x in out - {None}}   # 5.4 (R-2): canonical
 
 
 def _no_sentinel_owner(conv: Convening, owner_id: str | None) -> None:
     """Under the rules 3 a sentinel stays a role that was not convened: fund and repin refuse it as an owner."""
-    if owner_id and level(conv) >= 3 and owner_id in _sentinel_roles(conv):
+    if owner_id and level(conv) >= 3 and _role_of(owner_id) in _sentinel_roles(conv):
         raise Error(f"{owner_id} is a sentinel of this convening: a sentinel is a role that was not convened, so it "
                     f"owns no branch (choose another --owner)")
 
@@ -2083,7 +2133,7 @@ def _sentinel_brief(conv: Convening, cat: dict, k: int = 1) -> Path | None:
         role, record = _draw_sentinel(conv, cat, skip=folder)
         return brief(conv, folder, role, "f5", "SENTINEL.md", " ".join([mission("sentinel"), record, k_note(conv)]),
                      inputs, minutes=20)
-    used = set(m["f1"]) | {C.ROLES["arbiter"]}
+    used = {_role_of(x) for x in m["f1"]} | {C.ROLES["arbiter"]}
     for h in bs:
         for f in [c / "f3" / h] + [f4_dir(conv, h, j) for j in f4_rounds(conv, h)]:
             if f.is_dir():
@@ -2376,6 +2426,555 @@ def status(ns) -> None:
         print(T("status_contradictions", ids=", ".join(ks), path=conv.file("CONTRADICTIONS.jsonl").name))
 
 
+# --- 5.4, L2b: the cost items carried from cost-policy-design (AMENDMENT_4, U-4e06086b09f5) ------------------------
+# C-1 the fast lane (DESIGN_REVIEW §2): a pre-filter and a ledger; it never writes a verdict, a gate or a seal.
+# C-2 `criteria`: the criteria snapshot of f4_2/H-028 (correctness only; no --as-of, U-816b98bdf31c).
+# C-3 the cost lines of a replay round's predictions (U-c241b5083032). C-4 no revision sealed before its counterchecks.
+
+COST_LINES = {"en": ("Metric:", "Weights:", "Same-rule control:"),
+              "it": ("Metrica:", "Pesi:", "Controllo a pari regola:")}
+REPLAY_LINE = {"en": "Replay: yes", "it": "Replica: sì"}
+SUPERSEDES_RE = re.compile(r"^(?:Supersedes|Sostituisce):[ \t]*(\S+)[ \t]+([0-9a-f]{12,64})[ \t]*$")
+LANE_FORBIDDEN = ("engine/", "db/", ".swarmer/", ".sciame/", ".claude/agents/", ".codex/agents/", ".gemini/agents/",
+                  ".agents/agents/", ".claude/rules/", "PREAMBLE.md", "PREAMBOLO.md", "CLAUDE.md", "_CLAUDE.md",
+                  "AGENTS.md", "AGENTI.md", "GEMINI.md")
+LANE_MAX_LINES = 40
+_LANE_RECORDS = re.compile(r"(?:GATE|CANCELLO)_.*\.json|SEALS\.jsonl|SIGILLI\.jsonl|VERDICT\.md|VERDETTO\.md|"
+                           r"CLOSURE\.md|CHIUSURA\.md|LANE_LEDGER\.jsonl")
+_LANE_PATH = re.compile(r"[A-Za-z0-9._@+-]+(?:/[A-Za-z0-9._@+-]+)*", re.ASCII)
+_LANE_GUARD = re.compile(r"limit|guarant|garanzi|statement|enunciat|sealed|sigillat", re.I)
+_LANE_MARK = re.compile(r"^ {0,3}(?:#|[-*+](?:[ \t]|$)|>|\d{1,9}[.)](?:[ \t]|$)|`|~~~|=|<|\[|!\[|\||_{3,}|\*{3,})", re.ASCII)
+_LANE_HUNK = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?", re.ASCII)
+_CRIT_TITLE = "# CRITERIA_{b}: the criteria snapshot of the branch (convene.py criteria; regenerate, never edit)\n"
+_CRIT_OPEN, _CRIT_CLOSE = "<<<< ", ">>>> "
+_COUNTERSIGNS = re.compile(r"^Countersigns:[ \t]*([0-9a-f]{64})[ \t]*$")
+
+
+def cost_checks(conv: Convening, label: str, lvl: int) -> list[str]:
+    """C-3: in a replay round (a TASK.md of the round's folder holds the line REPLAY_LINE) every PREDICTIONS.md fixes
+    the cost metric, its weights and a same-rule control before the run: the three line-anchored lines of COST_LINES,
+    and a first seal earlier than the first seal of every other sealed file of its folder (the seals, never mtimes).
+    Rules 3 only, so a gate of an older convening is recomputed as it was approved."""
+    folder = conv.folder / label
+    if lvl < 3 or AMENDMENT_LABEL.fullmatch(label) or label == "f0" or not folder.is_dir():
+        return []
+    marks = {v for v in REPLAY_LINE.values()} | {"Replica: si"}
+    tasks = _own(folder, conv.name("TASK.md"))
+    if not any(ln.strip() in marks for t in tasks for ln in t.read_text(encoding="utf-8", errors="replace").splitlines()):
+        return []
+    rows, errors = seal_rows(conv), []
+    sealed_dirs: dict[str, list[str]] = {}
+    for f in rows:
+        sealed_dirs.setdefault(str(Path(f).parent), []).append(f)
+    for p in _own(folder, conv.name("PREDICTIONS.md")):
+        rel = p.relative_to(conv.folder)
+        text = p.read_text(encoding="utf-8", errors="replace")
+        for i, en in enumerate(COST_LINES["en"]):
+            alts = (en, COST_LINES["it"][i])
+            if not re.search(r"^(?:" + "|".join(re.escape(a) for a in alts) + r")[ \t]*\S", text, re.M):
+                errors.append(f"{rel} lacks the line «{COST_LINES[conv.lang][i]} …»: a replay round fixes the cost "
+                              f"metric, its weights and a same-rule control in its predictions before the run (C-3)")
+        tp = _first_seal(rows, p)
+        if tp is None:
+            errors.append(f"{rel} is not sealed: in a replay round the predictions are sealed before any other file "
+                          f"of their folder (C-3)")
+            continue
+        for f in sealed_dirs.get(str(p.parent), []):
+            q = Path(f)
+            if q == p or q.name == conv.name("TASK.md"):
+                continue
+            tq = _first_seal(rows, q)
+            if tq is not None and tq <= tp:
+                errors.append(f"{rel} is first sealed {'in the same second as' if tq == tp else 'after'} "
+                              f"{q.relative_to(conv.folder) if conv.folder in q.parents else q}: in a replay round the "
+                              f"predictions come first (C-3)")
+    return errors
+
+
+def revision_order_refusal(conv: Convening, path: Path) -> str | None:
+    """C-4: under the rules 3 a REVISION.md of f4[_k]/H-xxx/ is not sealed while a briefed counterchecks folder of
+    its round has no sealed COUNTERCHECKS.md (rule 3 orders the revision by its first seal, so a seal taken before
+    the counterchecks can never be undone: cost-policy f4_2/H-028). The message, or None when the seal may go."""
+    if level(conv) < 3 or path.name != conv.name("REVISION.md"):
+        return None
+    try:
+        parts = path.relative_to(conv.folder).parts
+    except ValueError:
+        return None
+    if len(parts) < 3 or not re.fullmatch(r"H-\d{3}", parts[1], re.ASCII) or \
+            split_label(f"{parts[0]}/{parts[1]}")[0] != f"f4/{parts[1]}":
+        return None
+    rnd = conv.folder / parts[0] / parts[1]
+    briefed = [d for d in sorted(rnd.iterdir()) if d.is_dir() and role_dir(d.name, two=True)
+               and f4_output(d.name) == "COUNTERCHECKS.md"]
+    if not briefed:
+        return None
+    rows = seal_rows(conv)
+    for d in briefed:
+        cc = d / conv.name("COUNTERCHECKS.md")
+        if not cc.is_file() or _first_seal(rows, cc) is None:
+            return (f"{path.relative_to(conv.folder)} is not sealed: {cc.relative_to(conv.folder)} of its round is "
+                    f"{'not sealed' if cc.is_file() else 'missing'}, and under the rules 3 the revision is first sealed "
+                    f"after the counterchecks (C-4; seal the counterchecks first, nothing was written)")
+    return None
+
+
+# --- C-2: the criteria snapshot (the grammar of cost-policy f4_2/H-028, criteria.py, its 14 tests) ---
+
+def _crit_rows(conv: Convening) -> dict[str, list[tuple]]:
+    """Every seal of each file as (time, sha256, row number), with each gate's fingerprints counted as seals at the
+    gate's time after every row of SEALS.jsonl (the contract is bound by GATE_f0.json, not by a seal)."""
+    p = conv.file("SEALS.jsonl")
+    rows: dict[str, list[tuple]] = {}
+    for n, line in enumerate(p.read_text(encoding="utf-8").splitlines() if p.exists() else [], 1):
+        s = C.to_canonical(json.loads(line), C.CONVENE_KEYS["seal"], p.name)
+        if not (s.get("time") and s.get("file") and s.get("sha256")):
+            raise Error(f"{p.name}:{n} lacks time, file or sha256")
+        rows.setdefault(str(Path(s["file"])), []).append((_iso(s["time"]), s["sha256"], n))
+    for g in sorted(conv.folder.glob("GATE_*.json")):
+        d = conv.read_json(g, "gate")
+        for f, h in (d.get("fingerprints") or {}).items():
+            if d.get("time") and isinstance(h, str):
+                rows.setdefault(str(Path(f)), []).append((_iso(d["time"]), h, 10 ** 9))
+    for rs in rows.values():
+        rs.sort(key=lambda r: (r[0], r[2]))
+    return rows
+
+
+def _crit_sealed(rows: dict, p: Path, data: bytes):
+    """(first seal time, row of the latest seal of the current bytes) or None."""
+    rs = rows.get(str(p.resolve()))
+    h = hashlib.sha256(data).hexdigest()
+    match = [r for r in rs or [] if r[1] == h]
+    return (rs[0][0], match[-1][2]) if match else None
+
+
+def criteria_items(conv: Convening) -> list[tuple[str, str, str, int, str]]:
+    """The sources of the binding text: CONTRACT.md, then every amendment in gate order, each as (name, text,
+    sha256, bytes, state); state is «live» or «superseded by <name>». A source must be sealed with its current
+    sha256; it leaves the text only through a line «Supersedes: <earlier source> <sha256 prefix, 12+ hex>» of a later
+    sealed source (K-002). Unknown, self, later or mismatched targets are refused with file:line."""
+    rows = _crit_rows(conv)
+    amds = amendments(conv)
+    paths = [conv.file("CONTRACT.md")] + [amds[k] for k in sorted(amds, key=lambda x: int(x[1:]))]
+    out = []
+    for p in paths:
+        if not p.is_file():
+            raise Error(f"{p.name} not found in {conv.folder}")
+        data = p.read_bytes()
+        if _crit_sealed(rows, p, data) is None:
+            raise Error(f"{p.name}: not sealed with its current sha256 (a source must be sealed as it is)")
+        text = data.decode("utf-8")
+        for i, ln in enumerate(text.split("\n"), 1):
+            if ln.startswith(_CRIT_OPEN) or ln.startswith(_CRIT_CLOSE):
+                raise Error(f"{p.name}:{i} starts with a block delimiter; refusing")
+        out.append([p.name, text, hashlib.sha256(data).hexdigest(), len(data), "live"])
+    idx = {x[0]: i for i, x in enumerate(out)}
+    for j, (n, text, _h, _b, _s) in enumerate(out):
+        for i, ln in enumerate(text.split("\n"), 1):
+            s = ln.strip()
+            if not re.match(r"(?:Supersedes|Sostituisce):", s):
+                continue
+            mt = SUPERSEDES_RE.fullmatch(s)
+            if not mt:
+                raise Error(f"{n}:{i} is not «Supersedes: <source> <sha256 prefix of 12+ hex>»")
+            tgt, pre = mt.groups()
+            if tgt not in idx:
+                raise Error(f"{n}:{i}: Supersedes names {tgt}, not a counted source")
+            if idx[tgt] >= j:
+                raise Error(f"{n}:{i}: Supersedes names {'itself' if tgt == n else 'a later source ' + tgt}")
+            if tgt == conv.name("CONTRACT.md"):
+                raise Error(f"{n}:{i}: the contract never leaves the binding text")
+            if not out[idx[tgt]][2].startswith(pre):
+                raise Error(f"{n}:{i}: Supersedes {tgt} {pre}: sha256 differs ({out[idx[tgt]][2][:12]})")
+            out[idx[tgt]][4] = "superseded by " + n
+    return [tuple(x) for x in out]
+
+
+def _crit_marks(conv: Convening, marks: str | None, rows: dict, srcs: list) -> tuple[dict, str]:
+    if not marks:
+        return {}, "Marks: none"
+    mp = Path(marks).resolve()
+    data = mp.read_bytes()
+    s = _crit_sealed(rows, mp, data)
+    if s is None:
+        raise Error("marks file not sealed with its current sha256")
+    mh = hashlib.sha256(data).hexdigest()
+    cs = None
+    for f in rows:
+        q = Path(f)
+        if q.resolve() == mp or not q.is_file():
+            continue
+        try:
+            body = q.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if any((_COUNTERSIGNS.match(x.strip()) or [None, None])[1] == mh for x in body.split("\n")):
+            c = _crit_sealed(rows, q, q.read_bytes())
+            if c and c[1] > s[1]:
+                cs = (q, sha(q))
+    if cs is None:
+        raise Error("marks not countersigned by a sealed later file («Countersigns: <sha256>»)")
+    names = {x[0]: x[1].split("\n") for x in srcs}
+    out = {}
+    for k, line in enumerate(data.decode("utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 3 or not re.fullmatch(r"[0-9]+", parts[1], re.ASCII):
+            raise Error(f"marks:{k} is not «source TAB line TAB reason»")
+        n, i, why = parts[0], int(parts[1]), parts[2].strip()
+        if not why:
+            raise Error(f"marks:{k} {n}:{i} has no reason")
+        if n not in names or not 1 <= i <= len(names[n]) or not names[n][i - 1].strip():
+            raise Error(f"marks:{k} {n}:{i} is not a non-empty line of a counted source")
+        out[(n, i)] = why
+    return out, f"Marks: {mp} {mh} countersigned by {cs[0].resolve()} {cs[1]}"
+
+
+def _crit_body(conv: Convening, branch: str, marks: str | None) -> str:
+    rows = _crit_rows(conv)
+    srcs = criteria_items(conv)
+    mk, mline = _crit_marks(conv, marks, rows, srcs)
+    a = [f"- {n} {h} {b} {st}" for n, _t, h, b, st in srcs]
+    bl, cl = [], []
+    for n, text, _h, _b, st in srcs:
+        if st != "live":
+            continue
+        bl.append(_CRIT_OPEN + n)
+        for i, ln in enumerate(text.split("\n"), 1):
+            if (n, i) in mk:
+                cl.append(f"- {n}:{i} {mk[(n, i)]}")
+            else:
+                bl.append(ln)
+        bl.append(_CRIT_CLOSE + n)
+    head = [f"Convening: {conv.folder.name}", f"Branch: {branch}", "As of: every sealed source", mline]
+    return "\n".join(head + ["", "## Part A: sources (id, sha256, bytes, state)"] + a +
+                     ["", "## Part B: the binding text, verbatim (each live source, marked lines removed)"] + bl +
+                     ["", "## Part C: lines marked not binding (countersigned)"] + (cl or ["- none"])) + "\n"
+
+
+def _crit_check(conv: Convening, snap: Path) -> None:
+    try:
+        text = snap.read_text(encoding="utf-8")
+        lines = text.split("\n")
+        if len(lines) < 3 or not lines[0].startswith("# CRITERIA_") or not lines[1].startswith("Generated: "):
+            raise Error("not a snapshot header")
+
+        def field(key):
+            for x in lines:
+                if x.startswith(key + ": "):
+                    return x[len(key) + 2:]
+            raise Error(f"snapshot lacks «{key}:»")
+        branch, as_of, mline = field("Branch"), field("As of"), field("Marks")
+        if as_of != "every sealed source":
+            raise Error(f"As of: {as_of}: --as-of is not part of 5.4 (U-816b98bdf31c)")
+        want = _CRIT_TITLE.format(b=branch) + lines[1] + "\n" + \
+            _crit_body(conv, branch, None if mline.split(" ")[0] == "none" else mline.split(" ")[0])
+    except (ValueError, KeyError, IndexError, UnicodeDecodeError, OSError) as e:
+        raise Error(f"{snap}: {type(e).__name__}: {e}")
+    if text != want:
+        a, b = text.split("\n"), want.split("\n")
+        k = next((i for i in range(min(len(a), len(b))) if a[i] != b[i]), min(len(a), len(b)))
+        raise Error(f"{snap}:{k + 1} differs from its sources: has {a[k] if k < len(a) else 'EOF'!r}, the sources give "
+                    f"{b[k] if k < len(b) else 'EOF'!r}")
+
+
+def criteria(ns) -> None:
+    """`criteria C [BRANCH] [--marks TSV]` prints the snapshot (redirect it into CRITERIA_<branch>.md and seal it);
+    `criteria C --check SNAPSHOT` re-derives it from the sources and fails closed on any difference. Writes nothing."""
+    conv = Convening.load(Path(ns.C).resolve())
+    if ns.check:
+        _crit_check(conv, Path(ns.check).resolve())
+        print(f"check: ok {Path(ns.check).resolve()}")
+        return
+    branch = ns.branch or "all"
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", branch, re.ASCII):
+        raise Error(f"branch {branch!r}: letters, digits, «_», «.», «-» only")
+    sys.stdout.write(_CRIT_TITLE.format(b=branch) + f"Generated: {now()}\n" + _crit_body(conv, branch, ns.marks))
+
+
+# --- C-1: the fast lane ---
+
+def _lane_forbidden(path: str) -> bool:
+    comps = path.split("/")
+    for f in LANE_FORBIDDEN:
+        if f.endswith("/"):
+            seq = f.strip("/").split("/")
+            if any(comps[i:i + len(seq)] == seq for i in range(len(comps) - len(seq))):
+                return True
+        elif comps[-1] == f:
+            return True
+    return False
+
+
+def _lane_files(diff_text: str) -> tuple[list[dict], list[str]]:
+    """The files of a unified diff (git or plain) as {path, hunks: [(old_start, new_start, lines)], extra}; any line
+    the parser does not know is returned as a problem (the caller fails closed on it)."""
+    files, problems, cur, i = [], [], None, 0
+    lines = diff_text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("diff --git "):
+            cur = {"path": None, "old": None, "new": None, "hunks": [], "extra": []}
+            files.append(cur)
+        elif cur is not None and not cur["hunks"] and cur["old"] is None and re.match(
+                r"(index [0-9a-f]+\.\.[0-9a-f]+(?: 100644)?$)", ln):
+            pass
+        elif cur is not None and not cur["hunks"] and cur["old"] is None and re.match(
+                r"(old mode|new mode|deleted file mode|new file mode|similarity index|dissimilarity index|"
+                r"rename from|rename to|copy from|copy to|Binary files|GIT binary patch|index )", ln):
+            cur["extra"].append(ln.split(" ")[0] + " " + ln.split(" ")[1] if " " in ln else ln)
+        elif ln.startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ "):
+            if cur is None or cur["old"] is not None:
+                cur = {"path": None, "old": None, "new": None, "hunks": [], "extra": []}
+                files.append(cur)
+            cur["old"], cur["new"] = ln[4:].split("\t")[0], lines[i + 1][4:].split("\t")[0]
+            i += 1
+        elif ln.startswith("@@") and cur is not None and cur["old"] is not None:
+            mt = _LANE_HUNK.fullmatch(ln)
+            if not mt:
+                problems.append(f"malformed hunk header {ln[:60]!r}")
+                return files, problems
+            o0, oc, n0, nc = int(mt.group(1)), int(mt.group(2) or 1), int(mt.group(3)), int(mt.group(4) or 1)
+            body, oseen, nseen = [], 0, 0
+            while oseen < oc or nseen < nc:
+                i += 1
+                if i >= len(lines):
+                    problems.append(f"hunk @@ -{o0} +{n0} @@ is cut short")
+                    return files, problems
+                b = lines[i]
+                if b[:1] == " ":
+                    oseen, nseen = oseen + 1, nseen + 1
+                elif b[:1] == "-":
+                    oseen += 1
+                elif b[:1] == "+":
+                    nseen += 1
+                elif b.startswith("\\"):
+                    cur["extra"].append("no newline at end of file")
+                    continue
+                else:
+                    problems.append(f"hunk @@ -{o0} +{n0} @@: line {b[:40]!r} is neither context nor change")
+                    return files, problems
+                body.append(b)
+            if oseen != oc or nseen != nc:
+                problems.append(f"hunk @@ -{o0} +{n0} @@: the counts do not match its lines")
+                return files, problems
+            if i + 1 < len(lines) and lines[i + 1].startswith("\\"):
+                cur["extra"].append("no newline at end of file")
+                i += 1
+            cur["hunks"].append((o0, n0, body))
+        elif ln.strip() == "" and cur is None:
+            pass
+        else:
+            problems.append(f"unparsed line {ln[:60]!r}")
+            return files, problems
+        i += 1
+    for f in files:
+        o, n = f["old"], f["new"]
+        if o is None:
+            f["path"] = None
+            continue
+        o = None if o == "/dev/null" else (o[2:] if o.startswith("a/") else o)
+        n = None if n == "/dev/null" else (n[2:] if n.startswith("b/") else n)
+        f["path"] = n or o
+        if o is None or n is None:
+            f["extra"].append("creation" if o is None else "deletion")
+        elif o != n:
+            f["extra"].append("rename")
+    return files, problems
+
+
+def _lane_layout_only(path: str, hunks: list) -> str | None:
+    """None when the file's change is whitespace or layout of Markdown prose outside a guarded section, else why."""
+    import unicodedata
+    if not path.endswith(".md"):
+        return "not a Markdown file"
+    if len(hunks) != 1 or hunks[0][0] not in (0, 1) or hunks[0][1] not in (0, 1):
+        return "its sections are not visible in the diff (one hunk from line 1: git diff -U100000)"
+    body = hunks[0][2]
+    for side, keep in (("old", "-"), ("new", "+")):
+        image = [(b[1:], b[0] != " ") for b in body if b[0] in (" ", keep)]
+        fence, stack, mark, para = None, [], False, False
+        for k, (ln, changed) in enumerate(image):
+            para = (para or changed) if ln.strip() else False
+            nxt = image[k + 1][0] if k + 1 < len(image) else ""
+            fm = FENCE.match(ln)
+            if fence is not None:
+                if changed:
+                    return f"a changed line inside a code fence ({side} line {k + 1})"
+                if fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= len(fence) and not fm.group(2).strip():
+                    fence = None
+                continue
+            if fm:
+                fence = fm.group(1)
+            if "<!-- swarmer:guarantee -->" in ln or "<!-- sciame:garanzia -->" in ln:
+                mark = True
+            if "<!-- /swarmer:guarantee -->" in ln or "<!-- /sciame:garanzia -->" in ln:
+                mark = False
+            h = re.match(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t#]*$", ln)
+            setext = ln.strip() and re.match(r"^ {0,3}(=+|-+)[ \t]*$", nxt) and not _LANE_MARK.match(ln)
+            bold = re.match(r"^ {0,3}(\*\*|__)(.+?)\1", ln)
+            if h:
+                lv = len(h.group(1))
+                stack = [x for x in stack if x[0] < lv] + [(lv, h.group(2) or "")]
+            elif setext:
+                lv = 1 if nxt.strip()[0] == "=" else 2
+                stack = [x for x in stack if x[0] < lv] + [(lv, ln.strip())]
+            elif bold:
+                stack = [x for x in stack if x[0] < 7] + [(7, bold.group(2))]
+            if setext and para:
+                return f"a changed line of a setext heading ({side} line {k + 1})"
+            if not changed:
+                continue
+            if mark or any(_LANE_GUARD.search(t) for _l, t in stack):
+                return f"a change inside a guarded section ({side} line {k + 1}: Limits, Guarantees or a statement)"
+            if h or setext or bold:
+                return f"a changed heading ({side} line {k + 1})"
+            if not ln.strip():
+                continue
+            if _LANE_MARK.match(ln) or ln.startswith(("    ", "\t")) or re.match(r"^ {0,3}\t", ln):
+                return f"a changed line that is not plain prose ({side} line {k + 1}: list, quote, table, code, html)"
+            if any(c in ln for c in "`|") or "<!--" in ln or "-->" in ln or ln.endswith(("  ", "\\")):
+                return f"a changed line with code, a table cell, a comment or a hard break ({side} line {k + 1})"
+            if any((c.isspace() and c not in " \t") or unicodedata.category(c) in ("Cc", "Cf", "Co", "Cs", "Cn")
+                   for c in ln):
+                return f"a control, format or invisible character ({side} line {k + 1})"
+            if re.match(r"^ {0,3}(=+|-+)[ \t]*$", nxt):
+                return f"a changed line above a setext underline ({side} line {k + 1})"
+    blocks, cur = [], None
+    for b in body + [" "]:
+        if b[0] == " ":
+            if cur:
+                blocks.append(cur)
+            cur = None
+        else:
+            cur = cur or ([], [])
+            (cur[0] if b[0] == "-" else cur[1]).append(b[1:])
+
+    def toks(ls):
+        out = []
+        for x in ls:
+            out += x.split() if x.strip() else ["¶"]
+        return out
+    for r, a in blocks:
+        if toks(r) != toks(a):
+            return "the words, their order or the paragraph breaks change (not whitespace or layout only)"
+    return None
+
+
+def lane_prefilter(diff_text: str) -> tuple[str, list[str]]:
+    """C-1, the pre-filter of the fast lane (DESIGN_REVIEW §2): «auto» only for whitespace or layout changes of
+    Markdown prose outside a heading named Limits, Guarantees or a sealed statement, on no path of LANE_FORBIDDEN;
+    «user» (the lane only with the user's yes, a U record naming the diff) for at most LANE_MAX_LINES changed lines
+    on no forbidden path; «convene» for everything else, and for anything it cannot parse. Pure: reads nothing."""
+    if "\r" in diff_text or "\x00" in diff_text:
+        return "convene", ["the diff carries a carriage return or a NUL byte"]
+    files, problems = _lane_files(diff_text)
+    if problems:
+        return "convene", problems
+    if not files:
+        return "convene", ["no file in the diff"]
+    hard, soft, changed = [], [], 0
+    for f in files:
+        p = f["path"]
+        if p is None:
+            hard.append(f"a file with no ---/+++ lines ({', '.join(f['extra']) or 'nothing'}): a rename, copy, binary or "
+                        f"mode change is not a text edit")
+            continue
+        if not _LANE_PATH.fullmatch(p) or any(c in (".", "..") for c in p.split("/")):
+            hard.append(f"path {p!r} is not a clean relative path")
+            continue
+        if _lane_forbidden(p):
+            hard.append(f"{p}: under the engine, the db, the records, the agent cards, the rules, PREAMBLE or CLAUDE.md")
+        if _LANE_RECORDS.fullmatch(p.split("/")[-1]):
+            hard.append(f"{p}: a gate, seal, verdict, closure or ledger file")
+        if f["extra"]:
+            hard.append(f"{p}: {', '.join(sorted(set(f['extra'])))} (not a text edit in place)")
+        if not f["hunks"] and not f["extra"]:
+            hard.append(f"{p}: no hunk")
+        n = sum(1 for h in f["hunks"] for b in h[2] if b[0] in "+-")
+        changed += n
+        why = _lane_layout_only(p, f["hunks"]) if f["hunks"] else "no hunk"
+        if why:
+            soft.append(f"{p}: {why}")
+    if hard:
+        return "convene", hard + soft
+    if not soft:
+        return "auto", [f"whitespace or layout of Markdown prose only, {changed} changed lines"]
+    if changed <= LANE_MAX_LINES:
+        return "user", soft + [f"{changed} changed lines (≤ {LANE_MAX_LINES}): the lane only with the user's yes, "
+                               f"a U record naming the diff's sha256"]
+    return "convene", soft + [f"{changed} changed lines (> {LANE_MAX_LINES})"]
+
+
+def _state_dir() -> Path:
+    root = root_dir()
+    order = STATE_DIRS if language() == "en" else STATE_DIRS[::-1]
+    for n in order:
+        if (root / n).is_dir():
+            return root / n
+    raise Error(f"no state folder ({' or '.join(STATE_DIRS)}) under {root}")
+
+
+def lane(ns) -> None:
+    """`lane check DIFF`: the pre-filter's verdict, writes nothing. `lane record DIFF --pin COMMIT [--user U-…]`:
+    appends one open debt row to <state>/LANE_LEDGER.jsonl, after every check; it refuses (0 files) a «convene» diff,
+    a diff touching a gate, seal, verdict or closure, a «user» diff without a U record of the user that names the
+    diff's sha256, and a pin that is not a commit of the project. It never writes a verdict, a gate or a seal."""
+    p = Path(ns.diff)
+    if not p.is_file():
+        raise Error(f"{p} does not exist")
+    raw = p.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = None
+    verdict, why = ("convene", ["the diff is not UTF-8"]) if text is None else lane_prefilter(text)
+    digest = hashlib.sha256(raw).hexdigest()
+    if ns.action == "check":
+        print(f"lane: {verdict}")
+        print(f"diff_sha256: {digest}")
+        for w in why:
+            print(f"  - {w}")
+        return
+    if verdict == "convene":
+        raise Error("lane record refused: the pre-filter says convene (" + "; ".join(why) + ")")
+    if not re.fullmatch(r"[0-9a-f]{40}", ns.pin or "", re.ASCII):
+        raise Error("--pin: the rollback pin is a full commit id (40 hex)")
+    user = ns.user
+    if user is not None and not re.fullmatch(r"U-[0-9a-f]{12}", user, re.ASCII):
+        raise Error("--user: a U record id, U-<12 hex>")
+    state = _state_dir()
+    if verdict == "user":
+        if user is None:
+            raise Error("lane record refused: a «user» diff enters the lane only with --user U-… (the user's yes)")
+        rec = state / "crossroads" / "records" / f"{user}.md"
+        body = rec.read_text(encoding="utf-8", errors="replace") if rec.is_file() else ""
+        if not rec.is_file() or not re.search(r"^KIND[ \t]+user[ \t]*$", body, re.M) or \
+                not re.search(r"^BY[ \t]+user[ \t]*$", body, re.M) or not re.search(rf"\b{digest}\b", body):
+            raise Error(f"lane record refused: {rec} is not a user record (KIND user, BY user) naming the diff's sha256 "
+                        f"{digest}")
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(root_dir()), "cat-file", "-e", ns.pin + "^{commit}"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        ok = r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        ok = False
+    if not ok:
+        raise Error(f"--pin {ns.pin}: not a commit of {root_dir()} (the rollback pin)")
+    changed = sum(1 for ln in text.split("\n") if ln[:1] in "+-" and not ln.startswith(("+++ ", "--- ")))
+    row = {"time": now(), "diff_sha256": digest, "lines": changed, "verdict": verdict, "user": user, "pin": ns.pin,
+           "debt": "open"}
+    with (state / "LANE_LEDGER.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(f"lane: recorded {verdict} {digest[:12]} in {state / 'LANE_LEDGER.jsonl'} (debt open; the lane writes no "
+          f"verdict, gate or seal)")
+
+
 def build_parser(al: dict) -> argparse.ArgumentParser:
     p = A.parser(prog="convene", description=__doc__.replace("swarmer:", f"swarmer {swarmer_version()}:", 1),
                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -2431,6 +3030,16 @@ def build_parser(al: dict) -> argparse.ArgumentParser:
     A.arg(q, al, "--owner", metavar="ID")
     q = add("status")
     q.add_argument("C")
+    q = add("criteria")
+    q.add_argument("C")
+    q.add_argument("branch", nargs="?")
+    A.arg(q, al, "--marks", help="a sealed TSV «source TAB line TAB reason», countersigned by a later sealed file")
+    A.arg(q, al, "--check", metavar="SNAPSHOT", help="re-derive the snapshot from its sources; fail on any difference")
+    q = add("lane")
+    q.add_argument("action", choices=("check", "record"))
+    q.add_argument("diff")
+    A.arg(q, al, "--user", metavar="U-ID", help="record: the user's U record that names the diff's sha256")
+    A.arg(q, al, "--pin", metavar="COMMIT", help="record: the rollback pin, a full commit id")
     return p
 
 
@@ -2439,7 +3048,7 @@ def main(argv=None) -> None:
     ns = build_parser(al).parse_args(sys.argv[1:] if argv is None else argv)
     commands = {"roles": roles, "prepare": prepare, "snapshot": snapshot, "gate": gate, "seal": seal,
                 "contradiction": contradiction, "select": select, "fund": fund, "close-branch": close_branch,
-                "repin": repin, "status": status}
+                "repin": repin, "status": status, "criteria": criteria, "lane": lane}
     try:
         commands[ns.command](ns)
     except (C.Error, OSError, ValueError) as e:
