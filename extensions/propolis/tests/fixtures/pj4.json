@@ -1,0 +1,40 @@
+{
+ "schema": "propolis-pj4/1",
+ "about": "P-J4 (PLAN_R4 E6): NOTE_1 under every localized name, without git. Derived crossroads files are present as if force-tracked (git add -f past the store's own .gitignore); en and it installs; both crossroads store names in en; both propolis store names refused. Planted words: zqrec (records), zqderived (derived), zqtext (corpus), zqother (a non-derived folder under the state).",
+ "installs": {
+  "it": {
+   "state": ".sciame",
+   "swarm": "sciame",
+   "files": {
+    "a.md": "# A\nzqtext seal text\n",
+    "sciame/extensions/crossroads/i18n/it.json": "{\"files\": {\"crossroads\": \"incroci\"}}\n",
+    ".sciame/incroci/.gitignore": "view/\nlog/\nstage/\n",
+    ".sciame/incroci/records/U-000000000001.md": "# U\nzqrec record text\n",
+    ".sciame/incroci/view/planted.md": "# derived\nzqderived view\n",
+    ".sciame/incroci/log/planted.md": "# derived\nzqderived log\n",
+    ".sciame/incroci/stage/planted.md": "# derived\nzqderived stage\n",
+    ".sciame/2026-conv/CONTRACT.md": "# C\nzqother contract text\n"
+   }
+  },
+  "en": {
+   "state": ".swarmer",
+   "swarm": "swarmer",
+   "files": {
+    "a.md": "# A\nzqtext seal text\n",
+    ".swarmer/crossroads/.gitignore": "view/\nlog/\nstage/\n",
+    ".swarmer/crossroads/records/U-000000000002.md": "# U\nzqrec record text\n",
+    ".swarmer/crossroads/view/planted.md": "# derived\nzqderived view\n",
+    ".swarmer/crossroads/log/planted.md": "# derived\nzqderived log\n",
+    ".swarmer/crossroads/stage/planted.md": "# derived\nzqderived stage\n",
+    ".swarmer/incroci/.gitignore": "view/\nlog/\nstage/\n",
+    ".swarmer/incroci/records/U-000000000003.md": "# U\nzqrec inherited record\n",
+    ".swarmer/incroci/view/planted.md": "# derived\nzqderived inherited view\n",
+    ".swarmer/incroci/stage/planted.md": "# derived\nzqderived inherited stage\n",
+    ".swarmer/2026-conv/CONTRACT.md": "# C\nzqother contract text\n"
+   }
+  }
+ },
+ "derived_dirs": ["view", "log", "stage"],
+ "crossroads_names": ["crossroads", "incroci"],
+ "store_names": {"en": "propolis", "it": "propoli"}
+}

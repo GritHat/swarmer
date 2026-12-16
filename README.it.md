@@ -61,6 +61,7 @@ suo blocco a ogni skill di strategia.
 | estensione | skill | per |
 |---|---|---|
 | incroci (crossroads) | `/sciame-incroci` | le decisioni dell'utente, dello sciame e delle giurie come grafo, con le opzioni scartate e le ragioni; commit per area; quando il progetto è bloccato, la decisione a monte, la sua sintesi in pagine limitate e la sua inversione su un ramo nuovo (`bash sciame/sciame.sh incroci …`) |
+| propoli (propolis) | `/propolis` | navigazione sui file invariati: trova, mostra, mappa e controlla i byte che servono a un coordinatore invece di leggere documenti interi; i file negati non sono mai letti (`bash sciame/sciame.sh propoli …`, richiede incroci) |
 
 ## Con quali strumenti funziona
 
@@ -167,7 +168,7 @@ altre lingue sono facoltative, e un'installazione traduce quella che manca al pr
 | `i18n/<lingua>.json` | i testi del generatore e dei comandi, e i nomi localizzati di comandi, opzioni, valori e file |
 | `engine/` | il motore: `swarmer.py` (la riga di comando), `generate.py` (i generatori di ogni destinazione), `professionals.py`, `convene.py`, `jury.py`, `compat.py` (i nomi italiani e i formati della 4.0), `head.sh` |
 | `wrappers/` | `convene.py` e `jury.py`, copiati alla radice dell'installazione (in italiano anche `convoca.py`, `giuria.py`) |
-| `extensions/` | le estensioni, una cartella ciascuna (`extension.json`, `engine/`, `docs/<lingua>/`, `i18n/<lingua>.json`): `crossroads` |
+| `extensions/` | le estensioni, una cartella ciascuna (`extension.json`, `engine/`, `docs/<lingua>/`, `i18n/<lingua>.json`): `crossroads`, `ecc`, `propolis` |
 | `tests/` | le batterie |
 | `swarmer.sh` | il file unico: `python3 -I -B engine/swarmer.py --swarm . build --output swarmer.sh` |
 | `sciame.sh` | la copia byte per byte di `swarmer.sh`, per l'URL della 4.0 |

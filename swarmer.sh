@@ -23259,8 +23259,8 @@ def e8(swarms: dict, base: Path):
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.5",
-          plugin.get("version") == "5.3.5", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.6",
+          plugin.get("version") == "5.3.6", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -23281,8 +23281,8 @@ def e8(swarms: dict, base: Path):
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
-        check(f"{L}: {name} has a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
-              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (5, 4, 3, 2, 1, 0)), t[:200])
+        check(f"{L}: {name} has a 5.3.6, a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
+              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (6, 5, 4, 3, 2, 1, 0)), t[:200])
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -24566,13 +24566,13 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.5)", plugin.get("version") == "5.3.5",
+    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.6)", plugin.get("version") == "5.3.6",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.5, then 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:6] == ["5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:6])
+        check(f"{L}: {name} opens with 5.3.6, then 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:7] == ["5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:7])
     import generate as G
     check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
@@ -25613,10 +25613,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.5", plugin.get("version") == "5.3.5", plugin.get("version"))
+    check("version: plugin.json is 5.3.6", plugin.get("version") == "5.3.6", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.5, then 5.3.4", heads[:2] == ["5.3.5", "5.3.4"], heads[:3])
+        check(f"version: {name} opens with 5.3.6, then 5.3.5", heads[:2] == ["5.3.6", "5.3.5"], heads[:3])
 
 
 def main():
@@ -41722,6 +41722,6767 @@ def safe_regular(p, root) -> bool:
  },
  "options": {}
 }
+#==== swarmer.sh: file extensions/propolis/docs/en/PROPOLIS.md ====
+# propolis: context tools for the swarm (extension 1.0)
+
+propolis gives agents navigation over the unchanged files of the project: `find` ranks spans, `show` serves their exact
+bytes after hashing them, `map` lists the spans of one file. Every row is an addr (`repo:<path>#L<a>-<b>@<sha12>`,
+`sym:<path>#<qualname>[~k]@<sha12>`) that points back to the bytes; nothing an agent reads is summarised or rewritten
+(class L-id by reference). grep and whole-file reads stay allowed. The canonical records of swarmer and crossroads are
+never changed. Only files in the project's corpus are served (git: tracked and untracked not ignored; no symlinks, no
+state folder); secret-looking names (keys, credentials, api-key and token files) are listed by name and size only, and their bytes
+are never read (exit 3). propolis makes
+no network or provider call.
+
+<!-- push:coordinator-block --> <!-- push:brief-line -->
+<!-- coordinator -->
+**propolis is enabled** (`bash swarmer/swarmer.sh propolis …`, skill `swarmer-propolis`). Its navigation is opt-in and
+off by default: only while an owner U record (a crossroads decision of the user) enables it, use the line of
+PROPOLIS.md#navigation yourself and add it to briefs (uncertified, L-rec). Without that record, add nothing.
+<!-- /coordinator -->
+
+<!-- navigation -->
+Locate code with `propolis find "<question>"`, read the exact lines with `propolis show <addr>` (exit 5: the file changed, run find again); grep stays allowed.
+<!-- /navigation -->
+
+<!-- commands -->
+find, show, map, check, audit, refresh, why, index, trace, codec, measure, block, purge, choose. Exit codes: 0 ok, 1 negative,
+2 usage or outside the corpus, 3 denied, 4 integrity, 5 stale, 6 tool missing, 7 internal. `why` outside a git work
+tree gives 2 NO-REPOSITORY. `trace` takes its seven source files as arguments (`--gap3 --gap1 --slice14 --plan --closure
+--acceptance --contract`); it reads no fixed path.
+<!-- /commands -->
+
+<!-- limits -->
+Limits of 1.0, declared:
+- **CJK**: terms are cut at word boundaries, so Chinese, Japanese and Korean text without spaces ranks poorly; `show`
+  still serves its exact bytes.
+- **Windows**: not supported and not tested (the read path relies on POSIX `O_NOFOLLOW` and `fstat`).
+- **Python < 3.10**: not supported; the entry file exits 6 with one line.
+- **Post-edit latency**: the first `find` after an edit re-hashes the changed files; at 20 000 files the engine
+  (nav.py) took 0.46 s (p90 of 27 runs, one Linux machine). Through `bash swarmer/swarmer.sh propolis find` the core's
+  start-up adds about 0.2 s (p90 0.67 s); the core is to cut it in 5.4.
+- **ECC 1.0.1**: its ledger names `ecc find` as the E09 fallback when `propolis find` fails, but ECC 1.0.1 ships no
+  `ecc find`: there is no fallback, and propolis's exit codes stay as above.
+- **Denied files by name**: the deny list matches names; a copy of a denied file under another name, or a hard
+  link of a denied file that lies outside the project or inside `.git`, is not recognized and is indexed like any file.
+  The project is the outermost work tree: the one git itself finds for `--root` (with `GIT_DIR`, `GIT_WORK_TREE` and
+  `core.worktree`), widened past every enclosing repository, so a nested repository or a submodule counts its
+  superproject (`GIT_CEILING_DIRECTORIES` stops the climb as in git); without git, `--root` itself. A very wide outermost
+  tree (a home folder kept in git) is walked whole: nothing more is served, but the cost has no bound. A corpus file
+  with hard links not all in the corpus makes a command walk the project's names (ignored folders included) until its
+  other names are found; files whose other names are all outside are searched in one walk per command (the corpus
+  listing), and every later read of such a file in that command first re-checks each folder the walk listed (one lstat
+  per folder), walking again if one changed: with 300 such files and 20 000 ignored files, a `find` took 0.15 s against
+  0.075 s with no links (one Linux machine; 1.98× on Python 3.10, 1.72× on 3.14).
+- **Hard links, kernel and mounts**: a link or a rename of a file's name is seen through the file's change time, which
+  assumes fine-grained (multigrain) ctime: Linux 6.13 or later on ext4, xfs, btrfs or tmpfs (tested on Linux 7.0,
+  ext4). On a kernel with coarse ctime, a rename in the same clock tick as the corpus scan can go unseen for that
+  command. A folder moved into the project is seen through the change time of the folder it lands in, or through the
+  link count of the store's own `x/` folder, which btrfs does not keep (not seen there). Bind mounts (one file under
+  two paths of the project) are not verified. A link or a rename made between the
+  check and the read, or during the name walk, is not covered (a race).
+- **Writes during a command**: the re-check above walks again whenever a listed folder changed, so if another process
+  writes inside the project while a command runs, every later read of an outside-linked file walks the project's names
+  again: with 300 such files and 20 000 ignored files, a `find` took 3.4 s against 0.14 s (one Linux machine).
+- **Codec expansion (`expand`)**: a codec's decoder runs in a child interpreter under fixed limits (CPU time, 1 GiB of
+  address space, bounded output); a decoder that exceeds them is refused with exit 4. If the limits the command
+  inherits are already lower than these, every expansion is refused (safe, but nothing is served). The codec admission
+  lint refuses the named escapes and the rebinding of builtins; it is not a sandbox: install only codecs you trust.
+<!-- /limits -->
+#==== swarmer.sh: file extensions/propolis/docs/en/PROPOLIS_FORMATS.md ====
+# PROPOLIS_FORMATS
+
+The formats are SF/2 of propolis-design (SHARED_FORMATS_2 of its f4: SHARED_FORMATS + NOTE_1 +
+the rulings SF2-2..SF2-10); this page names them.
+
+<!-- addr -->
+`repo:<pct(path)>@<sha12>` · `repo:<pct(path)>#L<a>-<b>@<sha12>` · `sym:<pct(path)>#<pct(qual)>[~k]@<sha12>`;
+sha12 = sha256(file bytes)[:12]; lines are LF segments, an empty file has 0; pct is pct/2 (SF2-3: a non-ASCII
+character is kept iff its Unicode 3.2.0 category is not C* or Z* and it is not U+00AD), canonical and shell-safe; the
+legacy git-blob row form is refused with exit 2 LEGACY-ADDR.
+<!-- /addr -->
+
+<!-- state -->
+`<state>/propolis/` ignores itself (`.gitignore` = `*`): `index/files.tsv`, `index/x/<key>.json` (key = sha256 of
+`pnav-x4` TAB class TAB content sha256, SF2-2; the entry holds its own key in the field `key`, and an entry whose
+`key` differs from its file name is treated as missing and re-extracted),
+`index/postings.tsv` (pnav-p4, disposable), `index/JOIN_STAMP`, `index/.lock`; `log/reads.jsonl`; `trace/TRACE.tsv` + `trace/SOURCES.tsv`; the codec registry
+ships as `engine/registry/codecs.tsv`. `extensions --remove propolis` keeps the folder; `propolis purge` deletes it.
+A folder is a propolis store only if it holds both `.gitignore` = `*` and `index/files.tsv` with its header;
+the corpus drops such folders. A denied path (DENY_FLOOR + `nav.deny`) is listed by name and size only:
+its files.tsv sha256 field is `sha256("DENIED\0" + path + "\0" + size)`, not a content hash, and its bytes are
+never opened (not by `show`, `map`, `find`, `check`, `audit` or `why`, nor by a git call: `why` keeps denied paths,
+current or historical, out of git's rename detection). A path that is a hard link of a denied file (same device and
+inode, more than one link, seen by lstat) is denied too; so is a hard link whose other names could not all be found
+because a folder or a name under the outermost work tree (git's work tree for `--root`, widened past every enclosing
+repository: a nested repository or a submodule counts its superproject; without git, `--root`) could not be listed or
+lstat'ed (refused rather than served); a file's names are searched again when its link count or change time changes,
+and once per command (one walk for all such files) when one of its names was not found under that work tree, every
+folder of that walk being re-checked (lstat) before each later read and walked again if it changed, so a link or a
+rename of the file, or a folder moved into the work tree, made during a command is refused too; and a file named by `--files`, `--policy` or `--realized`
+whose name is denied, or which is such a hard link, is refused with exit 3 before it is opened. The current codec is us3: line 2 is `sha256 <original>`, checked at every expand;
+us1 and us2 stay registered and frozen.
+Offered to other extensions (`provides`, canonical names): `propolis/index/files.tsv`, `propolis/index/x`, `propolis/index/postings.tsv`, `propolis/log/reads.jsonl`, `propolis/trace/TRACE.tsv`.
+<!-- /state -->
+#==== swarmer.sh: file extensions/propolis/docs/en/SKILL.md ====
+Use propolis to locate code and text: `bash swarmer/swarmer.sh propolis find "<question>"`, then
+`propolis show <addr>` for the exact bytes. Exit 5: the file changed, run find again. Exit 2 or 3: the path is outside
+the corpus or denied. grep stays allowed.
+
+<!-- usage -->
+find, show, map, check.
+<!-- /usage -->
+#==== swarmer.sh: file extensions/propolis/docs/it/PROPOLIS.md ====
+# propolis: strumenti di contesto per lo sciame (estensione 1.0)
+
+propolis dà agli agenti la navigazione sui file invariati del progetto: `find` ordina gli intervalli, `show` ne serve
+i byte esatti dopo averne fatto l'hash, `map` elenca gli intervalli di un file. Ogni riga è un addr
+(`repo:<percorso>#L<a>-<b>@<sha12>`, `sym:<percorso>#<nome>[~k]@<sha12>`) che rimanda ai byte; nulla di ciò che un
+agente legge è riassunto o riscritto (classe L-id per riferimento). grep e la lettura intera restano ammessi. I record
+canonici non cambiano mai. Si servono solo i file del corpus del progetto (git: tracciati e non tracciati non
+ignorati; niente link simbolici, niente cartella di stato); i nomi che sembrano segreti (chiavi, credenziali, file di
+api key e token) sono elencati solo per nome e dimensione, e i loro byte non sono mai letti (uscita 3). propolis non fa chiamate di rete né a fornitori.
+
+<!-- push:coordinator-block --> <!-- push:brief-line -->
+<!-- coordinator -->
+**propolis è attiva** (`bash sciame/sciame.sh propolis …`, skill `sciame-propolis`). La sua navigazione è opzionale e
+spenta di default: solo finché un record U del titolare (una decisione di crossroads dell'utente) la abilita, usa tu
+la riga di PROPOLIS.md#navigation e aggiungila ai brief (non certificata, L-rec). Senza quel record, non aggiungere nulla.
+<!-- /coordinator -->
+
+<!-- navigation -->
+Trova il codice con `propolis find "<domanda>"`, leggi le righe esatte con `propolis show <addr>` (uscita 5: il file è cambiato, rifai find); grep resta ammesso.
+<!-- /navigation -->
+
+<!-- commands -->
+find, show, map, check, audit, refresh, why, index, trace, codec, measure, block, purge, choose. Codici di uscita: 0 ok,
+1 negativo, 2 uso o fuori dal corpus, 3 negato, 4 integrità, 5 non aggiornato, 6 strumento mancante, 7 interno. `why`
+fuori da un albero di lavoro git dà 2 NO-REPOSITORY. `trace` riceve i suoi sette file sorgente come argomenti (`--gap3
+--gap1 --slice14 --plan --closure --acceptance --contract`); non legge alcun percorso fisso.
+<!-- /commands -->
+
+<!-- limits -->
+Limiti della 1.0, dichiarati:
+- **CJK**: i termini si tagliano ai confini di parola, quindi il testo cinese, giapponese e coreano senza spazi si
+  ordina male; `show` ne serve comunque i byte esatti.
+- **Windows**: non supportato e non provato (il percorso di lettura usa `O_NOFOLLOW` e `fstat` POSIX).
+- **Python < 3.10**: non supportato; il file d'ingresso esce con 6 e una riga.
+- **Latenza dopo una modifica**: il primo `find` dopo una modifica rifà l'hash dei file cambiati; a 20 000 file il
+  motore (nav.py) ha impiegato 0,46 s (p90 di 27 prove, una macchina Linux). Con `bash swarmer/swarmer.sh propolis find`
+  l'avvio del nucleo aggiunge circa 0,2 s (p90 0,67 s); il nucleo lo ridurrà nella 5.4.
+- **ECC 1.0.1**: il suo registro nomina `ecc find` come ripiego E09 quando `propolis find` fallisce, ma ECC 1.0.1 non
+  ha `ecc find`: non c'è ripiego, e i codici di uscita di propolis restano quelli sopra.
+- **File negati per nome**: l'elenco dei negati confronta i nomi; una copia di un file negato con un altro nome, o un
+  collegamento fisico di un file negato che sta fuori dal progetto o dentro `.git`, non è riconosciuto ed è indicizzato
+  come ogni file. Il progetto è l'albero di lavoro più esterno: quello che git stesso trova per `--root` (con `GIT_DIR`,
+  `GIT_WORK_TREE` e `core.worktree`), allargato oltre ogni repository che lo contiene, quindi un repository annidato o un
+  sottomodulo conta il suo superprogetto (`GIT_CEILING_DIRECTORIES` ferma la salita come in git); senza git, `--root`
+  stessa. Un albero più esterno molto ampio (una cartella home tenuta in git) è percorso tutto: non si serve nulla in
+  più, ma il costo non ha limite. Un file del corpus con collegamenti fisici non tutti nel corpus fa scorrere a un
+  comando i nomi del progetto (cartelle ignorate comprese) finché i suoi altri nomi non sono trovati; i file i cui altri
+  nomi stanno tutti fuori sono cercati in un solo percorso per comando (l'elenco del corpus), e ogni lettura successiva di
+  uno di questi file nello stesso comando ricontrolla prima ogni cartella elencata da quel percorso (un lstat per
+  cartella), e percorre di nuovo se una è cambiata: con 300 tali file e 20 000 file ignorati, un `find` ha impiegato
+  0,15 s contro 0,075 s senza collegamenti (una macchina Linux; 1,98× su Python 3.10, 1,72× su 3.14).
+- **Collegamenti fisici, nucleo e mount**: un collegamento o una rinomina di un nome del file si vede dal tempo di
+  modifica dello stato (ctime) del file, il che presuppone un ctime a grana fine (multigrain): Linux 6.13 o successivo su
+  ext4, xfs, btrfs o tmpfs (provato su Linux 7.0, ext4). Su un kernel con ctime a grana grossa, una rinomina nello
+  stesso tick dell'orologio della scansione del corpus può sfuggire per quel comando. Una cartella spostata nel progetto
+  si vede dal tempo di modifica dello stato della cartella in cui arriva, o dal numero di collegamenti della cartella `x/`
+  dell'archivio stesso, che btrfs non tiene (lì non si vede). I bind mount (un file sotto due
+  percorsi del progetto) non sono verificati. Un collegamento o una rinomina fatti tra la verifica e la lettura, o
+  durante il percorso dei nomi, non sono coperti (una corsa).
+- **Scritture durante un comando**: la verifica qui sopra percorre di nuovo ogni volta che una cartella elencata è
+  cambiata, quindi se un altro processo scrive nel progetto mentre gira un comando, ogni lettura successiva di un file
+  collegato fuori percorre di nuovo i nomi del progetto: con 300 tali file e 20 000 file ignorati, un `find` ha impiegato
+  3,4 s contro 0,14 s (una macchina Linux).
+- **Espansione dei codec (`expand`)**: il decodificatore di un codec gira in un interprete figlio con limiti fissi (tempo
+  di CPU, 1 GiB di spazio di indirizzi, uscita limitata); un decodificatore che li supera è rifiutato con uscita 4. Se i
+  limiti che il comando eredita sono già più bassi di questi, ogni espansione è rifiutata (sicuro, ma non si serve
+  nulla). Il controllo di ammissione dei codec rifiuta le fughe note e la ridefinizione delle funzioni predefinite; non è
+  una sandbox: installate solo codec di cui vi fidate.
+<!-- /limits -->
+#==== swarmer.sh: file extensions/propolis/docs/it/PROPOLIS_FORMATS.md ====
+# FORMATI_PROPOLIS
+
+I formati sono SF/2 di propolis-design (SHARED_FORMATS_2 della sua f4: SHARED_FORMATS + NOTE_1 +
+le decisioni SF2-2..SF2-10); questa pagina li nomina.
+
+<!-- addr -->
+`repo:<pct(percorso)>@<sha12>` · `repo:<pct(percorso)>#L<a>-<b>@<sha12>` · `sym:<pct(percorso)>#<pct(nome)>[~k]@<sha12>`;
+sha12 = sha256(byte del file)[:12]; le righe sono segmenti LF, un file vuoto ne ha 0; pct è pct/2 (SF2-3: un carattere
+non ASCII resta tale se la sua categoria Unicode 3.2.0 non è C* né Z* e non è U+00AD), canonico e sicuro per la shell; la vecchia forma di riga con il blob di git è rifiutata con uscita 2 LEGACY-ADDR.
+<!-- /addr -->
+
+<!-- state -->
+`<stato>/propoli/` (in inglese `propolis/`) ignora se stessa (`.gitignore` = `*`): `index/files.tsv`,
+`index/x/<chiave>.json` (chiave = sha256 di `pnav-x4` TAB classe TAB sha256 del contenuto, SF2-2; la voce contiene la propria chiave nel campo `key`, e una voce
+il cui `key` differisce dal nome del suo file è trattata come mancante ed estratta di nuovo),
+`index/postings.tsv` (pnav-p4, disposable), `index/JOIN_STAMP`, `index/.lock`; `log/reads.jsonl`; `trace/TRACE.tsv` + `trace/SOURCES.tsv`; il registro dei codec
+è distribuito come `engine/registry/codecs.tsv`. `extensions --remove propolis` lascia la cartella; `propolis purge`
+la cancella.
+Una cartella è un deposito di propolis solo se contiene sia `.gitignore` = `*` sia `index/files.tsv` con la sua
+intestazione; il corpus scarta queste cartelle. Un percorso negato (DENY_FLOOR + `nav.deny`) è elencato solo per nome e
+dimensione: il suo campo sha256 in files.tsv è `sha256("DENIED\0" + percorso + "\0" + dimensione)`, non un hash
+del contenuto, e i suoi byte non sono mai aperti (né da `show`, `map`, `find`, `check`, `audit` o `why`, né da una
+chiamata git: `why` tiene i percorsi negati, attuali o storici, fuori dal riconoscimento dei rinomi di git). Un percorso
+che è un collegamento fisico (hard link) di un file negato (stesso dispositivo e inode, più di un collegamento, visto con
+lstat) è negato anch'esso; lo è anche un collegamento fisico i cui altri nomi non si sono potuti trovare tutti
+perché una cartella o un nome sotto l'albero di lavoro più esterno (quello di git per `--root`, allargato oltre ogni
+repository che lo contiene: un repository annidato o un sottomodulo conta il suo superprogetto; senza git, `--root`) non
+si poteva elencare o leggere con lstat (rifiutato invece che servito); i nomi di un file si cercano di nuovo quando
+cambiano il suo numero di collegamenti o il suo tempo di modifica dello stato, e
+una volta per comando (un solo percorso per tutti questi file) quando uno dei suoi nomi non è stato trovato sotto
+quell'albero, con ogni cartella di quel percorso ricontrollata (lstat) prima di ogni lettura successiva e percorsa di
+nuovo se è cambiata, quindi anche un collegamento o una rinomina del file, o una cartella spostata nell'albero, fatti
+durante un comando sono rifiutati; e un file indicato con `--files`, `--policy` o `--realized` il cui nome è negato, o che è un
+tale collegamento, è rifiutato con uscita 3 prima di essere aperto. Il codec attuale è us3: la riga 2 è `sha256 <originale>`, verificata a
+ogni expand; us1 e us2 restano registrati e congelati.
+Offerti alle altre estensioni (`provides`, nomi canonici; nell'installazione italiana la cartella è `propoli/`):
+`propolis/index/files.tsv`, `propolis/index/x`, `propolis/index/postings.tsv`, `propolis/log/reads.jsonl`, `propolis/trace/TRACE.tsv`.
+<!-- /state -->
+#==== swarmer.sh: file extensions/propolis/docs/it/SKILL.md ====
+Usa propolis per trovare codice e testo: `bash sciame/sciame.sh propolis find "<domanda>"`, poi
+`propolis show <addr>` per i byte esatti. Uscita 5: il file è cambiato, rifai find. Uscita 2 o 3: il percorso è fuori
+dal corpus o negato. grep resta ammesso.
+
+<!-- usage -->
+find, show, map, check.
+<!-- /usage -->
+#==== swarmer.sh: file extensions/propolis/engine/certchoose.py ====
+#!/usr/bin/env python3
+"""certchoose.py: the propolis 1.0 L-id chooser (PLAN_R4 §1), cut from B3 edcb8fef (certchoose 8ba98b3d), stdlib only,
+Python 3.10+.
+
+Deterministic choice of one rung per part under a byte budget, with only the rungs L2 > L0 > id shipped:
+  units     bytes, tokens, bill-eq per model from the sealed price table (price_x40, inlined below and checked by
+            its sha256); bpt, C and o keyed by (target, model, lang), a missing key -> UNCALIBRATED: the plan falls
+            back to the bytes objective;
+  model     the runtime --model, a non-default price row; policy.models[target] is display only;
+  gate      ordered states FAIL > UNDERPOWERED > PASS/FAIL, Bonferroni z for K forms, K from the qset's sealed bytes
+            (absent -> 5), one look per sealed qset; z² is rounded up, so the gate is conservative; the qset family
+            is taken over the qset's canonical form (LF, NFC on Unicode 3.2.0, one trailing LF);
+  fold      the duplicate-part key: NFC on Unicode 3.2.0, then a frozen case-fold table, equal on every interpreter;
+  choose2   the chooser core + cache state (a part whose L2 sits in a written shared prefix is pinned at L2, and its
+            bytes are counted). Pure: no I/O, no clock, no model.
+Not shipped in 1.0 (P3): the rungs bij, L1 and V, certificates, views, the (spend) U anchor and its spend check, the
+serve check. Anything that asks for them is refused with exit 3 (refuse beats serve; a stated exit beats a silent
+walk): a certificate in an item, a view, --require-v, and the options --certs --records --state --swarm --xr --root
+--views. No V row is ever emitted.
+Exit codes: 0 OK, 1 OVERFLOW/FAIL, 2 usage, 3 gate/refused rung, 4 integrity, 5 stale, 6 tool missing, 7 internal.
+CLI: python3 -I -B certchoose.py -h
+"""
+import hashlib, heapq, importlib.util, json, math, re, sys, unicodedata
+from fractions import Fraction
+from pathlib import Path
+
+EXIT_OK, EXIT_NEG, EXIT_USAGE, EXIT_GATE, EXIT_INTEGRITY, EXIT_STALE, EXIT_TOOL_MISSING, EXIT_INTERNAL = range(8)
+KINDS = ("doc", "record", "code-file", "code-sym", "xr-decision", "other")
+TARGETS = ("claude", "codex", "antigravity", "gemini", "agents")       # swarmer engine/generate.py TARGETS keys
+READERS = ("program", "exact", "navigate")
+RUNGS = ("L2", "bij", "V", "L1", "L0", "id")                          # fidelity L2 > bij > V > L1 > L0 > id (item format)
+SHIPPED = ("L2", "L0", "id")                                          # the rungs propolis 1.0 may choose
+REMOVED = ("bij", "V", "L1")                                          # refused with exit 3 until P3
+VIEW_KEYS = ("schema", "part", "part_sha256", "members", "view_sha256", "bytes")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+MEMBER = re.compile(r"T:[A-Za-z0-9_.-]+@[0-9a-f]{12}")
+HERE = Path(__file__).resolve().parent
+PRICES_SHA256 = "e8ab1b96c283e0c327e325661b6310e66a00a1c6816890e31b679b19bbfaf80c"   # the sealed PRICES.json
+# the sealed PRICES.json, byte for byte (954 B, LF): inlined so that the chooser needs no data file beside it
+PRICES_BYTES = (
+    '{"models":{"claude-fable-5-1":{"input":40,"output":200,"read":1,"usd_per_mtok_milli":10000,"write_1h":80,"write_5m":50},'
+    '"claude-fable-5-2":{"input":40,"output":200,"read":1,"usd_per_mtok_milli":8000,"write_1h":80,"write_5m":50},'
+    '"claude-mythos-5-1":{"input":40,"output":200,"read":1,"usd_per_mtok_milli":10000,"write_1h":80,"write_5m":50},'
+    '"claude-mythos-5-2":{"input":40,"output":200,"read":1,"usd_per_mtok_milli":8000,"write_1h":80,"write_5m":50},'
+    '"claude-opus-5-5":{"input":40,"output":200,"read":2,"usd_per_mtok_milli":4000,"write_1h":80,"write_5m":50},'
+    '"claude-sonnet-5-5":{"input":40,"output":200,"read":2,"usd_per_mtok_milli":2000,"write_1h":80,"write_5m":50},'
+    '"default":{"input":40,"output":200,"read":4,"usd_per_mtok_milli":null,"write_1h":80,"write_5m":50}},'
+    '"schema":"propolis-prices/1","source":"claude-api skill shared/prompt-caching.md l.144 and models table, local copy '
+    'cached 2026-11-03, not live","unit":"x40 of the model\'s base input price"}\n').encode("ascii")
+# the part class of a path: frozen here, never the caller's kind alone
+CODE_EXT = (".py", ".pyi", ".sh", ".bash", ".js", ".mjs", ".ts", ".tsx", ".c", ".h", ".cc", ".cpp", ".hpp", ".go", ".rs",
+            ".java", ".kt", ".rb", ".php", ".pl", ".lua", ".swift", ".cs", ".scala", ".sql")
+PROSE_EXT = (".md", ".txt", ".rst", ".adoc")
+
+
+class CtxError(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg); self.code = code
+
+
+def sha256(b): return hashlib.sha256(b).hexdigest()
+def canon(o): return (json.dumps(o, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
+def is_int(v): return isinstance(v, int) and not isinstance(v, bool)
+def lf(b): return b.replace(b"\r\n", b"\n")                              # a CRLF checkout keeps its identity
+
+
+def _nofloat(s):
+    raise CtxError(EXIT_USAGE, f"float {s} refused (integers or [num, den] only)")
+
+
+def _noconst(s):
+    raise CtxError(EXIT_USAGE, f"constant {s} refused")
+
+
+def loads(b):
+    """Every JSON the chooser reads: floats and NaN/Infinity refused, malformed or too deep -> exit 2."""
+    try:
+        return json.loads(b, parse_float=_nofloat, parse_constant=_noconst)
+    except (ValueError, RecursionError) as e:
+        raise CtxError(EXIT_USAGE, f"not JSON: {type(e).__name__}")
+
+
+def refused(what):
+    """The one refusal of a rung or input that propolis 1.0 does not ship (exit 3)."""
+    return CtxError(EXIT_GATE, f"RUNG-OFF {what}: only the rungs L2, L0, id ship in propolis 1.0 (bij, L1, V: P3)")
+
+
+# ------------------------------------------------------------------ addresses (SHARED §2 with SF2-3 pct/2)
+LIT = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._+,=:")
+SELF = re.compile(r"(M-[0-9a-f]{12}|C-[0-9a-f]{12}|[UV]-[0-9a-f]{12}|T:[A-Za-z0-9_.-]+@[0-9a-f]{12}"
+                  r"|(policy|registry|chooser|qset|prices|manifest)@[0-9a-f]{12})")
+LEGACY = re.compile(r"[^:\s]+:\d+-\d+@[0-9a-f]{12}")
+_UCD = unicodedata.ucd_3_2_0
+
+
+def keep2(ch):
+    """pct/2 (SF2-3): ASCII from LIT; a non-ASCII character iff its Unicode 3.2.0 category is not C* or Z* and it is
+    not U+00AD. The same table on every interpreter (no str.isprintable)."""
+    o = ord(ch)
+    if o < 0x80:
+        return ch in LIT
+    return ch != "\xad" and not 0xD800 <= o <= 0xDFFF and _UCD.category(ch)[0] not in "CZ"
+
+
+def pct(seg):
+    return "".join(ch if keep2(ch) else "".join("%%%02X" % x for x in ch.encode("utf-8", "surrogateescape"))
+                   for ch in seg)
+
+
+def unpct(s):
+    b, i = bytearray(), 0
+    while i < len(s):
+        if s[i] == "%":
+            h = s[i + 1:i + 3]
+            if len(h) != 2 or not re.fullmatch(r"[0-9A-F]{2}", h):
+                raise CtxError(EXIT_USAGE, "NONCANONICAL bad escape")
+            b.append(int(h, 16)); i += 3
+        else:
+            b += s[i].encode("utf-8", "surrogateescape"); i += 1
+    return bytes(b).decode("utf-8", "surrogateescape")
+
+
+def _canon_path(p):
+    if not p or p.startswith("/"):
+        raise CtxError(EXIT_USAGE, "NONCANONICAL path")
+    for seg in p.split("/"):
+        u = unpct(seg)
+        if u in ("", ".", "..") or "\x00" in u or "/" in u or pct(u) != seg:
+            raise CtxError(EXIT_USAGE, f"NONCANONICAL segment {seg!r}")
+
+
+def parse_addr(a):
+    """-> (kind, path or id, sha12 or None). CtxError(2) for anything not canonical (SHARED §2, pct/2)."""
+    if not isinstance(a, str) or not a or re.search(r"[\s\x00-\x1f\x7f-\x9f\ud800-\udfff]", a):
+        raise CtxError(EXIT_USAGE, "bad addr")
+    if a.startswith("community:"):
+        raise CtxError(EXIT_USAGE, "community ids are display only, never an addr")
+    if SELF.fullmatch(a):
+        return "self", a, None
+    m = re.fullmatch(r"repo:([^#@]+)(?:#L([1-9][0-9]*)-([1-9][0-9]*))?@([0-9a-f]{12})", a)
+    if m:
+        _canon_path(m.group(1))
+        if m.group(2) and int(m.group(2)) > int(m.group(3)):
+            raise CtxError(EXIT_USAGE, "line range A > B")
+        return ("lines" if m.group(2) else "repo"), m.group(1), m.group(4)
+    m = re.fullmatch(r"sym:([^#@]+)#([^#@~]+)(?:~([1-9][0-9]*))?@([0-9a-f]{12})", a)
+    if m:
+        _canon_path(m.group(1))
+        if pct(unpct(m.group(2))) != m.group(2) or m.group(3) == "1":
+            raise CtxError(EXIT_USAGE, "NONCANONICAL qualname or ~1")
+        return "sym", m.group(1), m.group(4)
+    if LEGACY.fullmatch(a):                                          # the grammar first, the legacy test after
+        raise CtxError(EXIT_USAGE, "LEGACY-ADDR")
+    raise CtxError(EXIT_USAGE, "addr without exactly one canonical @sha12 form")
+
+
+# The frozen case fold (K-001): the full case folding of every code point assigned in Unicode 3.2.0, as str.casefold
+# gives it on Python 3.10 (UCD 13.0.0); the same table was re-derived equal on 3.11, 3.13 and 3.14. A code point outside
+# the table (unassigned in 3.2.0, or with no folding) is kept as it is, on every interpreter, so the fold no longer
+# follows the interpreter's Unicode version. FOLD_RUNS: «start-end:step:delta» (hex code points, every step-th one maps
+# to itself + delta); FOLD_MULTI: «cp:cp.cp…» for a folding to two or three code points.
+FOLD_RUNS = (
+    "41-5A:1:32 B5-B5:1:775 C0-D6:1:32 D8-DE:1:32 100-12E:2:1 132-136:2:1 139-147:2:1 14A-176:2:1 178-178:1:-121 "
+    "179-17D:2:1 17F-17F:1:-268 181-181:1:210 182-184:2:1 186-186:1:206 187-187:1:1 189-18A:1:205 18B-18B:1:1 "
+    "18E-18E:1:79 18F-18F:1:202 190-190:1:203 191-191:1:1 193-193:1:205 194-194:1:207 196-196:1:211 197-197:1:209 "
+    "198-198:1:1 19C-19C:1:211 19D-19D:1:213 19F-19F:1:214 1A0-1A4:2:1 1A6-1A6:1:218 1A7-1A7:1:1 1A9-1A9:1:218 "
+    "1AC-1AC:1:1 1AE-1AE:1:218 1AF-1AF:1:1 1B1-1B2:1:217 1B3-1B5:2:1 1B7-1B7:1:219 1B8-1B8:1:1 1BC-1BC:1:1 "
+    "1C4-1C4:1:2 1C5-1C5:1:1 1C7-1C7:1:2 1C8-1C8:1:1 1CA-1CA:1:2 1CB-1DB:2:1 1DE-1EE:2:1 1F1-1F1:1:2 1F2-1F4:2:1 "
+    "1F6-1F6:1:-97 1F7-1F7:1:-56 1F8-21E:2:1 220-220:1:-130 222-232:2:1 345-345:1:116 386-386:1:38 388-38A:1:37 "
+    "38C-38C:1:64 38E-38F:1:63 391-3A1:1:32 3A3-3AB:1:32 3C2-3C2:1:1 3D0-3D0:1:-30 3D1-3D1:1:-25 3D5-3D5:1:-15 "
+    "3D6-3D6:1:-22 3D8-3EE:2:1 3F0-3F0:1:-54 3F1-3F1:1:-48 3F4-3F4:1:-60 3F5-3F5:1:-64 400-40F:1:80 410-42F:1:32 "
+    "460-480:2:1 48A-4BE:2:1 4C0-4C0:1:15 4C1-4CD:2:1 4D0-4F4:2:1 4F8-4F8:1:1 500-50E:2:1 531-556:1:48 "
+    "10A0-10C5:1:7264 1E00-1E94:2:1 1E9B-1E9B:1:-58 1EA0-1EF8:2:1 1F08-1F0F:1:-8 1F18-1F1D:1:-8 1F28-1F2F:1:-8 "
+    "1F38-1F3F:1:-8 1F48-1F4D:1:-8 1F59-1F5F:2:-8 1F68-1F6F:1:-8 1FB8-1FB9:1:-8 1FBA-1FBB:1:-74 1FBE-1FBE:1:-7173 "
+    "1FC8-1FCB:1:-86 1FD8-1FD9:1:-8 1FDA-1FDB:1:-100 1FE8-1FE9:1:-8 1FEA-1FEB:1:-112 1FEC-1FEC:1:-7 1FF8-1FF9:1:-128 "
+    "1FFA-1FFB:1:-126 2126-2126:1:-7517 212A-212A:1:-8383 212B-212B:1:-8262 2132-2132:1:28 2160-216F:1:16 "
+    "2183-2183:1:1 24B6-24CF:1:26 FF21-FF3A:1:32 10400-10425:1:40")
+FOLD_MULTI = (
+    "DF:73.73 130:69.307 149:2BC.6E 1F0:6A.30C 390:3B9.308.301 3B0:3C5.308.301 587:565.582 1E96:68.331 1E97:74.308 "
+    "1E98:77.30A 1E99:79.30A 1E9A:61.2BE 1F50:3C5.313 1F52:3C5.313.300 1F54:3C5.313.301 1F56:3C5.313.342 "
+    "1F80:1F00.3B9 1F81:1F01.3B9 1F82:1F02.3B9 1F83:1F03.3B9 1F84:1F04.3B9 1F85:1F05.3B9 1F86:1F06.3B9 1F87:1F07.3B9 "
+    "1F88:1F00.3B9 1F89:1F01.3B9 1F8A:1F02.3B9 1F8B:1F03.3B9 1F8C:1F04.3B9 1F8D:1F05.3B9 1F8E:1F06.3B9 1F8F:1F07.3B9 "
+    "1F90:1F20.3B9 1F91:1F21.3B9 1F92:1F22.3B9 1F93:1F23.3B9 1F94:1F24.3B9 1F95:1F25.3B9 1F96:1F26.3B9 1F97:1F27.3B9 "
+    "1F98:1F20.3B9 1F99:1F21.3B9 1F9A:1F22.3B9 1F9B:1F23.3B9 1F9C:1F24.3B9 1F9D:1F25.3B9 1F9E:1F26.3B9 1F9F:1F27.3B9 "
+    "1FA0:1F60.3B9 1FA1:1F61.3B9 1FA2:1F62.3B9 1FA3:1F63.3B9 1FA4:1F64.3B9 1FA5:1F65.3B9 1FA6:1F66.3B9 1FA7:1F67.3B9 "
+    "1FA8:1F60.3B9 1FA9:1F61.3B9 1FAA:1F62.3B9 1FAB:1F63.3B9 1FAC:1F64.3B9 1FAD:1F65.3B9 1FAE:1F66.3B9 1FAF:1F67.3B9 "
+    "1FB2:1F70.3B9 1FB3:3B1.3B9 1FB4:3AC.3B9 1FB6:3B1.342 1FB7:3B1.342.3B9 1FBC:3B1.3B9 1FC2:1F74.3B9 1FC3:3B7.3B9 "
+    "1FC4:3AE.3B9 1FC6:3B7.342 1FC7:3B7.342.3B9 1FCC:3B7.3B9 1FD2:3B9.308.300 1FD3:3B9.308.301 1FD6:3B9.342 "
+    "1FD7:3B9.308.342 1FE2:3C5.308.300 1FE3:3C5.308.301 1FE4:3C1.313 1FE6:3C5.342 1FE7:3C5.308.342 1FF2:1F7C.3B9 "
+    "1FF3:3C9.3B9 1FF4:3CE.3B9 1FF6:3C9.342 1FF7:3C9.342.3B9 1FFC:3C9.3B9 FB00:66.66 FB01:66.69 FB02:66.6C "
+    "FB03:66.66.69 FB04:66.66.6C FB05:73.74 FB06:73.74 FB13:574.576 FB14:574.565 FB15:574.56B FB16:57E.576 "
+    "FB17:574.56D")
+FOLD_SHA256 = "c9e50477359663d531fa0fc916b0e1235f597b5773ef03decb28b03744520622"   # sha256 of fold_table_bytes(); checked at load
+
+
+def _fold_parse():
+    t = {}
+    for run in FOLD_RUNS.split():
+        span, step, delta = run.split(":")
+        a, b = (int(x, 16) for x in span.split("-"))
+        for c in range(a, b + 1, int(step)):
+            t[c] = chr(c + int(delta))
+    for one in FOLD_MULTI.split():
+        c, f = one.split(":")
+        t[int(c, 16)] = "".join(chr(int(x, 16)) for x in f.split("."))
+    return t
+
+
+def fold_table_bytes(t):
+    """The table's canonical bytes: one «cp<TAB>folded cps» line per entry, hex upper case, sorted by code point."""
+    return "".join(f"{c:04X}\t{' '.join(f'{ord(x):04X}' for x in f)}\n" for c, f in sorted(t.items())).encode("ascii")
+
+
+FOLD = _fold_parse()
+if sha256(fold_table_bytes(FOLD)) != FOLD_SHA256:                    # a stated exit, never a silent other table
+    sys.stderr.write("certchoose: the inlined fold table is not the frozen one\n"); sys.exit(EXIT_INTEGRITY)
+
+
+def fold(a):
+    """The identity of an addr on a case- or normalization-insensitive file system: NFC on Unicode 3.2.0, then the
+    frozen fold table (K-001), the same on every interpreter. Two items with one folded key are one file there, so the
+    plan refuses them (exit 2)."""
+    return _UCD.normalize("NFC", a).translate(FOLD)
+
+
+def ext_class(path):
+    p = path.lower()
+    return "code" if p.endswith(CODE_EXT) else "prose" if p.endswith(PROSE_EXT) else "other"
+
+
+# ------------------------------------------------------------------ prices, policy ctx-policy/3 (SHARED §8, §10)
+def load_prices(path=None):
+    """The sealed price table: the inlined bytes, or a file at `path` that must re-hash (LF or CRLF) to the seal."""
+    raw = PRICES_BYTES if path is None else Path(path).read_bytes()
+    if sha256(raw) != PRICES_SHA256 and sha256(lf(raw)) != PRICES_SHA256:
+        raise CtxError(EXIT_INTEGRITY, "INTEGRITY the price table is not the sealed one")
+    return {"sha256": PRICES_SHA256, "rows": loads(raw)["models"]}
+
+
+def display_row(policy, target):
+    """The price row a plan without a runtime --model is costed at: policy.models[target], display only (SF2-7)."""
+    rows = policy["prices"]["rows"]
+    return rows.get(policy["models"].get(target, "default")) or rows["default"]
+
+
+def display_model(policy, target):
+    return policy["models"].get(target, "default")                             # display only (SF2-7)
+
+
+def runtime_row(policy, target, model):
+    """SF2-7: every cost and $ uses the session model's row when --model names one; else the display row."""
+    rows = policy["prices"]["rows"]
+    return rows[model] if isinstance(model, str) and model in rows else display_row(policy, target)
+
+
+def default_policy():
+    prices = load_prices()
+    return {"schema": "ctx-policy/3", "objective": {t: "turns" for t in TARGETS},
+            "bpt_milli": {"center": 2380, "ci95": [2300, 2460], "tail_p10": 1500}, "phi": [1, 2],
+            "prices": prices, "models": {"claude": "claude-opus-5-5", "codex": "default", "antigravity": "default",
+                                         "gemini": "default", "agents": "default"},     # display only (SF2-7)
+            # SF2-5: the turn constants per (target, model, lang); C = the cache-read median R, o = 472
+            "calib": {"claude|claude-opus-5-5|en": {"bpt_milli": 2380, "C": 102858, "o": 472,
+                                                     "source": "calibration/usage.jsonl 2 765 rows: medians"}},
+            "roles": {"default": {"n": 90}},                                   # r from residency (rule below)
+            "p": {"exact": {"L2": [0, 1], "L1": [3, 10], "L0": [4, 5], "id": [1, 1]},
+                  "program": {"L2": [0, 1], "bij": [0, 1], "L1": [1, 1], "L0": [1, 1], "id": [1, 1]},
+                  "navigate": {"L2": [0, 1], "L1": [1, 2], "L0": [1, 2], "id": [1, 1]}},
+            "reader_class": {"exact": "work", "navigate": "navigate", "program": None},
+            "bands": [[0, 1024], [1024, 16384], [16384, 131072], [131072, None]],
+            "residency": {"rule": "r-per-agent-median/1", "r": [25, 2]},
+            "gate": {"gate_milli": 800, "n_min": 100, "z2_milli": [3842, 5024, 5732, 6239, 6635]},
+            "table": {"map_min_bytes": 8192, "memory_min_reads": 2, "churn_num": 1, "churn_den": 2,
+                      "part_class": {"doc": "prose", "record": "prose", "code-file": "code", "code-sym": "code",
+                                     "xr-decision": "record", "other": "other"}}}
+
+
+def policy_from_v2(p2):
+    """A ctx-policy/2 dict read as /3: display models = claude-opus-5-5 for every target, prices = the sealed table.
+    Its x20 opus weights are exactly half the x40 opus row, so every exact ratio, hence every plan, is kept. Its role
+    row carries C and o, which take precedence over the calibration keys."""
+    p = {k: v for k, v in p2.items() if k not in ("price_x20", "w_o")}
+    px = p2.get("price_x20")
+    if px and [2 * px[k] for k in ("input", "write_5m", "read", "output")] != [40, 50, 2, 200]:
+        raise CtxError(EXIT_USAGE, "a /2 price table that is not the opus weights cannot be read as /3")
+    if p2.get("w_o", 5) != 5:
+        raise CtxError(EXIT_USAGE, "a /2 w_o other than the opus row's output/input cannot be read as /3")
+    d = default_policy()
+    p.update(schema="ctx-policy/3", prices=d["prices"], models={t: "claude-opus-5-5" for t in TARGETS}, calib={})
+    for k in ("reader_class", "bands", "residency", "gate", "table"):
+        p.setdefault(k, d[k])
+    return p
+
+
+def calib_key(target, model, lang):
+    return f"{target}|{model}|{lang}"
+
+
+def turn_consts(policy, row, target, model, lang):
+    """(C, o, bpt) for the turn-aware cost, or None (UNCALIBRATED). A role row that names C and o is its own
+    calibration; otherwise the (target, model, lang) key of policy.calib (SF2-5)."""
+    if "C" in row and "o" in row:
+        return row["C"], row["o"], Fraction(policy["bpt_milli"]["center"], 1000)
+    k = policy.get("calib", {}).get(calib_key(target, model, lang))
+    if k is None:
+        return None
+    return k["C"], k["o"], Fraction(k["bpt_milli"], 1000)
+
+
+# ------------------------------------------------------------------ units (SHARED §8), one definition each
+def tokens(nb, bpt_milli=2380):
+    """Claude tokens at the named bpt (2.38 B/token by default); cl100k counts never become tokens."""
+    return Fraction(nb * 1000, bpt_milli)
+
+
+def bill_eq(u, row):
+    """bill-eq of one usage row at model row `row` (price_x40): c5m = creation - c1h when cache_5m is absent."""
+    for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens", "cache_1h", "cache_5m"):
+        if k in u and not (is_int(u[k]) and u[k] >= 0):
+            raise CtxError(EXIT_USAGE, f"usage field {k} must be a non-negative int")
+    for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"):
+        if k not in u:
+            raise CtxError(EXIT_USAGE, f"usage row without {k}")
+    c1h = u.get("cache_1h", 0)
+    c5m = u["cache_5m"] if "cache_5m" in u else u["cache_creation_input_tokens"] - c1h
+    if c5m < 0:
+        raise CtxError(EXIT_USAGE, "cache_1h > cache_creation_input_tokens")
+    return Fraction(row["input"] * u["input_tokens"] + row["write_5m"] * c5m + row["write_1h"] * c1h
+                    + row["read"] * u["cache_read_input_tokens"] + row["output"] * u["output_tokens"], row["input"])
+
+
+def usd(be, row):
+    """A dollar figure names its model row; None for the `default` row (no price)."""
+    m = row.get("usd_per_mtok_milli")
+    return None if m is None else be * m / 10 ** 9
+
+
+def call_bill_eq(row, C, o):
+    """One call (SF2-5): wr·R + wo·o in base-input units; 7 502.9 at the opus-5-5 row with R 102 858 and o 472."""
+    return Fraction(row["read"] * C + row["output"] * o, row["input"])
+
+
+def residency_r(per_agent_counts):
+    """Rule r-per-agent-median/1: median over agents of the per-agent median of later requests ((N-1)/2)."""
+    v = sorted(Fraction(n - 1, 2) for n in per_agent_counts)
+    k = len(v)
+    return v[k // 2] if k % 2 else (v[k // 2 - 1] + v[k // 2]) / 2
+
+
+def band_of(nbytes, policy):
+    for lo, hi in policy["bands"]:
+        if nbytes >= lo and (hi is None or nbytes < hi):
+            return f"{lo}-{'inf' if hi is None else hi}"
+    return None
+
+
+# ------------------------------------------------------------------ the form gate (SHARED §5 order, §10 gates.tsv)
+def _z2(policy, k):
+    """Bonferroni z² for k forms, in milli units rounded UP (3.842 against 3.8414588...): the gate is conservative,
+    by at most 1 cell in n <= 1000."""
+    zs = policy["gate"].get("z2_milli", [3842])
+    if not is_int(k) or not 1 <= k <= len(zs):
+        raise CtxError(EXIT_USAGE, f"k_forms {k!r} outside 1..{len(zs)}")
+    return Fraction(zs[k - 1], 1000)
+
+
+def wilson_lb_ge(x, n, p0, z2):
+    """Exact: Wilson LB >= p0  <=>  x >= n p0 and (x - n p0)^2 >= z^2 n p0 (1 - p0)."""
+    d = x - n * p0
+    return n > 0 and d >= 0 and d * d >= z2 * n * p0 * (1 - p0)
+
+
+def wilson_ub_lt(x, n, p0, z2):
+    """Exact: Wilson UB < p0  <=>  x < n p0 and (n p0 - x)^2 > z^2 n p0 (1 - p0)."""
+    d = n * p0 - x
+    return n > 0 and d > 0 and d * d > z2 * n * p0 * (1 - p0)
+
+
+def gate(x, n, policy, k_forms=1, looks=1):
+    """FAIL if the Wilson UB < gate; else UNDERPOWERED if n < n_min; else PASS iff the Wilson LB >= gate.
+    z is Bonferroni for k forms; a second look at one sealed qset is refused (exit 2). The ledger path is gate_row,
+    whose k is the qset's K (SF2-10); this function is the arithmetic."""
+    if not (is_int(x) and is_int(n) and 0 <= x <= n):
+        raise CtxError(EXIT_USAGE, "x, n")
+    if looks != 1:
+        raise CtxError(EXIT_USAGE, "one look per sealed qset: re-seal a new qset (a convening act)")
+    g, z2 = policy["gate"], _z2(policy, k_forms)
+    p0 = Fraction(g["gate_milli"], 1000)
+    if wilson_ub_lt(x, n, p0, z2):
+        return "FAIL"
+    if n < g["n_min"]:
+        return "UNDERPOWERED"
+    return "PASS" if wilson_lb_ge(x, n, p0, z2) else "FAIL"
+
+
+def gate_power(n, p_true, policy, k_forms=1):
+    """P(PASS | true hit rate) at n, exact binomial; a report figure (float), never an input of a decision."""
+    if n < policy["gate"]["n_min"]:
+        return 0.0
+    p0, z2 = Fraction(policy["gate"]["gate_milli"], 1000), _z2(policy, k_forms)
+    return float(sum(math.comb(n, x) * p_true ** x * (1 - p_true) ** (n - x)
+                     for x in range(n + 1) if wilson_lb_ge(x, n, p0, z2)))
+
+
+def qset_k(qset_bytes, policy):
+    """SF2-10: K = the number of forms declared in the qset's sealed bytes («forms»: a list of distinct names in a
+    JSON object), absent -> the length of the z² table (5). -> (K, declared forms or None)."""
+    kmax = len(policy["gate"]["z2_milli"])
+    try:
+        o = json.loads(qset_bytes)
+    except (ValueError, RecursionError, UnicodeDecodeError):
+        return kmax, None
+    if not isinstance(o, dict) or "forms" not in o:
+        return kmax, None
+    f = o["forms"]
+    if not isinstance(f, list) or not 1 <= len(f) <= kmax or len(set(f)) != len(f) or not all(
+            isinstance(x, str) and x for x in f):
+        raise CtxError(EXIT_USAGE, f"qset forms: a list of 1..{kmax} distinct names")
+    return len(f), f
+
+
+def _nfc_all(o):
+    if isinstance(o, str):
+        return _UCD.normalize("NFC", o)
+    if isinstance(o, list):
+        return [_nfc_all(x) for x in o]
+    if isinstance(o, dict):
+        return {_nfc_all(k): _nfc_all(v) for k, v in o.items()}
+    return o
+
+
+def qset_text(qset_bytes):
+    """The qset's canonical form (K-002): UTF-8 with a leading BOM dropped, CRLF and lone CR -> LF, NFC on Unicode 3.2.0,
+    exactly one trailing LF (none for empty content). -> str, or None if the bytes are not UTF-8."""
+    try:
+        t = qset_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    t = _UCD.normalize("NFC", t.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")).rstrip("\n")
+    return t + "\n" if t else ""
+
+
+def qset_family(qset_bytes):
+    """The qset family id, over the qset's canonical form (qset_text), so that line ends, a BOM, trailing newlines or
+    the normalization form do not open a new family: a JSON qset -> sha256 of its canonical JSON without «forms», every
+    string NFC'd (whitespace and key order do not count either); any other text (SF's TSV) -> sha256 of the canonical
+    text; bytes that are not UTF-8 -> the sha256 of their LF-normalized bytes."""
+    t = qset_text(qset_bytes)
+    if t is None:
+        return sha256(lf(qset_bytes))
+    try:
+        o = json.loads(t)
+    except (ValueError, RecursionError):
+        return sha256(t.encode("utf-8"))
+    if isinstance(o, dict):
+        o = {k: v for k, v in o.items() if k != "forms"}
+    return sha256(canon(_nfc_all(o)))
+
+
+def gate_row(part_class, form, qset_bytes, x, n, ledger_rows, policy, p_power=Fraction(917, 1000)):
+    """One registry/gates.tsv row. K comes from the qset's sealed bytes and the caller cannot lower it (SF2-10);
+    a row for a form beyond the K-th distinct one on the qset is refused (exit 2); looks are counted per qset and form."""
+    q = qset_family(qset_bytes)
+    K, declared = qset_k(qset_bytes, policy)
+    if declared is not None and form not in declared:
+        raise CtxError(EXIT_USAGE, f"form {form!r} is not declared in the sealed qset")
+    keys = {q, sha256(qset_bytes)}                     # rows keyed by the bytes' sha256 still count (migration)
+    on_q = [r for r in ledger_rows if r[2] in keys]
+    if any(r[5] != str(K) for r in on_q if len(r) > 5):
+        raise CtxError(EXIT_USAGE, "gates.tsv holds a k_forms other than the qset's K")
+    forms = list(dict.fromkeys(r[1] for r in on_q))
+    if form not in forms:
+        forms.append(form)
+    if forms.index(form) >= K:
+        raise CtxError(EXIT_USAGE, f"form {form!r} is the {forms.index(form) + 1}th distinct form on a qset with K = {K}")
+    looks = 1 + sum(1 for r in on_q if r[1] == form)
+    st = gate(x, n, policy, K, looks)
+    pw = int(gate_power(n, p_power, policy, K) * 1000)
+    return [part_class, form, q, str(x), str(n), str(K), str(looks), st, str(pw)]
+
+
+# ------------------------------------------------------------------ choose2
+ITEM_KEYS = {"addr", "kind", "doi", "seen", "sizes", "l1", "certs"}
+ITEM_OPT = {"view", "cached", "untrusted"}
+
+
+def _check_view(v):
+    if not isinstance(v, dict) or set(v) != set(VIEW_KEYS) or v["schema"] != "propolis-view/1":
+        raise CtxError(EXIT_USAGE, "bad view record")
+    if not (isinstance(v["part_sha256"], str) and HEX64.fullmatch(v["part_sha256"]) and isinstance(v["view_sha256"], str)
+            and HEX64.fullmatch(v["view_sha256"]) and is_int(v["bytes"]) and v["bytes"] > 0):
+        raise CtxError(EXIT_USAGE, "bad view record fields")
+    if not isinstance(v["part"], str) or not isinstance(v["members"], list) or not all(
+            isinstance(m, str) and MEMBER.fullmatch(m) for m in v["members"]):
+        raise CtxError(EXIT_USAGE, "bad view part or members")
+
+
+def _check_item(it):
+    """Shape first (exit 2), then the 1.0 refusal (exit 3): a certificate for a removed rung, or a view."""
+    if not isinstance(it, dict) or set(it) - ITEM_KEYS - ITEM_OPT or not ITEM_KEYS <= set(it):
+        raise CtxError(EXIT_USAGE, "bad item keys")
+    parse_addr(it["addr"])
+    if it["kind"] not in KINDS or not is_int(it["doi"]) or it["doi"] < 0 or not isinstance(it["seen"], bool):
+        raise CtxError(EXIT_USAGE, "bad kind/doi/seen")
+    if it["l1"] not in ("head", "prefix", "derived", None):
+        raise CtxError(EXIT_USAGE, "bad l1")
+    s = it["sizes"]
+    if not isinstance(s, dict) or not {"L2", "bij", "L1", "L0", "id"} <= set(s) or set(s) - set(RUNGS):
+        raise CtxError(EXIT_USAGE, "bad sizes")
+    if not is_int(s["L2"]) or s["L2"] < 0:
+        raise CtxError(EXIT_USAGE, "bad size L2")
+    for k, v in s.items():
+        if v is not None and (not is_int(v) or v < 0):
+            raise CtxError(EXIT_USAGE, f"bad size {k}")
+    c = it["certs"]
+    if not isinstance(c, dict) or set(c) - set(REMOVED) or not all(x is None or isinstance(x, str) for x in c.values()):
+        raise CtxError(EXIT_USAGE, "bad certs")
+    for k in ("cached", "untrusted"):
+        if not isinstance(it.get(k, False), bool):
+            raise CtxError(EXIT_USAGE, f"bad {k}")
+    if "view" in it:
+        _check_view(it["view"])
+    for r in REMOVED:
+        if c.get(r) is not None:
+            raise refused(f"{r} certificate on {it['addr']}")
+    if "view" in it:
+        raise refused(f"V view on {it['addr']}")
+
+
+def _row(policy, role):
+    return (policy["roles"].get(role) if role else None) or policy["roles"]["default"]   # NOTE_1
+
+
+def _r(policy, row):
+    return Fraction(row["r"]) if "r" in row else Fraction(*policy["residency"]["r"])
+
+
+def ladder(it, reader, policy):
+    """The rungs of one item, in fidelity order, each strictly smaller than the last: L2, then L0 and id when the
+    reader's p table names them. bij, L1 and V never enter (removed in 1.0)."""
+    pr, s = policy["p"][reader], it["sizes"]
+    out = [0]
+    if it.get("cached"):
+        return out                                   # SF2-8: its L2 is in the written shared prefix: pinned, counted
+    for k in range(1, len(RUNGS)):
+        r = RUNGS[k]
+        if r not in SHIPPED or r not in pr or s.get(r) is None or s[r] <= 0:
+            continue
+        if s[r] < s[RUNGS[out[-1]]]:
+            out.append(k)
+    return out
+
+
+def p_of(k, reader, policy):
+    return Fraction(0) if k == 0 else Fraction(*policy["p"][reader][RUNGS[k]])
+
+
+def cost(it, k, reader, px, consts, policy, row):
+    """The turn-aware cost, in base-input tokens of the runtime model's row px: s_k w/bpt + p_k (T + s_0 w_f/bpt),
+    T = (wr C + wo o) / wi, one call (SF2-5), with wo/wi from the row. An L2 already in a written shared prefix
+    pays a read instead of a write; any other rung pays the write."""
+    C, o, bpt = consts
+    r = _r(policy, row)
+    first = px["read"] if (k == 0 and it.get("cached")) else px["write_5m"]
+    w = (first + px["read"] * r) / Fraction(px["input"])
+    phi = Fraction(*policy["phi"])
+    wf = Fraction(px["write_5m"], px["input"]) + px["read"] * r / Fraction(px["input"]) * (1 - phi)
+    T = call_bill_eq(px, C, o)
+    s = it["sizes"]
+    return s[RUNGS[k]] * w / bpt + p_of(k, reader, policy) * (T + s["L2"] * wf / bpt)
+
+
+def choose2(items, reader, target, budget, policy, role=None, reg=None, serve=None, model=None, lang="en"):
+    """Pure. model = the runtime --model (SF2-7). reg and serve are B3's V inputs, kept in the signature for P3: in 1.0
+    any value other than None is refused (exit 3). Rows: (addr, rung, bytes, "-", 2 for L2 else 3); views is {}."""
+    if reg is not None or serve is not None:
+        raise refused("V registry or serve check")
+    if reader not in READERS or target not in TARGETS:
+        raise CtxError(EXIT_USAGE, "reader/target")
+    if not is_int(budget) or budget < 0:
+        raise CtxError(EXIT_USAGE, "budget")
+    if not isinstance(items, list):
+        raise CtxError(EXIT_USAGE, "items must be a list")
+    if model is not None and not isinstance(model, str) or not isinstance(lang, str):
+        raise CtxError(EXIT_USAGE, "model/lang")
+    for it in items:
+        _check_item(it)
+    enc = lambda a: a.encode("utf-8", "surrogateescape")
+    keys = [enc(fold(it["addr"])) for it in items]
+    if len(set(keys)) != len(keys):
+        raise CtxError(EXIT_USAGE, "duplicate part (one key under NFC + casefold)")
+    row = _row(policy, role)
+    px = runtime_row(policy, target, model)
+    consts = turn_consts(policy, row, target, model if model in policy["prices"]["rows"] else display_model(policy, target),
+                         lang)
+    objective = policy["objective"][target]
+    calibrated = consts is not None
+    if objective == "turns" and not calibrated:
+        objective = "bytes"                                          # UNCALIBRATED: no economic claim
+    its = sorted(items, key=lambda i: enc(i["addr"]))
+    lad = [ladder(i, reader, policy) for i in its]
+    sz = lambda n, j: its[n]["sizes"][RUNGS[lad[n][j]]]
+    if objective == "bytes":
+        pos = [0] * len(its)
+    else:
+        ctab = [[cost(i, k, reader, px, consts, policy, row) for k in lad[n]] for n, i in enumerate(its)]
+        pos = [cs.index(min(cs)) for cs in ctab]
+
+    def key(n):
+        j = pos[n]
+        if j + 1 >= len(lad[n]):
+            return None
+        saved = sz(n, j) - sz(n, j + 1)
+        d = Fraction(0 if its[n]["seen"] else its[n]["doi"]) if objective == "bytes" else ctab[n][j + 1] - ctab[n][j]
+        return (d / saved, enc(its[n]["addr"]), n)
+
+    heap = [k for k in (key(n) for n in range(len(its))) if k is not None]
+    heapq.heapify(heap)
+    total = sum(sz(n, pos[n]) for n in range(len(its)))
+    while total > budget and heap:
+        _, _, n = heapq.heappop(heap)
+        total -= sz(n, pos[n]) - sz(n, pos[n] + 1)
+        pos[n] += 1
+        k = key(n)
+        if k is not None:
+            heapq.heappush(heap, k)
+    rows = []
+    for n, i in enumerate(its):
+        r = RUNGS[lad[n][pos[n]]]
+        if r not in SHIPPED:                                         # unreachable by ladder(); a stated exit if not
+            raise CtxError(EXIT_INTERNAL, f"rung {r} outside the shipped set")
+        rows.append((i["addr"], r, sz(n, pos[n]), "-", 2 if r == "L2" else 3))
+    rows.sort(key=lambda x: (x[4], enc(x[0])))
+    out = {"target": target, "objective": objective, "reader": reader, "budget": budget, "rows": rows,
+           "status": "OK" if total <= budget else "OVERFLOW", "total": total, "views": {}}
+    if model is not None or not calibrated or lang != "en":
+        out.update(model=model, lang=lang, calibrated=calibrated)
+    return out
+
+
+def chooser_sha12(path=None):
+    return sha256(lf(Path(path or __file__).read_bytes()))[:12]       # LF-normalized source
+
+
+def plan_line(plan, policy, policy_sha12, chooser12, index_id, model, lang, role=None):
+    """The ledger's provenance: B3's PLAN line with the V fields fixed to their empty values in 1.0 (registry@ the
+    sha12 of an empty list, records@ xr@ fresh@ views@ «-»), so the format is unchanged when P3 returns them."""
+    return (f"PLAN policy@{policy_sha12} chooser@{chooser12} registry@{sha256(canon([]))[:12]} records@- xr@- "
+            f"prices@{policy['prices']['sha256'][:12]} index@{index_id} fresh@- "
+            f"views@- model={model or '-'} lang={lang} "
+            f"calib={'yes' if plan.get('calibrated', True) else 'UNCALIBRATED'} "
+            f"target={plan['target']} objective={plan['objective']} reader={plan['reader']} role={role or '-'} "
+            f"budget={plan['budget']}")
+
+
+def _navlink():
+    spec = importlib.util.spec_from_file_location("propolis_navlink", HERE / "navlink.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+# ------------------------------------------------------------------ the per-part structure table
+def plan_part(sig, policy):
+    """sig: part_class, size, reads, churn, gate, has_decisions (from the read log, files.tsv, gates.tsv, crossroads)."""
+    t = policy["table"]
+    out = ["records"]
+    if sig["gate"] == "PASS":
+        out.append("index")
+    if sig["part_class"] == "prose" and sig["size"] >= t["map_min_bytes"]:
+        out.append("map")
+    if sig["has_decisions"] and sig["part_class"] == "code":
+        out.append("graph")
+    if sig["reads"] >= t["memory_min_reads"] and sig["churn"] * t["churn_den"] <= sig["reads"] * t["churn_num"]:
+        out.append("memory")
+    out.append("view")
+    return out
+
+
+# ------------------------------------------------------------------ CLI
+USAGE = ("usage: certchoose.py gate <x> <n> [qset-file] | choose <items.json> <reader> <target> <budget> "
+         "[--model ID] [--lang L] [--index files.tsv] | units <usage.jsonl> [model]")
+V_OPTS = ("--certs", "--records", "--state", "--swarm", "--xr", "--root", "--views")   # B3's V inputs: exit 3 in 1.0
+
+
+def _ascii_int(s):
+    if not re.fullmatch(r"[0-9]+", s):
+        raise ValueError(s)
+    return int(s)
+
+
+def _choose_cli(argv):
+    opts, rest = {}, argv[5:]
+    while rest:
+        if rest[0] == "--require-v":
+            raise CtxError(EXIT_GATE, "UNCERTIFIED --require-v: no V rung ships in propolis 1.0")
+        elif rest[0] in V_OPTS:
+            raise refused(f"option {rest[0]}")
+        elif rest[0] in ("--graph", "--fresh"):
+            raise CtxError(EXIT_USAGE, "the (spend) U is read from records/, never from view/graph.jsonl, and fresh "
+                                       "comes from the serve check, never from the caller")
+        elif rest[0] in ("--index", "--model", "--lang") and len(rest) >= 2 and rest[0][2:] not in opts:
+            opts[rest[0][2:]] = rest[1]; rest = rest[2:]
+        else:
+            raise CtxError(EXIT_USAGE, USAGE)
+    try:
+        budget = _ascii_int(argv[4])
+    except ValueError:
+        raise CtxError(EXIT_USAGE, "budget must be an int of bytes")
+    items = loads(Path(argv[1]).read_bytes())
+    if not isinstance(items, list):
+        raise CtxError(EXIT_USAGE, "items must be a list")
+    for it in items:
+        _check_item(it)
+    pol = default_policy()
+    model, lang = opts.get("model"), opts.get("lang", "en")
+    index_id = "-"
+    if "index" in opts:
+        ip = Path(opts["index"])
+        if ip.name != "files.tsv" or ip.is_symlink():                # only propolis's own index, never another file
+            raise CtxError(EXIT_USAGE, "--index names a files.tsv that is not a link")
+        try:
+            raw = ip.read_bytes()
+            _navlink().read_files(ip)
+        except (ValueError, UnicodeDecodeError) as e:
+            raise CtxError(EXIT_USAGE, f"index: {e}")
+        index_id = sha256(raw)[:12]
+    p = choose2(items, argv[2], argv[3], budget, pol, None, None, None, model, lang)
+    print(plan_line(p, pol, sha256(canon(pol))[:12], chooser_sha12(), index_id, model, lang))
+    for row in p["rows"]:
+        print("\t".join(str(x) for x in row[:4]))
+    print(f"{p['status']} {p['total']}" + ("" if p["status"] == "OK" else f" {p['budget']}"))
+    if p.get("calibrated") is False:
+        print(f"UNCALIBRATED {calib_key(argv[3], model or display_model(pol, argv[3]), lang)}: objective bytes",
+              file=sys.stderr)
+    return EXIT_OK if p["status"] == "OK" else EXIT_NEG
+
+
+def _units_cli(argv):
+    pol = default_policy()
+    rows_ = pol["prices"]["rows"]
+    fixed = (rows_.get(argv[2]) or rows_["default"]) if len(argv) == 3 else None
+    row, seen, tot, used = fixed, set(), Fraction(0), set()
+    try:
+        text = Path(argv[1]).read_bytes().decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise CtxError(EXIT_USAGE, f"not UTF-8: {e}")
+    for line in text.splitlines():
+        if line.strip():
+            u = loads(line)
+            if not isinstance(u, dict) or not isinstance(u.get("msg_id"), str):
+                raise CtxError(EXIT_USAGE, "usage row without msg_id")
+            if u["msg_id"] not in seen:
+                r_ = fixed or rows_.get(u.get("model")) or rows_["default"]   # each row at its own model row
+                seen.add(u["msg_id"]); tot += bill_eq(u, r_); used.add(id(r_)); row = r_
+    d = usd(tot, row) if len(used) == 1 else None
+    print(f"requests={len(seen)} bill_eq={int(tot)} usd_milli={'none' if d is None else int(d * 1000)}")
+    return EXIT_OK
+
+
+def _cli(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__ + "\n" + USAGE); return EXIT_OK
+    if argv[0] == "gate" and len(argv) in (3, 4):
+        try:
+            x, n = _ascii_int(argv[1]), _ascii_int(argv[2])
+        except ValueError:
+            raise CtxError(EXIT_USAGE, "gate <x> <n> [qset-file]: ASCII integers")
+        pol = default_policy()
+        if len(argv) == 4:                                               # K from the qset, never from the caller
+            try:
+                qb = Path(argv[3]).read_bytes()
+            except OSError:
+                raise CtxError(EXIT_USAGE, "gate <x> <n> [qset-file]: the qset file cannot be read")
+            k = qset_k(qb, pol)[0]
+        else:
+            k = len(pol["gate"]["z2_milli"])                             # no qset: the most conservative K
+        st = gate(x, n, pol, k)
+        print(st)
+        return {"PASS": EXIT_OK, "FAIL": EXIT_NEG, "UNDERPOWERED": EXIT_GATE}[st]
+    if argv[0] == "choose" and len(argv) >= 5:
+        return _choose_cli(argv)
+    if argv[0] == "units" and len(argv) in (2, 3):
+        return _units_cli(argv)
+    raise CtxError(EXIT_USAGE, USAGE)
+
+
+def main(argv):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="surrogateescape")      # UTF-8 on every platform
+        sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+    except (AttributeError, ValueError):
+        pass
+    try:
+        return _cli(argv)
+    except CtxError as e:
+        print(f"ERROR {e}", file=sys.stderr); return e.code
+    except OSError as e:
+        print(f"ERROR {type(e).__name__}: {e}", file=sys.stderr); return EXIT_USAGE
+    except Exception as e:                                         # SHARED §5: one line, never a traceback
+        print(f"INTERNAL {type(e).__name__}: {e}", file=sys.stderr); return EXIT_INTERNAL
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+#==== swarmer.sh: file extensions/propolis/engine/codecs/us1.py ====
+"""codec us1 (version 1, frozen: never edited, only superseded by a new tag): calibration usage.jsonl, one JSON object
+per line as json.dumps writes it with its default separators. Encoded form: line 1 `#us1 <sha12 of this file>`,
+line 2 the columns [[name, kind]] (kind d = a string column coded by dictionary index, r = raw JSON value), line 3
+the dictionary, then one compact JSON array per row. Pure stdlib (json only)."""
+import json
+
+TAG = "us1"
+
+
+def encode(raw: bytes, self_sha12: str) -> bytes:
+    lines = raw.split(b"\n")
+    if lines[-1] != b"":
+        raise ValueError("us1: a final newline is needed")
+    objs = [json.loads(l) for l in lines[:-1]]
+    cols = list(objs[0])
+    if any(list(o) != cols for o in objs):
+        raise ValueError("us1: rows with other keys or another key order")
+    kinds = ["d" if all(isinstance(o[k], str) for o in objs) and len({o[k] for o in objs}) < len(objs) else "r" for k in cols]
+    dic = sorted({o[k] for o in objs for k, t in zip(cols, kinds) if t == "d"})
+    ix = {v: i for i, v in enumerate(dic)}
+    out = [f"#{TAG} {self_sha12}", json.dumps([[k, t] for k, t in zip(cols, kinds)], separators=(",", ":")),
+           json.dumps(dic, separators=(",", ":"), ensure_ascii=False)]
+    for o in objs:
+        out.append(json.dumps([ix[o[k]] if t == "d" else o[k] for k, t in zip(cols, kinds)], separators=(",", ":"),
+                              ensure_ascii=False))
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def decode(enc: bytes) -> bytes:
+    lines = enc.decode("utf-8").split("\n")
+    if lines[-1] != "":
+        raise ValueError("us1: truncated")
+    cols = json.loads(lines[1]); dic = json.loads(lines[2])
+    out = []
+    for l in lines[3:-1]:
+        vals = json.loads(l)
+        if len(vals) != len(cols):
+            raise ValueError("us1: a row of another width")
+        out.append(json.dumps({k: (dic[v] if t == "d" else v) for (k, t), v in zip(cols, vals)}))
+    return ("\n".join(out) + "\n").encode("utf-8") if out else b""
+#==== swarmer.sh: file extensions/propolis/engine/codecs/us2.py ====
+"""codec us2 (version 2, frozen: never edited, only superseded by a new tag). It supersedes us1 for usage.jsonl and
+fixes f3 D4/A12 in the decoder itself: every dictionary index is type-checked (an int, not a bool, 0 <= v < len),
+an empty input is refused. Same encoded layout as us1: line 1 `#us2 <sha12 of this file>`, line 2 the columns
+[[name, kind]] (d = string column coded by dictionary index, r = raw JSON value), line 3 the dictionary, then one
+compact JSON array per row. Pure stdlib (json only)."""
+import json
+
+TAG = "us2"
+
+
+def _index(v, n):
+    if type(v) is not int or v < 0 or v >= n:
+        raise ValueError("us2: a dictionary index that is not an int in range")
+    return v
+
+
+def encode(raw: bytes, self_sha12: str) -> bytes:
+    if not raw:
+        raise ValueError("us2: empty input")
+    lines = raw.split(b"\n")
+    if lines[-1] != b"":
+        raise ValueError("us2: a final newline is needed")
+    objs = [json.loads(l) for l in lines[:-1]]
+    if not objs or not all(type(o) is dict for o in objs):
+        raise ValueError("us2: one JSON object per line")
+    cols = list(objs[0])
+    if any(list(o) != cols for o in objs):
+        raise ValueError("us2: rows with other keys or another key order")
+    kinds = ["d" if all(type(o[k]) is str for o in objs) and len({o[k] for o in objs}) < len(objs) else "r" for k in cols]
+    dic = sorted({o[k] for o in objs for k, t in zip(cols, kinds) if t == "d"})
+    ix = {v: i for i, v in enumerate(dic)}
+    out = [f"#{TAG} {self_sha12}", json.dumps([[k, t] for k, t in zip(cols, kinds)], separators=(",", ":")),
+           json.dumps(dic, separators=(",", ":"), ensure_ascii=False)]
+    for o in objs:
+        out.append(json.dumps([ix[o[k]] if t == "d" else o[k] for k, t in zip(cols, kinds)], separators=(",", ":"),
+                              ensure_ascii=False))
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def decode(enc: bytes) -> bytes:
+    lines = enc.decode("utf-8").split("\n")
+    if len(lines) < 5 or lines[-1] != "":
+        raise ValueError("us2: truncated")
+    cols = json.loads(lines[1]); dic = json.loads(lines[2])
+    out = []
+    for l in lines[3:-1]:
+        vals = json.loads(l)
+        if type(vals) is not list or len(vals) != len(cols):
+            raise ValueError("us2: a row of another width")
+        out.append(json.dumps({k: (dic[_index(v, len(dic))] if t == "d" else v) for (k, t), v in zip(cols, vals)}))
+    return ("\n".join(out) + "\n").encode("utf-8")
+#==== swarmer.sh: file extensions/propolis/engine/codecs/us3.py ====
+"""codec us3 (version 3, frozen: never edited, only superseded by a new tag). It supersedes us2 for usage.jsonl and
+fixes f4 D-11 (N9): us2 is a bijection on valid inputs, so a tamper that lands on another canonical form passed the
+enc(dec(c)) == c re-check. us3 carries the sha256 of the original bytes on line 2; pcodec computes it (decoders import
+json only) and compares it at every expand, so any tamper that changes the decoded bytes is exit 4. Layout: line 1
+`#us3 <sha12 of this file>`, line 2 `sha256 <64 hex of the original>`, line 3 the columns [[name, kind]], line 4 the
+dictionary, then one compact JSON array per row. The dictionary indexes are type-checked as in us2. Pure stdlib (json)."""
+import json
+
+TAG = "us3"
+DIGEST_LINE = 2
+
+
+def _index(v, n):
+    if type(v) is not int or v < 0 or v >= n:
+        raise ValueError("us3: a dictionary index that is not an int in range")
+    return v
+
+
+def _hex64(d):
+    if type(d) is not str or len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
+        raise ValueError("us3: the digest is not 64 lowercase hex")
+    return d
+
+
+def encode(raw: bytes, self_sha12: str, digest: str) -> bytes:
+    if not raw:
+        raise ValueError("us3: empty input")
+    lines = raw.split(b"\n")
+    if lines[-1] != b"":
+        raise ValueError("us3: a final newline is needed")
+    objs = [json.loads(l) for l in lines[:-1]]
+    if not objs or not all(type(o) is dict for o in objs):
+        raise ValueError("us3: one JSON object per line")
+    cols = list(objs[0])
+    if any(list(o) != cols for o in objs):
+        raise ValueError("us3: rows with other keys or another key order")
+    kinds = ["d" if all(type(o[k]) is str for o in objs) and len({o[k] for o in objs}) < len(objs) else "r" for k in cols]
+    dic = sorted({o[k] for o in objs for k, t in zip(cols, kinds) if t == "d"})
+    ix = {v: i for i, v in enumerate(dic)}
+    out = [f"#{TAG} {self_sha12}", "sha256 " + _hex64(digest),
+           json.dumps([[k, t] for k, t in zip(cols, kinds)], separators=(",", ":")),
+           json.dumps(dic, separators=(",", ":"), ensure_ascii=False)]
+    for o in objs:
+        out.append(json.dumps([ix[o[k]] if t == "d" else o[k] for k, t in zip(cols, kinds)], separators=(",", ":"),
+                              ensure_ascii=False))
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def digest_of(enc: bytes) -> str:
+    lines = enc.decode("utf-8").split("\n")
+    if len(lines) < 6 or not lines[1].startswith("sha256 "):
+        raise ValueError("us3: no digest line")
+    return _hex64(lines[1][7:])
+
+
+def decode(enc: bytes) -> bytes:
+    lines = enc.decode("utf-8").split("\n")
+    if len(lines) < 6 or lines[-1] != "":
+        raise ValueError("us3: truncated")
+    digest_of(enc)
+    cols = json.loads(lines[2]); dic = json.loads(lines[3])
+    out = []
+    for l in lines[4:-1]:
+        vals = json.loads(l)
+        if type(vals) is not list or len(vals) != len(cols):
+            raise ValueError("us3: a row of another width")
+        out.append(json.dumps({k: (dic[_index(v, len(dic))] if t == "d" else v) for (k, t), v in zip(cols, vals)}))
+    return ("\n".join(out) + "\n").encode("utf-8")
+#==== swarmer.sh: file extensions/propolis/engine/mdblocks.py ====
+"""md_blocks(text, dialect="commonmark", lines="lf"): a stdlib block scanner for Markdown, numbered on LF only.
+
+It answers two questions per file, and only these: which lines are inside fenced code, and which lines start a
+top-level heading (ATX or setext, outside every container). It models the containers list item, blockquote and HTML
+block (CommonMark 0.31 start conditions 1-7). Where its model is not sure (tab indentation in a structural line, a
+lone CR, setext under a container, an HTML block inside a container, a list nested in a blockquote or the reverse) it
+returns status DIALECT-UNSURE and the caller abstains (no map rows for that file). Lines are text.split("\n"): U+2028,
+U+0085 and the like stay inside a line (H-029's must-fix), CR before LF stays at the end of its line.
+"""
+import re
+
+# SF2-2 case (a): no property beyond ASCII is read (re.ASCII on every pattern, ASCII strip, digit and lower)
+WS = " \t\n\r\x0b\x0c"
+DIGITS = "0123456789"
+ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+FENCE_OPEN = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$", re.ASCII)
+ATX_OPEN = re.compile(r"^ {0,3}(#{1,6})(?=[ \t]|$)", re.ASCII)
+REFDEF = re.compile(r"^ {0,3}\[[^\]]+\]:", re.ASCII)
+
+
+class _Atx:
+    """the ATX heading test in linear time (f3 D-4, security review: the old lazy regex was quadratic on long blank runs)"""
+    @staticmethod
+    def match(s):
+        m = ATX_OPEN.match(s)
+        if not m: return None
+        rest = s[m.end():].rstrip(" \t")
+        j = len(rest)
+        while j > 0 and rest[j - 1] == "#": j -= 1
+        if j == 0: rest = ""                                # only closing hashes
+        elif rest[j - 1] in " \t": rest = rest[:j]           # a closing sequence needs a space before it
+        return _AtxMatch(m.group(1), rest.strip(" \t"))
+
+
+class _AtxMatch:
+    def __init__(self, hashes, title): self._g = (None, hashes, title)
+
+    def group(self, i): return self._g[i]
+
+
+ATX = _Atx()
+SETEXT = re.compile(r"^ {0,3}(=+|-+)[ \t]*$", re.ASCII)
+THEMATIC = re.compile(r"^ {0,3}((?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$", re.ASCII)
+LIST = re.compile(r"^( {0,3})([-+*]|\d{1,9}[.)])(?:( {1,4})(?=\S)|[ \t]*$)", re.ASCII)
+QUOTE = re.compile(r"^ {0,3}> ?", re.ASCII)
+BLOCK_TAGS = set("""address article aside base basefont blockquote body caption center col colgroup dd details dialog dir
+div dl dt fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li
+link main menu menuitem nav noframes ol optgroup option p param search section summary table tbody td tfoot th thead
+title tr track ul""".split())
+H1 = re.compile(r"^ {0,3}<(script|pre|style|textarea)(?:\s|>|$)", re.I | re.ASCII)
+H1_END = re.compile(r"</(script|pre|style|textarea)>", re.I | re.ASCII)
+H6 = re.compile(r"^ {0,3}</?([A-Za-z][A-Za-z0-9-]*)(?:\s|/?>|$)", re.ASCII)
+ATTR = r"(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)"
+H7 = re.compile(r"^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*" + ATTR + r"*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$", re.ASCII)
+
+
+def _html_start(s, in_para):
+    """the CommonMark HTML block type of line s (or 0) and its end test"""
+    if H1.match(s): return 1, lambda l: bool(H1_END.search(l))
+    if re.match(r"^ {0,3}<!--", s, re.ASCII): return 2, lambda l: "-->" in l
+    if re.match(r"^ {0,3}<\?", s, re.ASCII): return 3, lambda l: "?>" in l
+    if re.match(r"^ {0,3}<![A-Za-z]", s, re.ASCII): return 4, lambda l: ">" in l
+    if re.match(r"^ {0,3}<!\[CDATA\[", s, re.ASCII): return 5, lambda l: "]]>" in l
+    m = H6.match(s)
+    if m and m.group(1).translate(ASCII_LOWER) in BLOCK_TAGS: return 6, None
+    if not in_para and H7.match(s) and not H1.match(s): return 7, None
+    return 0, None
+
+
+def md_blocks(text, dialect="commonmark", lines="lf"):
+    if dialect != "commonmark" or lines != "lf":
+        return {"status": "DIALECT-UNSURE", "reason": f"dialect {dialect} / lines {lines} not modelled",
+                "fences": set(), "headings": []}
+    L = text.split("\n")
+    if re.search(r"\r(?!\n)", text, re.ASCII):
+        return {"status": "DIALECT-UNSURE", "reason": "lone CR (CommonMark ends a line there)", "fences": set(), "headings": []}
+    fences, heads = set(), []
+    fence = None          # (char, length, container key) while inside a fence
+    html = None           # (type, end test) while inside an HTML block
+    lists = []            # stack of content indents of open list items
+    para = False          # the previous line is paragraph text at top level (setext / lazy continuation)
+    para_cont = False     # ... or inside a container
+    unsure = None
+    pstart = 0
+    quote_para = False    # the previous line was paragraph text inside a blockquote
+    for i, raw in enumerate(L):
+        line = raw[:-1] if raw.endswith("\r") else raw
+        lead = re.match(r"^[ \t]*", line, re.ASCII).group(0)
+        if "\t" in lead and re.match(r"^[ \t]*(`{3}|~{3}|#|>|[-+*] |\d{1,9}[.)]|<)", line, re.ASCII):
+            unsure = unsure or f"tab indentation on a structural line {i + 1}"
+        q = 0; s = line
+        while True:                                           # blockquote markers
+            m = QUOTE.match(s)
+            if not m: break
+            q += 1; s = s[m.end():]
+        if q and lists:
+            unsure = unsure or f"blockquote inside a list item, line {i + 1}"
+        blank = s.strip(WS) == ""
+        if not q and quote_para and fence is None and html is None and not blank and not _interrupts(s):
+            unsure = unsure or f"lazy blockquote continuation, line {i + 1}"
+        if fence is None and html is None: quote_para = False
+        if fence is not None:                                 # inside a fence
+            fch, flen, fq, findent = fence
+            if q < fq or (fq == 0 and lists and not blank and _indent(s) < findent and not q):
+                fence = None                                  # the container ended: the fence ends with it
+            else:
+                fences.add(i)
+                body = s[min(findent, _indent(s)):] if findent else s
+                m = re.match(r"^ {0,3}(`+|~+)[ \t]*$", body, re.ASCII)
+                if m and m.group(1)[0] == fch and len(m.group(1)) >= flen: fence = None
+                continue
+        if html is not None:
+            typ, end = html
+            if typ >= 6:
+                if blank: html = None; para = para_cont = False; continue
+                continue
+            if end(s): html = None
+            continue
+        if blank:
+            para = para_cont = False
+            continue
+        # list containers: pop items this line does not belong to (lazy paragraph lines are kept)
+        ind = _indent(s)
+        if not q:
+            while lists and ind < lists[-1]:
+                if para_cont and not _interrupts(s): break
+                lists.pop()
+        m = LIST.match(s[lists[-1]:] if (lists and not q and ind >= lists[-1]) else s) if not q else None
+        base = lists[-1] if (lists and not q and ind >= lists[-1]) else 0
+        if m and not q and not (para_cont or para) or (m and not q and m.group(2) in "-+*" and m.group(3)):
+            if THEMATIC.match(s[base:]):
+                m = None
+        if m and not q:
+            if para and not lists and (not m.group(3) or (m.group(2)[0] in DIGITS and m.group(2)[:-1] != "1")):
+                m = None                                      # an empty item / non-1 ordered item cannot interrupt a paragraph
+        if m and not q:
+            content = base + len(m.group(0))
+            if not m.group(3): content = base + len(m.group(1)) + len(m.group(2)) + 1
+            lists.append(content)
+            s_in = s[content:] if len(s) > content else ""
+            container = True
+        else:
+            s_in = s[base:] if base else s
+            container = bool(q or lists)
+        if q and _indent(s) >= 4 or (not q and _indent(s_in) >= 4 and not (para or para_cont)):
+            para = para_cont = False                          # indented code: no structure inside
+            continue
+        if not s_in.strip(WS):
+            para = para_cont = False
+            continue
+        mf = FENCE_OPEN.match(s_in)
+        if mf and not (mf.group(2)[0] == "`" and "`" in mf.group(3)):
+            fences.add(i)
+            fence = (mf.group(2)[0], len(mf.group(2)), q, base + len(mf.group(1)) if lists and not q else 0)
+            para = para_cont = False
+            continue
+        typ, end = _html_start(s_in, para or para_cont)
+        if typ:
+            if container: unsure = unsure or f"HTML block inside a container, line {i + 1}"
+            html = None if (typ <= 5 and end(s_in)) else (typ, end)
+            para = para_cont = False
+            continue
+        ms = SETEXT.match(s_in)
+        if ms and (para or para_cont):
+            if container or para_cont: unsure = unsure or f"setext underline in a container, line {i + 1}"
+            elif REFDEF.match(L[pstart]): unsure = unsure or f"setext under a link reference definition, line {i + 1}"
+            else:
+                heads.append((pstart, 2 if ms.group(1)[0] == "-" else 1, L[pstart].strip(WS)))
+            para = para_cont = False
+            continue
+        if THEMATIC.match(s_in):
+            para = para_cont = False
+            continue
+        ma = ATX.match(s_in)
+        if ma:
+            if not container: heads.append((i, len(ma.group(1)), (ma.group(2) or "").strip(WS)))
+            para = para_cont = False
+            continue
+        if q:                                                 # a lazy continuation is not modelled for headings
+            para_cont = True; para = False; quote_para = True
+        elif container:
+            para_cont = True; para = False
+        else:
+            if not para: pstart = i
+            para = True; para_cont = False
+    if unsure:
+        return {"status": "DIALECT-UNSURE", "reason": unsure, "fences": fences, "headings": heads}
+    return {"status": "OK", "reason": "", "fences": fences, "headings": heads}
+
+
+def _indent(s):
+    return len(s) - len(s.lstrip(" "))
+
+
+def _interrupts(s):
+    t = s.lstrip(" ")
+    return bool(re.match(r"(`{3}|~{3}|#{1,6}(\s|$)|>|<)", t, re.ASCII)) or bool(THEMATIC.match(s))
+
+
+def sections(text):
+    """[(a, b, level, title)] 1-based LF line ranges of the top-level sections; None when DIALECT-UNSURE."""
+    r = md_blocks(text)
+    if r["status"] != "OK": return None
+    n = len(text.split("\n"))
+    hs = r["headings"]
+    out = []
+    for k, (h, lev, title) in enumerate(hs):
+        b = hs[k + 1][0] if k + 1 < len(hs) else n
+        out.append((h + 1, b, lev, title))
+    return out
+#==== swarmer.sh: file extensions/propolis/engine/nav.py ====
+#!/usr/bin/env python3
+"""propolis nav: the one navigation engine of propolis 1.0 (stdlib only, Python >= 3.10): an index over the unchanged bytes.
+
+Origin (propolis-p1-merge, slice L-engine): B1 d7ba4a84's propolis_nav.py (e202681b...) as the base, with B2 7d325540's
+folds: the deny list with its ASCII fold, plus the five api-key patterns (U-b81acd029907); safe_read (O_NOFOLLOW + fstat)
+as the only read path of a file under the root; N19, N23 (own_store), DBG-1/2, the --root/--state refusal under ctx (D-5),
+the purge marker (D-4) and the read-log `trunc` (N14). B1's x4 (NFC terms) and its I1 functions are kept.
+P1.1 (propolis-p1-fixes, slice engine): E1 denied dot-files listed (name and size only) without git; A3 every <state> folder walked;
+A4 the store name follows the state; A5 a frozen fold table; A7 `UNPARSABLE py3.N`; X1 the query path heals a store of
+another interpreter; K-008 GIT-REFUSED; HA-3 --realized utf-8-sig; K-009 a named exit; P4 nav.sweep_max_files, denied memo.
+P1.3 (propolis-p1-verify f4_3): K-005 the hard-link name search covers the outermost work tree; K-006 one batched name walk
+per refresh pass and per serve batch (link_pass).
+
+The index is a LOCATOR: every row it prints is an addr that resolves to exact bytes (L-id by reference).
+  guarantee  - at serve time the bytes of every file a row points to are hashed (sha256) and compared with the sha256
+               recorded at extraction; a mismatch re-extracts and re-ranks; rows are cut from that same buffer;
+  latency    - git gives the PATH SET only (ls-files -c -o --exclude-standard, minus gitlinks and symlinks); our own stat
+               key (size, mtime_ns, ctime_ns, inode, racy guard) picks the files to re-hash;
+  sweep      - a small corpus (nav.sweep_max_bytes) is fully hashed on every query;
+  audit      - the incremental digest equals a cold build's digest (exit 4 otherwise); x/ is garbage-collected.
+Formats: SF/2 (SHARED_FORMATS §1-§7, §11 + NOTE_1 + SF2-2..SF2-10). Addr: repo:<P>@<H12>, repo:<P>#L<a>-<b>@<H12>,
+sym:<P>#<Q>[~k]@<H12>, H12 = sha256(file)[:12]; P, Q canonical pct; the git-blob form of the old ctx rows is refused (2 LEGACY-ADDR).
+
+usage: nav.py --root R --state S [--files LIST] [--sweep auto|on|off] [--policy ctx-policy/3 JSON]
+         [--state-rule note1|frozen | --corpus note1|sf1] [--lang en|it] [--role ID] [--anchor A]
+         build [--cold] | refresh | check | audit | find Q [-k N] | map PATH | show ADDR | why [ADDR] --realized TSV [--check]
+S is the <state> folder (paths.state_dir: .swarmer/ or .sciame/); the store is S/propolis/ or, Italian, S/propoli/
+(paths.find_project_file: the name that exists), with index/ (files.tsv, x/, postings.tsv, postings.delta, JOIN_STAMP) and log/.
+Corpus under <state>/ (SF/2 = NOTE_1): the propolis store and the derived view/, log/, stage/ of every extension store are
+dropped under every localized name, nothing else (--state-rule frozen = --corpus sf1: SF/1 §1, all of it).
+Exit codes (§5): 0 ok, 1 negative, 2 usage/addr/outside the corpus (UNPARSABLE: a sym addr this interpreter cannot parse),
+3 denied, 4 the tool's own state (audit, store), 5 stale (show of an outdated addr, check, why --check), 6 tool missing
+(GIT-REFUSED: a .git exists and git refuses it), 7 internal (one line, never a traceback).
+`why` runs the repository's configured git filters (cat-file --filters): run it only on repositories you trust.
+"""
+import argparse, ast, contextlib, errno, fnmatch, hashlib, json, math, os, re, shutil, stat as S, subprocess, sys, tempfile, time
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mdblocks import sections  # noqa: E402
+
+XVER = "pnav-x4"                                   # SF2-2: x/ key = sha256(pnav-x4 TAB class TAB sha256); x4: NFC terms (M5)
+PVER = "pnav-p4"                                   # the postings files (index/postings.tsv + postings.delta), disposable
+NAV = {"sweep_max_bytes": 4 * 2 ** 20, "sweep_max_files": 4096, "racy_ns": 2_000_000_000, "k": 10, "child_parse_bytes": 1_000_000,
+       "child_parse_s": 20, "delta_min": 64, "delta_pct": 5, "rename_pct": 50, "serve_loops": 3, "max_file_bytes": 2 ** 20, "state_rule": "note1"}
+# the deny floor (refuse beats serve): B2's 16 names (P-J2) + the five api-key patterns of U-b81acd029907. Matched on the
+# last path segment with an ASCII case fold on both sides (N19: .ENV, ID_RSA, CLAUDE_API_KEY.TXT). A policy may add
+# patterns to nav.deny; it can never remove one of these
+DENY_FLOOR = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*",
+              ".netrc", ".npmrc", ".pypirc", ".git-credentials", "credentials", "secrets.*",
+              "*api_key*", "*apikey*", "*_key.txt", "*token*", "*secret*")
+NAV["deny"] = list(DENY_FLOOR)
+CAPS = {"l0": 224, "l1": 1200, "page": 7276, "addr": 100, "kind": 16, "state": 16}
+# localized names (COORDINATOR_NOTE_2 §2, SF2 item 7): swarmer paths.all_names, read from the swarm folder's i18n JSON
+# (data only, never its code), joined with the names shipped by swarmer 5.2 and crossroads 1.0
+BUILTIN_NAMES = {".swarmer": [".swarmer", ".sciame"], "swarmer": ["swarmer", "sciame"], "propolis": ["propolis", "propoli"],
+                 "crossroads": ["crossroads", "incroci"]}
+STATE_NAMES = tuple(BUILTIN_NAMES[".swarmer"])
+DERIVED = ("view", "log", "stage")                           # an extension store's derived, git-ignored folders
+STATE_RULES = ("note1", "frozen")                            # SF/2 corpus under <state>/: NOTE_1 (default), SF/1 §1
+KEEP = frozenset(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._+,=:")
+HEX12 = re.compile(r"[0-9a-f]{12}")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+LEGACY = re.compile(r"[^:\s]+:[0-9]+-[0-9]+@[0-9a-f]{12}", re.ASCII)
+HANDLE = re.compile(r"^(?:repo|sym):\S* …→([0-9a-f]{12})$")
+CODE_KINDS = ("def", "class", "function")
+GITIGNORE_BODY = b"*\n"
+HASH_ONLY = {"x": XVER, "lines": 0, "note": "HASH-ONLY", "spans": []}
+
+
+class NavExit(Exception):
+    """a §5 outcome. Two spellings: NavExit(code, name, msg) (B2) and the subclasses below with a message (B1);
+    `.code`, `.name` and `.msg` are set either way"""
+    code, name = 2, "USAGE"
+
+    def __init__(self, *a):
+        if len(a) == 3 and isinstance(a[0], int):
+            self.code, self.name, self.msg = a[0], a[1], a[2]
+        else:
+            self.msg = a[0] if a else ""
+        super().__init__(self.msg)
+
+    def line(self):
+        """the one stderr line: OUTSIDE-CORPUS says nothing about the path"""
+        if self.name == "OUTSIDE-CORPUS": return "OUTSIDE-CORPUS"
+        m = str(self.msg or "")
+        return m if m.startswith(self.name) else f"{self.name} {m}".strip()
+
+
+NavError = NavExit
+
+
+class AddrError(NavError):
+    pass
+
+
+class Noncanonical(AddrError):
+    name = "NONCANONICAL"
+
+
+class Legacy(AddrError):
+    name = "LEGACY-ADDR"
+
+
+class Outside(AddrError):
+    name = "OUTSIDE-CORPUS"
+
+
+class Denied(NavError):
+    code, name = 3, "DENIED"
+
+
+class Integrity(NavError):
+    code, name = 4, "INTEGRITY"
+
+
+class Stale(NavError):
+    code, name = 5, "STALE"
+
+
+class Unreadable(AddrError):
+    name = "UNREADABLE"
+
+
+class ToolMissing(NavError):
+    code, name = 6, "TOOL-MISSING"
+
+
+# ---------------------------------------------------------------- escaping (§4) and byte cuts (§7)
+_ESC_NEED = re.compile("[\\\\\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def tsv_esc(s):
+    """tsv_esc/2: backslash, TAB, LF, CR; other C0 and DEL as \\xHH; C1, U+2028, U+2029 as \\uHHHH"""
+    if not _ESC_NEED.search(s): return s                     # nothing to escape (latency only)
+    out = []
+    for ch in s:
+        o = ord(ch)
+        if ch == "\\": out.append("\\\\")
+        elif ch == "\t": out.append("\\t")
+        elif ch == "\n": out.append("\\n")
+        elif ch == "\r": out.append("\\r")
+        elif o < 0x20 or o == 0x7F: out.append("\\x%02x" % o)
+        elif 0x80 <= o <= 0x9F or o in (0x2028, 0x2029): out.append("\\u%04x" % o)
+        else: out.append(ch)
+    return "".join(out)
+
+
+_UNESC = {"t": "\t", "n": "\n", "r": "\r"}
+
+
+def tsv_unesc(s):
+    def one(m):
+        g = m.group(1)
+        if g[0] == "x" and len(g) == 3: return chr(int(g[1:], 16))
+        if g[0] == "u" and len(g) == 5: return chr(int(g[1:], 16))
+        return _UNESC.get(g, g)
+    return re.sub(r"\\(x[0-9a-f]{2}|u[0-9a-f]{4}|.)", one, s)
+
+
+def enc(s): return s.encode("utf-8", "surrogateescape")
+
+
+def cut_utf8(b, n):
+    """the longest prefix of the bytes b with at most n bytes that ends on a UTF-8 character boundary"""
+    if len(b) <= n: return b
+    i = n
+    while i > 0 and (b[i] & 0xC0) == 0x80: i -= 1
+    return b[:i]
+
+
+def cut_esc(s, room):
+    """tsv_esc/2 of s, cut to at most room bytes without splitting an escape or a character"""
+    out, used = [], 0
+    for ch in s:
+        e = tsv_esc(ch); n = len(enc(e))
+        if used + n > room: break
+        out.append(e); used += n
+    return "".join(out)
+
+
+# ---------------------------------------------------------------- addr grammar (§2)
+def pct_seg(seg):
+    raw, out, i = enc(seg), [], 0
+    while i < len(raw):
+        c = raw[i]
+        if c < 0x80:
+            out.append(chr(c) if c in KEEP else "%%%02X" % c); i += 1; continue
+        n = 2 if c >> 5 == 6 else 3 if c >> 4 == 14 else 4 if c >> 3 == 30 else 0
+        try: ch = raw[i:i + n].decode("utf-8") if n and i + n <= len(raw) else None
+        except UnicodeDecodeError: ch = None
+        if ch and unicodedata.ucd_3_2_0.category(ch)[0] not in "CZ" and ch != "\xad": out.append(ch); i += n
+        else: out.append("%%%02X" % c); i += 1
+    return "".join(out)
+
+
+def pct(path): return "/".join(pct_seg(s) for s in path.split("/"))
+
+
+def unpct(s):
+    b, i = bytearray(), 0
+    while i < len(s):
+        if s[i] == "%":
+            if not re.match(r"%[0-9A-F]{2}", s[i:i + 3]): raise Noncanonical("NONCANONICAL bad escape")
+            b.append(int(s[i + 1:i + 3], 16)); i += 3
+        else:
+            b += enc(s[i]); i += 1
+    return b.decode("utf-8", "surrogateescape")
+
+
+def canon_path(p):
+    """the unpct path of an encoded path P, or Noncanonical (empty, absolute, ., .., NUL, non-minimal escape)"""
+    if not p or p.startswith("/"): raise Noncanonical("NONCANONICAL empty or absolute path")
+    segs_ = []
+    for seg in p.split("/"):
+        u = unpct(seg)
+        if u in ("", ".", "..") or "\x00" in u or "/" in u: raise Noncanonical("NONCANONICAL path segment")
+        if pct_seg(u) != seg: raise Noncanonical("NONCANONICAL escape is not minimal")
+        segs_.append(u)
+    return "/".join(segs_)
+
+
+def fmt_addr(path, sha, a=None, b=None, qual=None, k=1):
+    if qual is not None: core = f"sym:{pct(path)}#{pct_seg(qual)}" + (f"~{k}" if k > 1 else "")
+    elif a is not None: core = f"repo:{pct(path)}#L{a}-{b}"
+    else: core = f"repo:{pct(path)}"
+    return f"{core}@{sha[:12]}"
+
+
+def parse_addr(s):
+    """-> {kind, path, a, b, qual, k, sha12[, h]}; an AddrError subclass on anything else (exit 2, never a traceback)"""
+    if not isinstance(s, str) or not s or len(enc(s)) > 4096: raise AddrError("USAGE empty or oversized addr")
+    mh = HANDLE.fullmatch(s)
+    if mh: return {"kind": "handle", "path": None, "a": None, "b": None, "qual": None, "k": 1, "sha12": None, "h": mh.group(1)}
+    if LEGACY.fullmatch(s) and not s.startswith(("repo:", "sym:")):
+        raise Legacy("LEGACY-ADDR: the old row form names a git blob; re-run find for a repo:…#L… addr")
+    core, at, tail = s.rpartition("@")
+    if not at or not HEX12.fullmatch(tail): raise AddrError("USAGE addr without @sha12 (12 lowercase hex)")
+    if core.startswith("repo:"):
+        path, h, loc = core[5:].partition("#")
+        path = canon_path(path)
+        if not h: return {"kind": "repo", "path": path, "a": None, "b": None, "qual": None, "k": 1, "sha12": tail}
+        m = re.fullmatch(r"L([1-9][0-9]{0,17})-([1-9][0-9]{0,17})", loc)
+        if not m or int(m.group(1)) > int(m.group(2)): raise AddrError("USAGE bad line locator")
+        return {"kind": "repo-lines", "path": path, "a": int(m.group(1)), "b": int(m.group(2)), "qual": None, "k": 1,
+                "sha12": tail}
+    if core.startswith("sym:"):
+        path, h, q = core[4:].partition("#")
+        if not h or not q: raise AddrError("USAGE sym addr needs path#qualname")
+        q, tl, k = q.partition("~")
+        if tl and (not re.fullmatch(r"[1-9][0-9]{0,8}", k) or k == "1"): raise Noncanonical("NONCANONICAL ~k must be k >= 2")
+        qu = unpct(q)
+        if not qu or pct_seg(qu) != q: raise Noncanonical("NONCANONICAL qualname")
+        return {"kind": "sym", "path": canon_path(path), "a": None, "b": None, "qual": qu, "k": int(k) if tl else 1,
+                "sha12": tail}
+    raise AddrError("USAGE unknown addr kind")
+
+
+def segs(raw):
+    """LF segments with their terminators: b''.join(segs(raw)) == raw; an empty file has 0 lines"""
+    if not raw: return []
+    parts = raw.split(b"\n")
+    out = [p + b"\n" for p in parts[:-1]]
+    if parts[-1]: out.append(parts[-1])
+    return out
+
+
+def nlines(raw): return raw.count(b"\n") + (1 if raw and not raw.endswith(b"\n") else 0)
+
+
+def line_bytes(raw, a, b):
+    s = segs(raw)
+    if not (1 <= a <= b <= len(s)): raise AddrError(f"USAGE lines {a}-{b} outside 1-{len(s)}")
+    return b"".join(s[a - 1:b])
+
+
+# ---------------------------------------------------------------- extraction (content-addressed by sha256)
+ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+_UCD = unicodedata.ucd_3_2_0
+# A5 (H-001 must-fix 4, K-001): the case fold is a FROZEN table, never the interpreter's str.lower/casefold (their Unicode
+# version differs between 3.10 and 3.14). Runs (lo, hi, step, delta): every code point lo, lo+step, ..., hi maps to cp+delta.
+# Built from the Unicode 3.2.0 letters (ucd_3_2_0 category L*) whose casefold, else lower, is one code point also assigned in
+# 3.2.0; ASCII is ASCII_LOWER's. 692 pairs, 110 runs; generated equal on 3.10.22, 3.11.18, 3.13.18 and 3.14.4
+# (pairs sha256 861606d2b4344514...). Applied after NFC (ucd_3_2_0), word by word.
+FOLD_RUNS = (
+              (0xB5, 0xB5, 0, 775), (0xC0, 0xD6, 1, 32), (0xD8, 0xDE, 1, 32), (0x100, 0x12E, 2, 1), (0x132, 0x136, 2, 1),
+              (0x139, 0x147, 2, 1), (0x14A, 0x176, 2, 1), (0x178, 0x178, 0, -121), (0x179, 0x17D, 2, 1), (0x17F, 0x17F, 0,
+              -268), (0x181, 0x181, 0, 210), (0x182, 0x184, 2, 1), (0x186, 0x186, 0, 206), (0x187, 0x187, 0, 1), (0x189, 0x18A,
+              1, 205), (0x18B, 0x18B, 0, 1), (0x18E, 0x18E, 0, 79), (0x18F, 0x18F, 0, 202), (0x190, 0x190, 0, 203), (0x191,
+              0x191, 0, 1), (0x193, 0x193, 0, 205), (0x194, 0x194, 0, 207), (0x196, 0x196, 0, 211), (0x197, 0x197, 0, 209),
+              (0x198, 0x198, 0, 1), (0x19C, 0x19C, 0, 211), (0x19D, 0x19D, 0, 213), (0x19F, 0x19F, 0, 214), (0x1A0, 0x1A4, 2,
+              1), (0x1A6, 0x1A6, 0, 218), (0x1A7, 0x1A7, 0, 1), (0x1A9, 0x1A9, 0, 218), (0x1AC, 0x1AC, 0, 1), (0x1AE, 0x1AE, 0,
+              218), (0x1AF, 0x1AF, 0, 1), (0x1B1, 0x1B2, 1, 217), (0x1B3, 0x1B5, 2, 1), (0x1B7, 0x1B7, 0, 219), (0x1B8, 0x1BC,
+              4, 1), (0x1C4, 0x1C4, 0, 2), (0x1C5, 0x1C5, 0, 1), (0x1C7, 0x1C7, 0, 2), (0x1C8, 0x1C8, 0, 1), (0x1CA, 0x1CA, 0,
+              2), (0x1CB, 0x1DB, 2, 1), (0x1DE, 0x1EE, 2, 1), (0x1F1, 0x1F1, 0, 2), (0x1F2, 0x1F4, 2, 1), (0x1F6, 0x1F6, 0,
+              -97), (0x1F7, 0x1F7, 0, -56), (0x1F8, 0x21E, 2, 1), (0x220, 0x220, 0, -130), (0x222, 0x232, 2, 1), (0x386, 0x386,
+              0, 38), (0x388, 0x38A, 1, 37), (0x38C, 0x38C, 0, 64), (0x38E, 0x38F, 1, 63), (0x391, 0x3A1, 1, 32), (0x3A3, 0x3AB,
+              1, 32), (0x3C2, 0x3C2, 0, 1), (0x3D0, 0x3D0, 0, -30), (0x3D1, 0x3D1, 0, -25), (0x3D5, 0x3D5, 0, -15), (0x3D6,
+              0x3D6, 0, -22), (0x3D8, 0x3EE, 2, 1), (0x3F0, 0x3F0, 0, -54), (0x3F1, 0x3F1, 0, -48), (0x3F4, 0x3F4, 0, -60),
+              (0x3F5, 0x3F5, 0, -64), (0x400, 0x40F, 1, 80), (0x410, 0x42F, 1, 32), (0x460, 0x480, 2, 1), (0x48A, 0x4BE, 2, 1),
+              (0x4C1, 0x4CD, 2, 1), (0x4D0, 0x4F4, 2, 1), (0x4F8, 0x500, 8, 1), (0x502, 0x50E, 2, 1), (0x531, 0x556, 1, 48),
+              (0x1E00, 0x1E94, 2, 1), (0x1E9B, 0x1E9B, 0, -58), (0x1EA0, 0x1EF8, 2, 1), (0x1F08, 0x1F0F, 1, -8), (0x1F18,
+              0x1F1D, 1, -8), (0x1F28, 0x1F2F, 1, -8), (0x1F38, 0x1F3F, 1, -8), (0x1F48, 0x1F4D, 1, -8), (0x1F59, 0x1F5F, 2,
+              -8), (0x1F68, 0x1F6F, 1, -8), (0x1F88, 0x1F8F, 1, -8), (0x1F98, 0x1F9F, 1, -8), (0x1FA8, 0x1FAF, 1, -8), (0x1FB8,
+              0x1FB9, 1, -8), (0x1FBA, 0x1FBB, 1, -74), (0x1FBC, 0x1FBC, 0, -9), (0x1FBE, 0x1FBE, 0, -7173), (0x1FC8, 0x1FCB, 1,
+              -86), (0x1FCC, 0x1FCC, 0, -9), (0x1FD8, 0x1FD9, 1, -8), (0x1FDA, 0x1FDB, 1, -100), (0x1FE8, 0x1FE9, 1, -8),
+              (0x1FEA, 0x1FEB, 1, -112), (0x1FEC, 0x1FEC, 0, -7), (0x1FF8, 0x1FF9, 1, -128), (0x1FFA, 0x1FFB, 1, -126), (0x1FFC,
+              0x1FFC, 0, -9), (0x2126, 0x2126, 0, -7517), (0x212A, 0x212A, 0, -8383), (0x212B, 0x212B, 0, -8262), (0xFF21,
+              0xFF3A, 1, 32), (0x10400, 0x10425, 1, 40))
+FOLD = {}
+for _lo, _hi, _st, _d in FOLD_RUNS:
+    for _c in range(_lo, _hi + 1, _st or 1): FOLD[_c] = _c + _d
+FOLD.update({ord(a): ord(b) for a, b in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")})
+
+
+def _uword(t):
+    """split a token holding non-ASCII characters: a non-ASCII character is part of a word iff its Unicode 3.2.0
+    category is L*, M* or N* (SF2-2 case (a): per-code-point ucd_3_2_0.category lookups only, no normalization)"""
+    out, cur = [], []
+    for ch in t:
+        if ch < "\x80" or _UCD.category(ch)[0] in "LMN": cur.append(ch)
+        elif cur: out.append("".join(cur)); cur = []
+    if cur: out.append("".join(cur))
+    return out
+
+
+def terms(s):
+    """ASCII camelCase split, ASCII lowercase; non-ASCII letters, marks and digits of Unicode 3.2.0 stay in their word
+    (V5b); nothing reads the interpreter's Unicode database, so the extractor classes stay bare (SF2-2 case (a)).
+    M5: each non-ASCII word is NFC-normalized after the split, so it holds only code points assigned in 3.2.0: a whole-line
+    ucd_3_2_0.normalize reorders marks by the interpreter's own combining classes for later code points (REVISION D-r2-1).
+    A5: then folded by the frozen FOLD table (CITTÀ = città on every interpreter)"""
+    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", s, flags=re.ASCII).translate(ASCII_LOWER)
+    out = []
+    for t in re.split(r"[^0-9a-z\u0080-\U0010ffff]+", s, flags=re.ASCII):
+        if t.isascii(): out.append(t)
+        else: out.extend(_UCD.normalize("NFC", w).translate(FOLD) for w in _uword(t))     # A5: NFC, then the frozen fold
+    return [t for t in out if len(t) > 1]
+
+
+def tf_lines(lines, a, b, holes):
+    tf = {}
+    for i in range(a, b + 1):
+        if any(h0 <= i <= h1 for h0, h1 in holes): continue
+        for t in terms(lines[i - 1]): tf[t] = tf.get(t, 0) + 1
+    return tf
+
+
+def py_symbols(data):
+    """[(a, b, kind, qualname, sig, doc)] in document order; a lone CR makes ast and LF numbering differ: refused"""
+    if re.search(rb"\r(?!\n)", data): raise ValueError("lone CR: ast and LF numbering differ")
+    tree = ast.parse(data)
+    out = []
+
+    def walk(node, pre):
+        for ch in ast.iter_child_nodes(node):
+            if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                q = pre + ch.name
+                a = min([ch.lineno] + [d.lineno for d in ch.decorator_list])
+                kind = "class" if isinstance(ch, ast.ClassDef) else "def"
+                sig = ""
+                if kind == "def":
+                    try: sig = f"{ch.name}({ast.unparse(ch.args)})"
+                    except Exception: sig = ch.name
+                doc = (ast.get_docstring(ch) or "").split("\n")[0]
+                out.append((a, ch.end_lineno, kind, q, sig, doc))
+                walk(ch, q + ".")
+            else:
+                walk(ch, pre)
+    walk(tree, "")
+    return out
+
+
+PARSER = "py%d.%d" % sys.version_info[:2]
+UNPARSABLE = "UNPARSABLE " + PARSER                          # A7: the bytes decode, this interpreter's grammar refuses them
+
+
+def py_symbols_guarded(data):
+    """B5: in process up to child_parse_bytes, else in a python3 -I -B child with a time limit. A7: a SyntaxError (the
+    grammar of this interpreter, e.g. PEP 695 under 3.10) -> `UNPARSABLE py3.N`; any other failure -> UNDECODABLE"""
+    try:
+        if len(data) <= NAV["child_parse_bytes"]:
+            return py_symbols(data), None
+        code = ("import sys,json;sys.path.insert(0,%r);import nav as P\n"
+                "try: r=P.py_symbols(sys.stdin.buffer.read())\nexcept SyntaxError: sys.exit(3)\n"
+                "print(json.dumps(r))") % str(Path(__file__).resolve().parent)
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", code], input=data, capture_output=True, timeout=NAV["child_parse_s"])
+        if r.returncode == 3: return [], UNPARSABLE
+        if r.returncode: return [], "UNDECODABLE"
+        return [tuple(x) for x in json.loads(r.stdout)], None
+    except SyntaxError:
+        return [], UNPARSABLE
+    except (ValueError, RecursionError, MemoryError, subprocess.TimeoutExpired, OverflowError):
+        return [], "UNDECODABLE"
+
+
+SH_FN = re.compile(r"^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_:.-]*)\s*\(\)\s*(?:\{\s*)?$", re.ASCII)
+SH_END = re.compile(r"^\}\s*$", re.ASCII)
+
+
+COOKIE = re.compile(rb"^[ \t\f]*#.*?coding[:=][ \t]*([-\w.]+)", re.ASCII)
+
+
+def decode_text(data):
+    """V5a: UTF-8; else the PEP 263 cookie of line 1 or 2; else latin-1. Only a codec that keeps every LF byte as one
+    LF is used, so line numbers, bytes and addrs never change (they are read from the raw bytes); NUL -> None"""
+    if b"\0" in data: return None
+    try: return data.decode("utf-8")
+    except UnicodeDecodeError: pass
+    names = []
+    for l in data.split(b"\n", 2)[:2]:
+        m = COOKIE.match(l)
+        if m: names.append(m.group(1).decode("ascii")); break
+    for name in names + ["latin-1"]:
+        try:
+            text = data.decode(name)
+            if text.count("\n") == data.count(b"\n") and "\n".encode(name) == b"\n": return text
+        except (LookupError, UnicodeError, ValueError): continue
+    return None
+
+
+def extract(path, data):
+    n = nlines(data)
+    text = decode_text(data)
+    if text is None: return {"x": XVER, "lines": n, "note": "UNDECODABLE", "spans": []}
+    lines = text.split("\n")
+    ext = os.path.splitext(path)[1]
+    syms, note = [], ""
+    if ext == ".py":
+        syms, note = py_symbols_guarded(data); note = note or ""
+    elif ext == ".md":
+        sec = sections(text)
+        if sec is None: note = "DIALECT-UNSURE"
+        else: syms = [(a, min(b, n), "section", t or f"h{lev}@L{a}", "#" * lev, "") for a, b, lev, t in sec if a <= n]
+    elif ext == ".sh":
+        starts = [(i + 1, m.group(1)) for i, l in enumerate(lines[:n]) if (m := SH_FN.match(l))]
+        for j, (a, nm) in enumerate(starts):
+            lim = starts[j + 1][0] - 1 if j + 1 < len(starts) else n
+            b = next((x for x in range(a, lim + 1) if SH_END.match(lines[x - 1])), lim)
+            syms.append((a, b, "function", nm, nm + "()", ""))
+    spans, seen = [], {}
+    holes = [(a, b) for a, b, *_ in syms] if ext != ".md" else []
+    for a, b, kind, q, sig, doc in syms:
+        kids = [(x[0], x[1]) for x in syms if (x[0], x[1]) != (a, b) and a <= x[0] and x[1] <= b] if ext == ".py" else []
+        k = 1
+        if kind in CODE_KINDS: seen[q] = seen.get(q, 0) + 1; k = seen[q]          # ~k: k-th occurrence, document order
+        spans.append({"a": a, "b": b, "kind": kind, "name": q, "k": k, "sig": sig, "doc": doc,
+                      "tf": tf_lines(lines, a, b, kids)})
+    if n == 0: spans = []
+    elif ext == ".md" and spans:
+        if spans[0]["a"] > 1:
+            spans.insert(0, {"a": 1, "b": spans[0]["a"] - 1, "kind": "module", "name": "<preamble>", "k": 1, "sig": "",
+                             "doc": "", "tf": tf_lines(lines, 1, spans[0]["a"] - 1, [])})
+    else:
+        spans.insert(0, {"a": 1, "b": n, "kind": "module", "name": "<module>", "k": 1, "sig": "", "doc": "",
+                         "tf": tf_lines(lines, 1, n, holes)})
+    return {"x": XVER, "lines": n, "note": note, "spans": spans}
+
+
+# ---------------------------------------------------------------- corpus and containment (§3)
+def git(top, *a, check=True, env=None):
+    e = dict(os.environ, GIT_OPTIONAL_LOCKS="0", **(env or {}))
+    try:
+        return subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(top), *a], capture_output=True,
+                              check=check, env=e).stdout
+    except FileNotFoundError:
+        raise ToolMissing("TOOL-MISSING git")
+
+
+_DENY = {"pats": None, "re": None, "key": None, "memo": {}}
+# U-7b483b9e6d3d: a corpus path with st_nlink > 1 whose (st_dev, st_ino) is a denied file's is denied too (lstat only).
+# paths: the corpus paths so denied, set by corpus(); memo: (base, deny list) -> {((dev, ino), nlink, ctime_ns): denied?}
+# (link_denied), base = _link_base(top), the folder the name search walks
+_ALIAS = {"paths": frozenset(), "memo": {}, "cand": {}, "pass": None, "own": set()}
+# own (f4_3 REVISION X1): the realpaths of the writable stores' x/ folders, which a refresh writes into while it reads
+# f4_3 K-006 (U-f62506e11aca): cand: top -> ({(dev, ino): (nlink, ctime_ns)} of the corpus files with st_nlink > 1, their
+# lstat by path), set by corpus(); pass: the open link_pass (one refresh pass or one serve batch), else None
+_BASE = {}                                                    # _link_base: (realpath top, .git entry, GIT_DIR/WORK_TREE) -> base
+DENIED_MSG = "DENIED this path is listed by name and size only (policy nav.deny)"
+
+
+def denied_name(p):
+    """fnmatchcase of the base name against DENY_FLOOR + nav.deny, both folded to ASCII lower case (N19): one compiled
+    alternation of fnmatch.translate (the same language as fnmatchcase). P4: the answer per base name is memoized for
+    the current pattern list (the list object and its length are checked on every call; a change recompiles)"""
+    dl = NAV["deny"]
+    if _DENY["key"] != (id(dl), len(dl)) or _DENY["re"] is None:
+        pats = list(dict.fromkeys(list(DENY_FLOOR) + list(dl)))
+        if _DENY["pats"] != pats:
+            _DENY.update(pats=pats, re=re.compile("|".join(f"(?:{fnmatch.translate(x.translate(ASCII_LOWER))})" for x in pats) or "(?!)"))
+        _DENY["key"] = (id(dl), len(dl)); _DENY["memo"] = {}
+    b = p.rsplit("/", 1)[-1]
+    r = _DENY["memo"].get(b)
+    if r is None:
+        r = _DENY["memo"][b] = _DENY["re"].match(b.translate(ASCII_LOWER)) is not None
+    return r
+
+
+def denied(p):
+    """a denied name (denied_name), or a corpus path that is a hard link of a denied file (U-7b483b9e6d3d, set by corpus)"""
+    return p in _ALIAS["paths"] or denied_name(p)
+
+
+def _link_base(top):
+    """f4_2 K-002: the folder the hard-link name search walks = git's own work-tree top of top when git has one (asked
+    once per top, .git entry and GIT_DIR/GIT_WORK_TREE per process: core.worktree, a bare repo with GIT_WORK_TREE and a
+    .git file all count, REVISION A2), else the folder of the first .git at or above top (dot_git_at, git's ceiling rule,
+    REVISION A3; also when git refuses it), else top. Only a top that contains top is taken: a wider base only finds more
+    names, never fewer, so it can refuse more, never serve more. git is asked only when a .git is found or GIT_DIR or
+    GIT_WORK_TREE is set, and only when a file has st_nlink > 1. f4_3 K-005 (U-122670e59170): «the project» of a nested
+    repository or a submodule is its outermost work tree, so the base then climbs past every enclosing .git at or below
+    the ceiling (dot_git_at above=True): the folder of the outermost one"""
+    t = os.path.realpath(top)
+    g = dot_git_at(t)
+    ev = (os.environ.get("GIT_DIR"), os.environ.get("GIT_WORK_TREE"))
+    k = (t, g, ev)
+    if k not in _BASE:
+        b = os.path.dirname(g) if g else t
+        if g or any(ev):
+            try:
+                w = os.path.realpath(os.fsdecode(git(t, "rev-parse", "--show-toplevel").rstrip(b"\n")))
+                if w and t.startswith(w.rstrip(os.sep) + os.sep) and len(w) < len(b): b = w    # the wider of the two
+            except (subprocess.CalledProcessError, ToolMissing, OSError):
+                pass
+        while (o := dot_git_at(b, above=True)) is not None: b = os.path.dirname(o)   # K-005: the outermost work tree
+        _BASE[k] = b
+    return _BASE[k]
+
+
+def link_denied(top, targets, known=None, seed=None):
+    """U-7b483b9e6d3d, fail closed (f4 A1) and bounded (f4 A2). targets = {(dev, ino): (nlink, ctime_ns)} of regular
+    files with st_nlink > 1 -> the set of those denied. The names are searched under _link_base(top) (the git top of
+    top, f4_2 K-002). A target is denied if one of its names there is a denied name, or if fewer than nlink of its names
+    were found and the search met a folder or a denied name it could not list or lstat (unknown is refused, never served).
+    known = {relpath under top: lstat} the corpus walk already made: its names cost no I/O. Only the targets still open
+    after them start a breadth-first walk of names (no open of a file; .git and symlinked folders not entered; an lstat
+    only for a denied name or a d_ino equal to a target's), which stops once every target is resolved. A target whose
+    missing names are outside the base (complete walk) is served, and not memoized (REVISION A1): the limits bullet. Memoized per base, deny list and
+    (dev, ino, nlink, ctime_ns) (f4_2 K-003): a link, an unlink or a rename of any of the file's names changes its ctime
+    (and a link its nlink), so the file is searched again. f4_3 K-006: inside a link_pass of the same top, the first walk
+    also takes every corpus file with st_nlink > 1 still unresolved (one batched walk per pass), and «served» for names
+    outside the base is kept until the pass ends (never in memo). A known name counts only if its lstat has the target's
+    (nlink, ctime_ns), so a name renamed since that lstat is not counted. seed (corpus only): receives the «served-outside»
+    results, which the passes of the same top in the same command start from. f4_3 REVISION X1: a served-outside answer
+    holds the (ino, mtime_ns, ctime_ns) of every folder its complete walk listed and is used only while _fp_ok holds"""
+    ps = _ALIAS["pass"]
+    if ps is not None and ps["top"] != os.fspath(top): ps = None
+    res = ps["res"] if ps is not None else (seed if seed is not None else {})
+    if ps is not None and "base" in ps: base, pre = ps["base"], ps["pre"]       # f4_3 REVISION X4: once per pass
+    else:
+        base = _link_base(top)
+        pre = os.path.relpath(os.path.realpath(top), base).replace(os.sep, "/")
+        pre = "" if pre == "." else pre + "/"
+        if ps is not None: ps["base"], ps["pre"] = base, pre
+    k = (base, tuple(NAV["deny"]))
+    memo = _ALIAS["memo"].setdefault(k, {})
+    key = {t: (t, n, c) for t, (n, c) in targets.items()}
+    ok = {}
+    def held(kk):                                            # f4_3 REVISION X1: a served-outside answer, re-checked now
+        f = res.get(kk)
+        if f is None: return False
+        if id(f) not in ok: ok[id(f)] = _fp_ok(f)
+        if not ok[id(f)]: del res[kk]
+        return ok[id(f)]
+    todo = {t: n for t, (n, c) in targets.items() if key[t] not in memo and not held(key[t])}
+    if todo:
+        kn = dict(known or {})
+        if ps is not None:                                   # K-006: the pass's other candidates join this one walk
+            for t, (n, c) in ps["cand"].items():
+                if t not in key and (t, n, c) not in memo and not held((t, n, c)): key[t] = (t, n, c); todo[t] = n
+            for rel, s in ps["known"].items(): kn.setdefault(rel, s)
+        names = {t: set() for t in todo}; bad = set(); hole = False; inos = {t[1] for t in todo}
+        def see(rel, s, k=False):
+            t = (s.st_dev, s.st_ino)
+            if S.S_ISREG(s.st_mode) and t in names and (not k or key[t] == (t, s.st_nlink, s.st_ctime_ns)):
+                names[t].add(rel)
+                if denied_name(rel): bad.add(t)
+        def still(): return any(t not in bad and len(names[t]) < n for t, n in todo.items())
+        for rel, s in kn.items(): see(pre + rel, s, True)
+        q = [""] if still() else []; fp = []; own = _ALIAS["own"]
+        denied_name("x"); dm = _DENY["memo"]                # X4: the per-name memo, read inline (same answers)
+        while q and still():
+            d = q.pop(0); dp = os.path.join(base, d) if d else base
+            try:
+                ds = os.lstat(dp)                            # f4_3 REVISION X1: the folder's fingerprint, before listing it
+                o = dp in own; fp.append((dp, ds.st_ino, ds.st_nlink if o else ds.st_ctime_ns, o))
+                with os.scandir(dp) as it: es = list(it)
+            except OSError: hole = True; continue
+            for e in es:
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        if e.name != ".git": q.append(f"{d}/{e.name}" if d else e.name)
+                        continue
+                    nm = e.name; r = dm.get(nm)
+                    if not (e.inode() in inos or (denied_name(nm) if r is None else r)): continue
+                    rel = f"{d}/{e.name}" if d else e.name
+                    see(rel, os.lstat(os.path.join(base, rel)))
+                except OSError: hole = True
+        out = {}
+        for t, n in todo.items():
+            out[t] = t in bad or (hole and len(names[t]) < n)
+            # REVISION A1: «served» is memoized only when all nlink names were seen under the base (a folder move keeps
+            # the base names); a file served because its missing names are outside is searched again at every call
+            if out[t] or len(names[t]) >= n: memo[key[t]] = out[t]
+            else: res[key[t]] = fp                           # K-006: served-outside, valid while fp holds (_fp_ok)
+    else: out = {}
+    return {t for t in targets if (memo[key[t]] if key[t] in memo else False if key[t] in res else out[t])}
+
+
+def _fp_ok(fp):
+    """f4_3 REVISION X1: True iff every folder of a complete name walk still has the (ino, ctime_ns) it had when it was
+    listed. A name added, removed or renamed in a folder (a folder moved in, a link made) changes that folder's ctime
+    (which, unlike mtime, no utime can set back), so a served-outside answer is reused only while no folder of the base changed: one lstat
+    per folder instead of a walk of every name. A store's own x/ folder (_ALIAS own), which the refresh writes into, is
+    compared by (ino, nlink) only: a folder moved into it raises its nlink (ext4, xfs; not btrfs, whose folders keep
+    nlink 1), and a file renamed or linked into it changes that file's own ctime or nlink (the target's key)"""
+    ls = os.lstat
+    try:
+        for dp, i, c, o in fp:
+            s = ls(dp)
+            if s.st_ino != i or (s.st_nlink if o else s.st_ctime_ns) != c or not S.S_ISDIR(s.st_mode): return False
+    except OSError: return False
+    return True
+
+
+@contextlib.contextmanager
+def link_pass(top):
+    """f4_3 K-006: one refresh pass or one serve batch: link_denied makes at most one batched name walk for the corpus's
+    files with st_nlink > 1 (corpus's cand), plus one per file whose (nlink, ctime_ns) changed during the pass. The first
+    pass after corpus() (the refresh of the same command) starts from corpus's own walk (res0): corpus + refresh = one walk.
+    f4_3 REVISION X1/X4: res0 is shared by every pass of the command, and each lookup of a served-outside answer first
+    re-checks the walked folders (_fp_ok, one lstat per folder): a folder moved into the base forces a new walk. The base
+    (_link_base) and top's place in it are computed once per pass, at its first link_denied (X4: not once per open)"""
+    prev = _ALIAS["pass"]
+    c = _ALIAS["cand"].get(os.fspath(top), {})
+    _ALIAS["pass"] = {"top": os.fspath(top), "cand": c.get("cand", {}), "known": c.get("known", {}), "res": c.setdefault("res0", {})}
+    try: yield
+    finally: _ALIAS["pass"] = prev
+
+
+def arg_denied(top, a):
+    """U-9e921942969d: a file named on the command line (--files, --policy, --realized) is refused with 3 before any open
+    if its name or the name it resolves to is denied, or if it is a hard link (st_nlink > 1) of a denied file under the
+    git top of top (f4_2 K-002: _link_base), or of a file whose names could not all be searched"""
+    if not a: return
+    for b in (os.path.basename(a.rstrip("/")), os.path.basename(os.path.realpath(a))):
+        if b and denied_name(b): raise Denied(DENIED_MSG)
+    try: s = os.stat(a)
+    except (OSError, ValueError): return
+    if S.S_ISREG(s.st_mode) and s.st_nlink > 1 and link_denied(top, {(s.st_dev, s.st_ino): (s.st_nlink, s.st_ctime_ns)}):
+        raise Denied(DENIED_MSG)
+
+
+FILES_HEAD = "# propolis files; fields: path, sha256, size, mtime_ns, ctime_ns, ino, seen_ns\n"
+
+
+def _read_marker(f, n):
+    """at most n bytes of a regular file opened without following a link (O_NOFOLLOW + fstat), else None: the store
+    markers and the swarm's i18n names only (data compared or parsed as names, never served, never indexed)"""
+    try: fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError: return None
+    try:
+        if not S.S_ISREG(os.fstat(fd).st_mode): return None
+        return os.read(fd, n)
+    except OSError: return None
+    finally: os.close(fd)
+
+
+def own_store(d, cache=None):
+    """N23 (B2): a propolis store = SF §1 AND D-10: <d>/.gitignore a regular file whose bytes are exactly `*\\n`, and
+    index/files.tsv a regular file starting with FILES_HEAD. Neither alone: a vendor folder may have a `*` .gitignore
+    (D-10), and a user folder may hold a copied files.tsv (N23)"""
+    cache = {} if cache is None else cache
+    d = Path(d)
+    if ("own", d) not in cache:
+        ok = not os.path.islink(d / "index") and _read_marker(d / ".gitignore", 3) == GITIGNORE_BODY
+        if ok: ok = _read_marker(d / "index" / "files.tsv", len(FILES_HEAD)) == FILES_HEAD.encode()
+        cache[("own", d)] = ok
+    return cache[("own", d)]
+
+
+def _open_safe(top, rel):
+    """D-1 (B2 F1): the one read path of a file under the root. Every parent is opened with O_NOFOLLOW|O_DIRECTORY from
+    the root's fd, the file with O_NOFOLLOW|O_NONBLOCK, then fstat S_ISREG: the bytes read are those of a regular file
+    under the root, never through a link. -> fd; 2 OUTSIDE-CORPUS (link, not regular, gone) or 2 UNREADABLE (SF2-4)"""
+    fd = os.open(str(top), os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        parts = rel.split("/")
+        if not rel or not _BAD_SEG.isdisjoint(parts): raise Outside("OUTSIDE-CORPUS")
+        if denied(rel): raise Denied(DENIED_MSG)
+        for seg in parts[:-1]:
+            n = os.open(seg, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd); os.close(fd); fd = n
+        n = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd); os.close(fd); fd = n
+        fs = os.fstat(fd)
+        if not S.S_ISREG(fs.st_mode): raise Outside("OUTSIDE-CORPUS")
+        # U-7b483b9e6d3d after the walk (a link made since): the inode of a denied file is refused before any read
+        if fs.st_nlink > 1 and link_denied(top, {(fs.st_dev, fs.st_ino): (fs.st_nlink, fs.st_ctime_ns)}): raise Denied(DENIED_MSG)
+        return fd
+    except NavExit:
+        os.close(fd); raise
+    except OSError as e:
+        os.close(fd)
+        if e.errno in (errno.EACCES, errno.EPERM): raise Unreadable(f"UNREADABLE {pct(rel)}: permission denied") from None
+        raise Outside("OUTSIDE-CORPUS") from None
+
+
+def safe_read(top, rel):
+    """the bytes of top/rel through _open_safe (the only read path; tests may wrap this name)"""
+    fd = _open_safe(top, rel)
+    try:
+        out = []
+        while (b := os.read(fd, 1 << 20)): out.append(b)
+        return b"".join(out)
+    except OSError as e:
+        raise Unreadable(f"UNREADABLE read error {e.errno}") from None
+    finally:
+        os.close(fd)
+
+
+def _read_fd_capped(fd, cap):
+    """(data or None, sha256 hex, fstat): data None above cap bytes (the rest streamed into the hash)"""
+    st_ = os.fstat(fd); hh = hashlib.sha256(); buf = []; n = 0
+    while (b := os.read(fd, 1 << 20)):
+        hh.update(b); n += len(b)
+        if buf is not None:
+            buf.append(b)
+            if n > cap: buf = None
+    return (b"".join(buf) if buf is not None else None), hh.hexdigest(), st_
+
+
+def denied_id(rel, size):
+    """H-001 (U-9e921942969d): a denied path's files.tsv id = sha256("DENIED\0" + path + "\0" + size), from the name and
+    the lstat size alone; it is not a content hash and its bytes are never opened, by any path"""
+    return hashlib.sha256(b"DENIED\0" + enc(rel) + b"\0" + str(int(size)).encode()).hexdigest()
+
+
+def stream_sha(top, rel):
+    """the hash-only rows over max_file_bytes, streamed through the same O_NOFOLLOW read path (never a denied path)"""
+    fd = _open_safe(top, rel); h = hashlib.sha256()
+    try:
+        while (b := os.read(fd, 1 << 20)): h.update(b)
+    except OSError as e:
+        raise Unreadable(f"UNREADABLE read error {e.errno}") from None
+    finally:
+        os.close(fd)
+    return h.hexdigest()
+
+
+SWARM = {"dir": None}                                          # the swarm folder from ctx (propolis.py), else <top>/swarmer
+STORE_NAME = {"name": None}                                    # B2's hook: the store name chosen by find_project_file
+
+
+def swarm_dir(top):
+    if SWARM.get("dir"):
+        d = Path(SWARM["dir"])
+        if d.is_dir() and not d.is_symlink(): return d
+    for n in BUILTIN_NAMES["swarmer"]:
+        d = Path(top) / n
+        if d.is_dir() and not d.is_symlink(): return d
+    return None
+
+
+def all_names(swarm, canonical):
+    """paths.all_names: the canonical name first, then every localized name the swarm's i18n JSON gives it"""
+    out = [canonical] + BUILTIN_NAMES.get(canonical, [])
+    if swarm is not None:
+        sw = Path(swarm)
+        for f in sorted(sw.glob("extensions/*/i18n/*.json")) + sorted(sw.glob("i18n/*.json")):
+            try: v = json.loads(_read_marker(f, 1 << 20) or b"{}").get("files", {}).get(canonical)
+            except (OSError, ValueError, AttributeError): continue
+            for x in (v if isinstance(v, list) else [v]):
+                if isinstance(x, str) and x and "/" not in x and x not in (".", ".."): out.append(x)
+    return list(dict.fromkeys(out))
+
+
+LANGS = {".swarmer": "en", ".sciame": "it"}
+
+
+def state_lang(state, swarm=None):
+    """A4 (H-001 must-fix 3): the store's language when none is given: the state's name (.swarmer en, .sciame it, or the
+    swarm i18n file whose files[".swarmer"] names it), else <swarm>/LANGUAGE, else en"""
+    name = Path(state).name
+    if name in LANGS: return LANGS[name]
+    sw = Path(swarm) if swarm else None
+    if sw is not None:
+        for f in sorted(sw.glob("i18n/*.json")):
+            try: v = json.loads(_read_marker(f, 1 << 20) or b"{}").get("files", {}).get(".swarmer")
+            except (ValueError, AttributeError): continue
+            if f.stem in ("en", "it") and (v == name or isinstance(v, list) and name in v): return f.stem
+        tok = (_read_marker(sw / "LANGUAGE", 64) or b"").decode("ascii", "replace").split()
+        if tok and tok[0] in ("en", "it"): return tok[0]
+    return "en"
+
+
+def find_store(state, swarm, lang="en"):
+    """paths.find_project_file(<state>, "propolis", lang, swarm): the name that exists, else the language's (it: propoli)"""
+    names = all_names(swarm, "propolis")
+    found = [n for n in names if (Path(state) / n).exists() or (Path(state) / n).is_symlink()]
+    if len(found) > 1: raise AddrError(f"USAGE both {found[0]} and {found[1]} exist under --state")
+    if found: return Path(state) / found[0]
+    return Path(state) / ("propoli" if lang == "it" and "propoli" in names else "propolis")
+
+
+def drop_prefixes(top, rule, store_rel=None, state_rel=None):
+    """the relative prefixes the corpus drops under <state>/ (NOTE_1 under every name, or the frozen SF/1 §1 rule)"""
+    sw = swarm_dir(top)
+    base = state_rel.rpartition("/")[0] + "/" if state_rel and "/" in state_rel else ""
+    states = list(dict.fromkeys(all_names(sw, ".swarmer") + ([base + n for n in all_names(sw, ".swarmer")] if base else [])))
+    if state_rel and state_rel not in states: states.append(state_rel)    # R1: a nested <state> of any name
+    if rule == "frozen":
+        pre = list(states)
+    else:
+        exts = ["crossroads"] + sorted(d.name for d in (sw / "extensions").iterdir() if d.is_dir()) \
+            if sw is not None and (sw / "extensions").is_dir() else ["crossroads"]
+        pre = [f"{s}/{n}" for s in states for n in all_names(sw, "propolis")]
+        pre += [f"{s}/{n}/{d}" for s in states for e in dict.fromkeys(exts) for n in all_names(sw, e) for d in DERIVED]
+    if store_rel: pre.append(store_rel)
+    return tuple(dict.fromkeys(pre))
+
+
+_BAD_SEG = frozenset(("", ".", ".."))
+_LSTAT = {}
+
+
+def admissible(top, p, cache, drop=()):
+    """§3 rules 1-3 on a listed relative path p; cache holds the per-directory answers"""
+    if not p or p.startswith("/") or "\x00" in p: return False
+    parts = p.split("/")
+    if not _BAD_SEG.isdisjoint(parts): return False
+    if parts[0] == ".git" or ".git" in parts[:-1]: return False
+    if drop:
+        dp = cache.get("drop") or cache.setdefault("drop", tuple(x + "/" for x in drop))
+        if p in drop or p.startswith(dp): return False
+    t = cache.get("top") or cache.setdefault("top", os.fspath(top))
+    par = p.rpartition("/")[0]
+    ok = cache.get(("par", par))
+    if ok is None:
+        d, ok = "", True
+        for x in parts[:-1]:                                # no symlinked parent, no propolis-ignored folder
+            d = d + "/" + x if d else x
+            key = ("dir", d)
+            if key not in cache:
+                try: cache[key] = S.S_ISDIR(os.lstat(os.path.join(t, d)).st_mode) and not own_store(Path(t) / d, cache)
+                except OSError: cache[key] = False
+            if not cache[key]: ok = False; break
+        cache[("par", par)] = ok
+    if not ok: return False
+    try: ls = os.lstat(os.path.join(t, p))
+    except OSError: return False
+    if not S.S_ISREG(ls.st_mode): return False
+    if "lst" in cache: cache["lst"][p] = ls                  # a regular file: os.stat would give the same (latency only)
+    return True
+
+
+def dot_git_at(root, above=False):
+    """K-008: the first <dir>/.git entry at or above root that git itself would look at (GIT_CEILING_DIRECTORIES stops the
+    climb before a ceiling, as in git), else None. above (f4_3 K-005): start at root's parent, as git would climb from root"""
+    ceil = set(); empty = False                              # REVISION A3: git's rule (setup.c canonicalize_ceiling_entry):
+    for x in os.environ.get("GIT_CEILING_DIRECTORIES", "").split(os.pathsep):  # relative entries dropped, entries after
+        if not x: empty = True                               # an empty entry kept as written (normalized), not resolved
+        elif os.path.isabs(x): ceil.add(os.path.normpath(x) if empty else os.path.realpath(x))
+    d = os.path.realpath(root)
+    if above:
+        up = os.path.dirname(d)
+        if up == d or up in ceil: return None
+        d = up
+    while True:
+        if os.path.lexists(os.path.join(d, ".git")): return os.path.join(d, ".git")
+        up = os.path.dirname(d)
+        if up == d or up in ceil: return None
+        d = up
+
+
+def git_refused(root, err=b""):
+    """K-008 (H-023 must-fix 2, HA-1): `.git` exists and git refuses it (dubious ownership, an unknown extension, a broken
+    .git): exit 6 GIT-REFUSED with git's first stderr line. Never a silent walk that ignores .gitignore"""
+    line = (err or b"").decode("utf-8", "replace").strip().split("\n")[0][:200]
+    return NavExit(6, "GIT-REFUSED", f"GIT-REFUSED {line or 'git rev-parse failed'} (a .git exists: no walk)")
+
+
+def corpus(root, files_list=None, state=None, rule="note1", store=None, drop_state=None):
+    """(top, prefix, [relpath]): the path set only, never content; top = git top level (or the root without git).
+    drop_state is the round-1 harness name: "all" = the frozen rule, anything else = NOTE_1"""
+    if drop_state is not None: rule = "frozen" if drop_state == "all" else "note1"
+    root = Path(root).resolve()
+    top, prefix, ps = root, "", None
+    if not files_list:
+        try:
+            top = Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel").rstrip(b"\n")))
+            prefix = os.fsdecode(git(root, "rev-parse", "--show-prefix").rstrip(b"\n"))
+            links = set()
+            for r in git(top, "ls-files", "-s", "-z").split(b"\0"):
+                if r.startswith((b"160000 ", b"120000 ")): links.add(os.fsdecode(r.split(b"\t", 1)[1]))
+            raw = git(top, "ls-files", "-c", "-o", "--exclude-standard", "-z", "--", prefix or ".").split(b"\0")
+            ps = {os.fsdecode(r) for r in raw if r} - links
+        except subprocess.CalledProcessError as e:
+            if dot_git_at(root): raise git_refused(root, e.stderr) from None
+            top, prefix, ps = root, "", None
+        except ToolMissing:
+            if dot_git_at(root): raise ToolMissing("TOOL-MISSING git (a .git exists: no walk)") from None
+            top, prefix, ps = root, "", None
+    if files_list:
+        ps = {p.removesuffix("\r").removeprefix("./") for p in Path(files_list).read_text(encoding="utf-8",
+              errors="surrogateescape").split("\n") if p.removesuffix("\r")}
+        ps = drop_ignored(root, ps)
+    if ps is None:                                          # no git: a walk without dot-entries and symlinks
+        ps = set(); ign = gi_names(root)
+        # NOTE_1 (B2, X2): a <state> folder at the root is walked under note1 (its own dot-entries stay skipped)
+        # A3 (H-001 must-fix 2): every folder named as a <state> (any depth, and --state's own path), as git lists it. E1 (P-J2): a dot-file whose
+        # name is denied (.git-credentials, .env) is listed, so that it gets its name-and-size row and show/map give 3
+        sn = set(all_names(swarm_dir(root), ".swarmer")) if rule != "frozen" else set()
+        srel = None
+        if rule != "frozen" and state is not None:
+            sp = Path(state).resolve()
+            if sp.parent == root: sn.add(sp.name)
+            try: srel = os.path.relpath(sp, root)
+            except ValueError: srel = None
+            if srel and (srel == "." or srel.startswith("..")): srel = None
+        sroot = str(root)
+        for dp, dn, fn in os.walk(root):
+            dn[:] = [d for d in dn if (not d.startswith(".") or d in sn            # a <state> name at any depth, as git lists it
+                                       or (srel is not None and os.path.relpath(os.path.join(dp, d), sroot) == srel))
+                     and d not in ign and not os.path.islink(os.path.join(dp, d))]
+            ps |= {os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/") for f in fn
+                   if (not f.startswith(".") or denied(f)) and f not in ign}
+    def rel(x):
+        if x is None: return None
+        try: r = os.path.relpath(Path(x).resolve(), top).replace(os.sep, "/")
+        except ValueError: return None
+        return None if r == "." or r.startswith("..") else r
+    drop = drop_prefixes(top, rule, rel(store), rel(state))
+    cache = {"lst": {}}
+    _ALIAS["paths"] = frozenset()
+    out = [p for p in ps if admissible(top, p, cache, drop)]
+    lst = cache["lst"]                                       # U-7b483b9e6d3d: a hard link of a denied file is denied
+    multi = [p for p in out if p in lst and lst[p].st_nlink > 1 and S.S_ISREG(lst[p].st_mode) and not denied_name(p)]
+    _ALIAS["cand"] = {}
+    if multi:                                                # f4 A1/A2: fail closed, and the corpus's own names first
+        cand = {(lst[p].st_dev, lst[p].st_ino): (lst[p].st_nlink, lst[p].st_ctime_ns) for p in multi}
+        res0 = {}
+        bad = link_denied(top, cand, lst, seed=res0)
+        _ALIAS["paths"] = frozenset(p for p in multi if (lst[p].st_dev, lst[p].st_ino) in bad)
+        _ALIAS["cand"] = {os.fspath(top): {"cand": cand, "res0": res0,
+                                           "known": {p: s for p, s in lst.items() if s.st_nlink > 1 and S.S_ISREG(s.st_mode)}}}   # K-006: the passes of this command
+    _LSTAT[os.fspath(top)] = lst                             # read once by the next refresh of this top (latency only)
+    return top, prefix, sorted(out, key=enc)
+
+
+def gi_names(root):
+    """swarmer engine/swarmer.py ignored(): the simple names of <root>/.gitignore (a negation -> USAGE)"""
+    if not os.path.lexists(Path(root) / ".gitignore"): return set()
+    try: body = safe_read(root, ".gitignore")              # the one read path: a linked .gitignore is refused, not followed
+    except NavExit: raise AddrError("USAGE <root>/.gitignore is not a regular file under the root") from None
+    ls = [r.rstrip() for r in body.decode("utf-8", "surrogateescape").splitlines()
+          if r.strip() and not r.startswith(("#", " ", "\t"))]
+    if any(r.startswith("!") for r in ls): raise AddrError("USAGE .gitignore has a negation and there is no git")
+    return {r.rstrip("/") for r in ls if not any(c in r.rstrip("/") for c in "/*?[\\")}
+
+
+def drop_ignored(root, ps):
+    try:
+        r0 = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+                            capture_output=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0"))
+        inside = r0.stdout.strip() == b"true"
+        if r0.returncode and dot_git_at(root): raise git_refused(root, r0.stderr)      # K-008, the --files path too
+    except FileNotFoundError:
+        if dot_git_at(root): raise ToolMissing("TOOL-MISSING git (a .git exists: no walk)") from None
+        inside = False
+    if inside:
+        r = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(root), "check-ignore", "-z", "--stdin"],
+                           input=b"".join(enc(p) + b"\0" for p in ps), capture_output=True)
+        if r.returncode not in (0, 1): raise ToolMissing("TOOL-MISSING git check-ignore failed")
+        return ps - {os.fsdecode(x) for x in r.stdout.split(b"\0") if x}
+    ign = gi_names(root)
+    return {p for p in ps if not any(c in ign for c in p.split("/"))}
+
+
+def skey(st): return (st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino)
+
+
+def hash_stream(top, rel):
+    """B1's name, now the safe path (stream_sha)"""
+    return stream_sha(top, rel)
+
+
+# ---------------------------------------------------------------- the store (§1, §6)
+
+
+def exclass(path, size):
+    if size > NAV["max_file_bytes"]: return "hash-only"
+    e = os.path.splitext(path)[1]
+    return "py%d.%d" % sys.version_info[:2] if e == ".py" else "md" if e == ".md" else "sh" if e == ".sh" else "text"
+
+
+def xkey(path, sha, size): return hashlib.sha256(f"{XVER}\t{exclass(path, size)}\t{sha}".encode()).hexdigest()
+
+
+def index_dir(state, swarm=None, lang="en"): return find_store(state, swarm, lang) / "index"
+
+
+def ensure_store(state, swarm=None, lang="en"):
+    """<state>/<propolis|propoli>/ with its own .gitignore «*» (the folder ignores itself; the user's .gitignore is never
+    edited) -> (store, writable). A store that cannot be written is served read-only (V4): no index, log or x/ write"""
+    if Path(state).exists() and not Path(state).is_dir(): raise AddrError("USAGE --state is not a folder")
+    store = find_store(state, swarm, lang)
+    try:
+        _mk_store(store)
+        return store, os.access(store / "index", os.W_OK) and os.access(store / "index" / "x", os.W_OK)
+    except OSError:
+        return store, False                                    # read-only <state> or store: an in-memory index (V4)
+
+
+def _mk_store(store):
+    (store / "index" / "x").mkdir(parents=True, exist_ok=True)
+    (store / "log").mkdir(exist_ok=True)
+    g = store / ".gitignore"
+    if not g.exists(): write_excl(g, GITIGNORE_BODY)
+    return store
+
+
+def write_replace(path, data):
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.unlink(tmp)
+        except FileNotFoundError: pass
+        raise
+
+
+def write_excl(path, data):
+    """content-addressed / O_EXCL: temp, then link; an existing file must hold the same bytes (else 4)"""
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())
+        try: os.link(tmp, path)
+        except FileExistsError:
+            if path.read_bytes() != data: raise Integrity("INTEGRITY a content-addressed file differs from its key")
+        except OSError: os.replace(tmp, path); tmp = None
+    finally:
+        if tmp:
+            try: os.unlink(tmp)
+            except FileNotFoundError: pass
+
+
+class Lock:
+    """fcntl.flock on index/.lock; msvcrt where fcntl is missing; else none (the store is disposable)"""
+    def __init__(self, d, writable=True): self.p = Path(d) / ".lock"; self.f = None; self.w = writable
+
+    def __enter__(self):
+        try: self.f = open(self.p, "a+b") if self.w else open(self.p, "rb")
+        except OSError:
+            if self.w: raise
+            return self                                           # read-only store without a lock file: no lock
+        try:
+            import fcntl; fcntl.flock(self.f.fileno(), fcntl.LOCK_EX if self.w else fcntl.LOCK_SH)
+        except ImportError:
+            try:
+                import msvcrt; msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)
+            except (ImportError, OSError): pass
+        return self
+
+    def __exit__(self, *a):
+        if self.f: self.f.close()
+
+
+class State:
+    def __init__(self, path, writable=True):
+        self.d = Path(path); self.w = writable; self._post = None; self._names = None; self.dirty = False
+        if writable: (self.d / "x").mkdir(parents=True, exist_ok=True); _ALIAS["own"].add(os.path.realpath(self.d / "x"))
+        self.files = {}                                       # path -> [sha256, size, mtime, ctime, ino, seen_ns]
+        self.rebuilt = False
+        f = self.d / "files.tsv"
+        self.built = f.is_file()                              # N12: check before any build is a stated exit
+        if f.is_dir() and not f.is_symlink():
+            if writable: shutil.rmtree(f)
+            self.rebuilt = True
+        if f.is_file():
+            try:
+                for l in f.read_text(encoding="utf-8", errors="surrogateescape").split("\n"):
+                    if not l or l.startswith("#"): continue
+                    fs = l.split("\t")
+                    if len(fs) != 7 or not HEX64.fullmatch(fs[1]): raise ValueError("row")
+                    self.files[tsv_unesc(fs[0]) if "\\" in fs[0] else fs[0]] = [fs[1]] + [int(x) for x in fs[2:]]
+            except ValueError:
+                self.files, self.rebuilt = {}, True           # disposable: a damaged table is rebuilt, never served
+        self._x = {}
+        self.dirty = self.rebuilt or not f.is_file()
+
+    def save(self):
+        if not self.w: return                                 # read-only store (V4): the state lives in memory
+        if not self.dirty: return                             # nothing changed since the load (latency only)
+        self.dirty = False
+        body = FILES_HEAD + "".join(tsv_esc(p) + "\t" + "\t".join(str(x) for x in v) + "\n"
+                                    for p, v in sorted(self.files.items(), key=lambda kv: enc(kv[0])))
+        write_replace(self.d / "files.tsv", enc(body))
+
+    def x(self, sha, path=None):
+        if path is not None and denied(path): return HASH_ONLY
+        key = xkey(path, sha, self.files[path][1]) if path in self.files else sha
+        if key not in self._x:
+            f = self.d / "x" / f"{key}.json"
+            try:
+                o = json.loads(f.read_bytes())
+                # f3 H-002 A5: an entry names its own key; another file's valid entry under this name is not served
+                if not (isinstance(o, dict) and o.get("key") == key): raise ValueError("x/ entry of another key")
+                self._x[key] = o
+            except (OSError, ValueError):
+                try:
+                    if self.w: f.unlink()                     # disposable: the next refresh re-extracts it
+                except OSError: pass
+                if self._names is not None: self._names.discard(f.name)
+                if path is not None and self.files.pop(path, None) is not None: self.dirty = True   # re-extracted next run
+                raise Integrity("INTEGRITY store damaged (x/ entry missing); re-run")
+        return self._x[key]
+
+    def has_x(self, path, sha, size):
+        key = xkey(path, sha, size)
+        if key in self._x: return True
+        if self._names is None:                               # one listing of x/ per process (latency only)
+            try: self._names = {e.name for e in os.scandir(self.d / "x") if e.is_file(follow_symlinks=False)}
+            except OSError: self._names = set()
+        return key + ".json" in self._names
+
+    def put(self, path, data, st, now, sha=None):
+        """record path at sha256; data None = hash-only (over nav.max_file_bytes) or denied (sha = denied_id, no bytes)"""
+        h = sha or hashlib.sha256(data).hexdigest()
+        if not denied(path):
+            key = xkey(path, h, st.st_size if data is None else len(data)); cp = self.d / "x" / f"{key}.json"
+            if key not in self._x and not cp.is_file():
+                x = extract(path, data) if data is not None else dict(HASH_ONLY, lines=0)
+                x["key"] = key                                # the entry's own key, checked on every read (State.x)
+                if self.w:
+                    write_excl(cp, json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode())
+                    if self._names is not None: self._names.add(key + ".json")
+                else: self._x[key] = x
+        self.files[path] = [h, *skey(st), now]; self.dirty = True
+        return h
+
+    def digest(self):
+        """the audit unit: the path -> sha256 table and every extraction it names; seen_ns is excluded"""
+        hs = hashlib.sha256()
+        for p, v in sorted(self.files.items(), key=lambda kv: enc(kv[0])):
+            hs.update(enc(f"{tsv_esc(p)}\0{v[0]}\n"))
+            try: hs.update(b"HASH-ONLY" if denied(p) else (self.d / "x" / f"{xkey(p, v[0], v[1])}.json").read_bytes())
+            except OSError:
+                k = xkey(p, v[0], v[1])
+                if k not in self._x: raise Integrity("INTEGRITY x/ entry missing")
+                hs.update(json.dumps(self._x[k], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode())
+        return hs.hexdigest()
+
+    def gc_some(self, displaced):
+        """R2 (N7): the query path's gc, O(changed files): unlink the x/ entries of the displaced (path, sha, size)
+        that no indexed file still names; the full gc runs in build, refresh, check and audit"""
+        if not self.w or not displaced: return 0
+        by_sha = {}
+        for q, v in self.files.items(): by_sha.setdefault(v[0], []).append(q)
+        n = 0
+        for p, sha, size in displaced:
+            if denied(p): continue
+            k = xkey(p, sha, size)
+            if any(not denied(q) and xkey(q, sha, self.files[q][1]) == k for q in by_sha.get(sha, ())): continue
+            try: os.unlink(self.d / "x" / f"{k}.json"); n += 1
+            except OSError: pass
+            if self._names is not None: self._names.discard(k + ".json")
+            self._x.pop(k, None)
+        return n
+
+    def gc(self):
+        if not self.w: return 0
+        keep = {xkey(p, v[0], v[1]) for p, v in self.files.items() if not denied(p)}
+        n = 0
+        for f in (self.d / "x").glob("*.json"):
+            if f.stem not in keep:
+                f.unlink(); n += 1
+                if self._names is not None: self._names.discard(f.name)
+        return n
+
+
+def read_for_index(top, rel, s):
+    """(data or None, sha256): hash-only above nav.max_file_bytes (streamed); both through the one read path"""
+    if s.st_size > NAV["max_file_bytes"]: return None, stream_sha(top, rel)
+    data = safe_read(top, rel)
+    return data, hashlib.sha256(data).hexdigest()
+
+
+def refresh(top, st, paths, sweep=False, verify_x=True):
+    """latency path: hash a file iff its stat key changed or it is inside the racy window (or always, under sweep).
+    verify_x: an unchanged file is also re-extracted when its x/ entry is missing (build, refresh, check, audit); the
+    query path skips that test and repairs a missing entry when it reads it (State.x: exit 4 once, then re-extracted)"""
+    now = time.time_ns(); rehashed = changed = 0; displaced = []
+    cur = set(paths)
+    for p in list(st.files):
+        if p not in cur: displaced.append((p, st.files[p][0], st.files[p][1])); del st.files[p]; changed += 1; st.dirty = True
+    t = os.fspath(top); pre = _LSTAT.pop(t, {}); files = st.files; racy = NAV["racy_ns"]
+    with link_pass(top):                                     # f4_3 K-006: one batched name walk per refresh pass
+        for p in paths:
+            try:
+                s = pre.pop(p, None) or os.lstat(os.path.join(t, p))   # lstat: a name that became a link is not followed
+                if not S.S_ISREG(s.st_mode): raise Outside("OUTSIDE-CORPUS")
+            except (OSError, NavExit):
+                if (g := st.files.pop(p, None)) is not None: st.dirty = True; displaced.append((p, g[0], g[1]))
+                continue
+            o = files.get(p)
+            if (o and not sweep and o[2] + racy <= o[5] and (o[1], o[2], o[3], o[4]) == skey(s)
+                    and (not verify_x or denied(p) or st.has_x(p, o[0], o[1]))
+                    and (not denied(p) or o[0] == denied_id(p, o[1]))): continue    # H-001: an M1 content sha is rewritten
+            try:
+                if denied(p): data, h = None, denied_id(p, s.st_size)       # H-001: lstat only, never opened
+                else: data, h = read_for_index(top, p, s)
+            except (OSError, NavExit):                              # D-2: unreadable, gone or now a link: no row
+                if (g := st.files.pop(p, None)) is not None: st.dirty = True; displaced.append((p, g[0], g[1]))
+                continue
+            rehashed += 1
+            if o and o[0] == h and (denied(p) or st.has_x(p, h, s.st_size)):
+                o[1:6] = [*skey(s), now]; st.dirty = True; continue
+            if o: displaced.append((p, o[0], o[1]))
+            st.put(p, data, s, now, sha=h); changed += 1
+    if changed: st.gc() if verify_x else st.gc_some(displaced)
+    return {"rehashed": rehashed, "changed": changed}
+
+
+def heal_x(st):
+    """build and X1's repair only (O(index)): load every indexed file's x/ entry; one that is missing, damaged or another key's is dropped
+    with its row by State.x, so the next refresh re-extracts it. -> how many were dropped"""
+    n = 0
+    for p, v in list(st.files.items()):
+        if denied(p): continue
+        try: st.x(v[0], p)
+        except Integrity: n += 1
+    return n
+
+
+def serve_check(top, st, paths):
+    """the guarantee: sha256 of the bytes now == the sha256 recorded at extraction, for every file served, read through
+    the one O_NOFOLLOW path. -> the list of mismatching paths; st.served receives path -> the exact buffer that passed
+    (D-3: spans are counted on the bytes hashed here, never a second read)"""
+    bad = []
+    now = time.time_ns()
+    served = st.__dict__.setdefault("served", {})
+    with link_pass(top):                                     # f4_3 K-006: one batched name walk per serve batch
+        for p in dict.fromkeys(paths):
+            served.pop(p, None)
+            try:
+                fd = _open_safe(top, p)
+                try: data, h, s = _read_fd_capped(fd, NAV["max_file_bytes"])
+                finally: os.close(fd)
+            except (OSError, NavExit): bad.append(p); st.files.pop(p, None); st.dirty = True; continue
+            if h != st.files.get(p, ["-"])[0]:
+                bad.append(p); st.put(p, data, s, now, sha=h)
+            else:
+                served[p] = data
+    return bad
+
+
+# ---------------------------------------------------------------- queries
+def all_spans(st):
+    out = []
+    for p, v in sorted(st.files.items(), key=lambda kv: enc(kv[0])):
+        for j, s in enumerate(st.x(v[0], p)["spans"]): out.append((p, v[0], dict(s, j=j)))
+    return out
+
+
+def doc_terms(p, s):
+    d = {}
+    for t in terms(s["name"]) * 3 + terms(p) + terms(s["sig"]) + terms(s["doc"]): d[t] = d.get(t, 0) + 1
+    for t, c in s["tf"].items(): d[t] = d.get(t, 0) + c
+    return d
+
+
+def _eng():
+    return f"{PVER}\t{XVER}\t{json.dumps(NAV['deny'])}\t{sys.version_info[:2]}\t{NAV['max_file_bytes']}\n"
+
+
+def ptag(p, v):
+    """what one file contributes to the postings: its sha256 and its extractor class (denied, hash-only, extracted)"""
+    return v[0] + ("D" if denied(p) else "B" if v[1] > NAV["max_file_bytes"] else "-")
+
+
+def post_stamp(st):
+    """what the postings are a function of: the engine, the deny list and every (path, sha256, extractor class)"""
+    hs = hashlib.sha256(enc(_eng()))
+    hs.update(b"\0".join(enc(p) + b"\1" + v[0].encode() + (b"\1D" if denied(p) else b"\1-" if v[1] > NAV["max_file_bytes"] else b"\1")
+                         for p, v in sorted(st.files.items(), key=lambda kv: enc(kv[0]))))
+    return hs.hexdigest()
+
+
+def _docs_of(st, items):
+    """items: (path, sha) in byte order of path -> (paths, docs, post, tot, n) over their x/ spans, as a scan of x/"""
+    paths, pix, docs, post, tot, n = [], {}, [], {}, 0, 0
+    for p, sha in items:
+        for j, s in enumerate(st.x(sha, p)["spans"]):
+            if p not in pix: pix[p] = len(paths); paths.append(p)
+            d = doc_terms(p, s); L = sum(d.values()); tot += L
+            docs.extend((pix[p], j, L, s["a"]))
+            for t, c in d.items(): post.setdefault(t, []).extend((n, c))
+            n += 1
+    return paths, docs, post, tot, n
+
+
+def build_postings(st, stamp):
+    """paths: the indexed paths in byte order; tags: every file's ptag; docs: flat (path index, span index, length,
+    first line) per span, in the order of a scan of x/; post: term -> flat (doc, tf) pairs. No sha256 is served from it:
+    a row's sha256 always comes from files.tsv (tags only say which files changed since this file was built)"""
+    items = sorted(st.files.items(), key=lambda kv: enc(kv[0]))
+    paths, docs, post, tot, n = _docs_of(st, [(p, v[0]) for p, v in items])
+    return {"v": PVER, "stamp": stamp, "eng": hashlib.sha256(enc(_eng())).hexdigest(), "N": n, "tot": tot, "paths": paths,
+            "tags": [[p, ptag(p, v)] for p, v in items], "docs": docs, "post": post}
+
+
+POST_FILE = "postings.tsv"
+DELTA_FILE = "postings.delta"
+
+
+def dump_postings(o):
+    """the postings file: line 1 the header (v, stamp, eng, N, tot), line 2 the paths, line 3 the docs, line 4 the tags
+    (JSON), then one line per term in byte order: term TAB its flat (doc, tf) list. A term never holds TAB or LF (terms())"""
+    head = json.dumps({k: o[k] for k in ("v", "stamp", "eng", "N", "tot")}, separators=(",", ":"), sort_keys=True)
+    out = [head.encode(), json.dumps(o["paths"], separators=(",", ":")).encode(), json.dumps(o["docs"], separators=(",", ":")).encode(),
+           json.dumps(o["tags"], separators=(",", ":"), ensure_ascii=False).encode("utf-8", "surrogateescape")]
+    for t in sorted(o["post"], key=enc):
+        if "\t" not in t and "\n" not in t: out.append(enc(t) + b"\t" + json.dumps(o["post"][t], separators=(",", ":")).encode())
+    return b"\n".join(out) + b"\n"
+
+
+class _LazyPost:
+    """term -> flat list, parsed from the file's bytes only for the query's terms (latency only)"""
+    def __init__(self, buf, start): self.b, self.s, self.m = buf, start, {}
+
+    def get(self, t):
+        if t not in self.m:
+            key = b"\n" + enc(t) + b"\t"; i = self.b.find(key, self.s - 1)
+            if i < 0: self.m[t] = None
+            else:
+                j = self.b.index(b"\n", i + 1); v = json.loads(self.b[i + len(key):j])
+                if not (isinstance(v, list) and len(v) % 2 == 0 and all(type(x) is int for x in v)): raise ValueError("postings")
+                self.m[t] = v
+        return self.m[t]
+
+    def items(self):
+        """every (term, list), for the audit's merge only"""
+        for l in self.b[self.s:].split(b"\n"):
+            if l:
+                t, _, v = l.partition(b"\t"); yield t.decode("utf-8", "surrogateescape"), json.loads(v)
+
+
+def load_postings(buf):
+    """-> the base postings object of this engine (any stamp), or None (a foreign, old or damaged file is rebuilt).
+    The tags line is parsed only when a delta has to be computed (latency only)"""
+    lines = buf.split(b"\n", 4)
+    if len(lines) < 5: return None
+    h = json.loads(lines[0])
+    if not (isinstance(h, dict) and h.get("v") == PVER and h.get("eng") == hashlib.sha256(enc(_eng())).hexdigest()): return None
+    paths, docs = json.loads(lines[1]), json.loads(lines[2])
+    if not (isinstance(paths, list) and isinstance(docs, list) and type(h.get("N")) is int and len(docs) == 4 * h["N"]
+            and all(type(x) is int for x in docs) and type(h.get("tot")) is int and isinstance(h.get("stamp"), str)): return None
+    start = sum(len(x) for x in lines[:4]) + 4
+    return dict(h, paths=paths, docs=docs, tags_raw=lines[3], post=_LazyPost(buf, start), gone=frozenset(), add=None)
+
+
+def _tags(o):
+    if "tags" not in o:
+        t = json.loads(o["tags_raw"].decode("utf-8", "surrogateescape"))
+        if not (isinstance(t, list) and all(isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in t)):
+            raise ValueError("tags")
+        o["tags"] = t
+    return o["tags"]
+
+
+def make_delta(st, base, stamp):
+    """R2 (N7): the changes since the base, as a delta: gone = base path indices whose file changed or left; add = the
+    current x/ spans of the changed or new files. Returns None when the delta would exceed nav.delta_max (then rebuilt)"""
+    old = dict(_tags(base))
+    cur = {p: ptag(p, v) for p, v in st.files.items()}
+    changed = sorted((p for p in set(old) | set(cur) if old.get(p) != cur.get(p)), key=enc)
+    if len(changed) > max(NAV["delta_min"], len(cur) * NAV["delta_pct"] // 100): return None
+    if any(p not in cur or (cur[p].endswith("D") and not old.get(p, "D").endswith("D")) for p in changed):
+        return None                       # D-1/F12c: a file that left or became denied leaves no term in the store
+    cs = set(changed)
+    gone = sorted(i for i, p in enumerate(base["paths"]) if p in cs)
+    gs = set(gone); docs = base["docs"]; dn = dtot = 0
+    for i in range(0, len(docs), 4):
+        if docs[i] in gs: dn += 1; dtot += docs[i + 2]
+    paths, adocs, post, tot, n = _docs_of(st, [(p, st.files[p][0]) for p in changed if p in st.files])
+    return {"v": PVER, "base": base["stamp"], "stamp": stamp, "N": base["N"] - dn + n, "tot": base["tot"] - dtot + tot,
+            "gone": gone, "paths": paths, "docs": adocs, "post": post, "tags": [[p, cur[p]] for p in changed if p in cur],
+            "left": [p for p in changed if p not in cur]}
+
+
+def load_delta(buf, base, stamp):
+    d = json.loads(buf.decode("utf-8", "surrogateescape"))
+    if not (isinstance(d, dict) and d.get("v") == PVER and d.get("base") == base["stamp"] and d.get("stamp") == stamp): return None
+    if not (type(d.get("N")) is int and type(d.get("tot")) is int and isinstance(d.get("gone"), list) and isinstance(d.get("docs"), list)
+            and len(d["docs"]) % 4 == 0 and all(type(x) is int for x in d["docs"] + d["gone"]) and isinstance(d.get("post"), dict)
+            and isinstance(d.get("paths"), list)): return None
+    return d
+
+
+def _with_delta(base, d):
+    return dict(base, stamp=d["stamp"], N=d["N"], tot=d["tot"], gone=frozenset(d["gone"]), add=d)
+
+
+def postings(st, rebuild=False):
+    """P-2 (V6): the BM25 statistics in index/postings.tsv (the base), plus index/postings.delta (R2, N7): the changes
+    since the base. Valid while the delta's stamp equals the state's; else the delta is recomputed from the base (cost of
+    the changed files), and the base is rebuilt from x/ when the delta grows past nav.delta_max. Disposable: a damaged or
+    foreign file is rebuilt, never trusted"""
+    stamp = post_stamp(st)
+    if not rebuild and st._post is not None and st._post.get("stamp") == stamp: return st._post
+    f, fd = st.d / POST_FILE, st.d / DELTA_FILE
+    o = None
+    if not rebuild:
+        try: base = load_postings(f.read_bytes())
+        except (OSError, ValueError): base = None
+        if base is not None and base["stamp"] == stamp: o = base
+        elif base is not None:
+            try: d = load_delta(fd.read_bytes(), base, stamp)
+            except (OSError, ValueError): d = None
+            if d is None:
+                try: d = make_delta(st, base, stamp)
+                except (ValueError, TypeError): d = None
+                if d is not None and st.w:
+                    write_replace(fd, json.dumps(d, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8", "surrogateescape"))
+            if d is not None: o = _with_delta(base, d)
+    if o is None:
+        o = build_postings(st, stamp)
+        if st.w:
+            write_replace(f, dump_postings(o))
+            try: fd.unlink()
+            except OSError: pass
+        o = dict(o, gone=frozenset(), add=None)
+    st._post = o
+    return o
+
+
+def merge_postings(o):
+    """the audit's view of base + delta as one file, numbered as a rebuild would number it (O(index), audit only)"""
+    if o.get("add") is None: return o
+    d, gone = o["add"], o["gone"]
+    rows = []                                                   # (path, j, L, a, source, old doc id)
+    bd = o["docs"]
+    for i in range(0, len(bd), 4):
+        if bd[i] not in gone: rows.append((o["paths"][bd[i]], bd[i + 1], bd[i + 2], bd[i + 3], 0, i // 4))
+    for i in range(0, len(d["docs"]), 4):
+        rows.append((d["paths"][d["docs"][i]], d["docs"][i + 1], d["docs"][i + 2], d["docs"][i + 3], 1, i // 4))
+    rows.sort(key=lambda r: (enc(r[0]), r[1]))
+    new = {(r[4], r[5]): n for n, r in enumerate(rows)}
+    paths, pix, docs = [], {}, []
+    for p, j, L, a, _, _ in rows:
+        if p not in pix: pix[p] = len(paths); paths.append(p)
+        docs.extend((pix[p], j, L, a))
+    post = {}
+    for t, pl in o["post"].items():
+        for i, c in zip(pl[0::2], pl[1::2]):
+            if (0, i) in new: post.setdefault(t, []).append((new[(0, i)], c))
+    for t, pl in d["post"].items():
+        for i, c in zip(pl[0::2], pl[1::2]): post.setdefault(t, []).append((new[(1, i)], c))
+    post = {t: [x for pr in sorted(v) for x in pr] for t, v in post.items()}
+    tags = dict(_tags(o)); [tags.pop(p, None) for p in d["left"]]; tags.update(dict(d["tags"]))
+    return {"v": o["v"], "stamp": d["stamp"], "eng": o["eng"], "N": d["N"], "tot": d["tot"], "paths": paths,
+            "tags": [[p, tags[p]] for p in sorted(tags, key=enc)], "docs": docs, "post": post}
+
+
+def rank(st, q, k):
+    """BM25 (k1 1.2, b 0.75) over every span; the same scores, sums and order as a scan of all x/ entries. A row is
+    taken from the postings only if its path is the state's and its span exists; otherwise the postings are not
+    trusted: rebuilt from x/ once, and ranked again (I1 never rests on the postings files)"""
+    try: return _rank(st, q, k, postings(st))
+    except (_Untrusted, TypeError, KeyError, IndexError, ValueError, AttributeError, ZeroDivisionError):
+        return _rank(st, q, k, postings(st, rebuild=True))
+
+
+class _Untrusted(Exception):
+    pass
+
+
+def _rank(st, q, k, o):
+    N, docs, post, paths, gone, d = o["N"], o["docs"], o["post"], o["paths"], o["gone"], o["add"]
+    if not N: return []
+    avg = o["tot"] / N or 1
+    k1, b = 1.2, 0.75; acc = {}
+    for t in dict.fromkeys(terms(q)):
+        pl = post.get(t) or []
+        pl = [(i, c) for i, c in zip(pl[0::2], pl[1::2]) if docs[4 * i] not in gone] if gone else list(zip(pl[0::2], pl[1::2]))
+        dl = d["post"].get(t) or [] if d is not None else []
+        df = len(pl) + len(dl) // 2                                    # flat: doc, tf, doc, tf, ...
+        if not df: continue
+        if df > N: raise _Untrusted()                                  # forged or damaged statistics: rebuilt, never ranked
+        idf = math.log(1 + (N - df + 0.5) / (df + 0.5))
+        for i, c in pl:
+            L = docs[4 * i + 2]
+            acc[(0, i)] = acc.get((0, i), 0.0) + idf * c * (k1 + 1) / (c + k1 * (1 - b + b * L / avg))
+        for i, c in zip(dl[0::2], dl[1::2]):
+            L = d["docs"][4 * i + 2]
+            acc[(1, i)] = acc.get((1, i), 0.0) + idf * c * (k1 + 1) / (c + k1 * (1 - b + b * L / avg))
+    def where(key):
+        src, i = key
+        return (paths[docs[4 * i]], docs[4 * i + 1], docs[4 * i + 3]) if src == 0 else \
+            (d["paths"][d["docs"][4 * i]], d["docs"][4 * i + 1], d["docs"][4 * i + 3])
+    try: sc = sorted((-round(v, 6), enc(w[0]), w[2], w[1], key) for key, v in acc.items() if v > 0 for w in (where(key),))
+    except (TypeError, IndexError, AttributeError): raise _Untrusted()
+    out = []
+    for *_, key in sc[:k]:
+        try:
+            p, j, _a = where(key)
+            if p not in st.files: raise _Untrusted()
+            sha = st.files[p][0]
+            sps = st.x(sha, p)["spans"]
+            if not (isinstance(j, int) and 0 <= j < len(sps)): raise _Untrusted()
+        except (TypeError, IndexError, KeyError): raise _Untrusted()
+        out.append((p, sha, sps[j]))
+    return out
+
+
+def l0_full_addr(p, sha, s):
+    if s["kind"] in CODE_KINDS: return fmt_addr(p, sha, qual=s["name"], k=s.get("k", 1))
+    return fmt_addr(p, sha, s["a"], s["b"])
+
+
+def handle_of(full):
+    return cut_utf8(enc(full), 80).decode("utf-8", "surrogateescape") + " …→" + hashlib.sha256(enc(full)).hexdigest()[:12]
+
+
+def l0_row(p, sha, s):
+    """§8 L0 row: addr ⇥ kind ⇥ bytes ⇥ state ⇥ title, every field tsv_esc/2, at most caps.l0 bytes with its LF"""
+    addr = l0_full_addr(p, sha, s)
+    if len(enc(addr)) > CAPS["addr"]: addr = handle_of(addr)
+    kind = "code-sym" if s["kind"] in CODE_KINDS else ("doc" if s["kind"] == "section" else "code-file")
+    head = f"{tsv_esc(addr)}\t{kind}\t{s['bytes'] if 'bytes' in s else '-'}\tfresh\t"
+    room = CAPS["l0"] - len(enc(head)) - 1
+    row = head + cut_esc(f"L{s['a']}-{s['b']} {s['name']} {s['sig']}".strip(), max(0, room)) + "\n"
+    assert len(enc(row)) <= CAPS["l0"], "L0 row over its byte cap"
+    return row
+
+
+def pages(rows):
+    """B8 / J3: every page <= caps.page bytes including its footer"""
+    out, cur = [], ""
+    for r in rows:
+        if cur and len(enc(cur + r)) + 32 > CAPS["page"]: out.append(cur); cur = ""
+        cur += r
+    out.append(cur)
+    return [p + f"page {i}/{len(out)}\n" for i, p in enumerate(out, 1)]
+
+
+def with_bytes(top, p, s, raw=None):
+    """the span's byte count on the buffer the serve check hashed (D-3); never a second read (a hash-only buffer: 0)"""
+    raw = b"" if raw is None else raw
+    s = dict(s); n = nlines(raw)
+    s["bytes"] = len(line_bytes(raw, s["a"], min(s["b"], n))) if n else 0
+    return s
+
+
+def sweep_on(mode, top, paths, st=None):
+    """auto: on iff the corpus holds at most nav.sweep_max_bytes and at most nav.sweep_max_files files (P4: a sweep opens
+    every file, so its cost follows the file count); sizes from the index where known (latency only)"""
+    if mode == "on": return True
+    if mode == "off": return False
+    if len(paths) > NAV["sweep_max_files"]: return False
+    tot = 0; known = st.files if st is not None else {}; pre = _LSTAT.get(os.fspath(top), {})
+    for p in paths:
+        if p in known: tot += known[p][1]
+        elif p in pre: tot += pre[p].st_size
+        else:
+            try: tot += os.stat(Path(top) / p).st_size
+            except OSError: pass
+        if tot > NAV["sweep_max_bytes"]: return False
+    return True
+
+
+def find(top, st, paths, q, k, sweep=False):
+    """rank on the refreshed index; serve only rows whose file passed the sha256 check; a file that keeps changing is
+    dropped and listed in st.unstable (the caller prints `# UNSTABLE <addr>`, exit 0)"""
+    refresh(top, st, paths, sweep, verify_x=False)
+    st.unstable = []
+    try: first = rank(st, q, k)
+    except Integrity:                       # X1: x/ entries missing (another interpreter's py3.N key, a damaged store):
+        heal_x(st)                          # H-001: every refused entry at once (O(index), on this repair path only)
+        refresh(top, st, paths, sweep, verify_x=True); first = None   # re-extract every missing entry now, in this run
+    for i in range(NAV["serve_loops"]):
+        rows = first if i == 0 and first is not None else rank(st, q, k)
+        bad = serve_check(top, st, [p for p, _, _ in rows])
+        if not bad: break
+    else:
+        refresh(top, st, paths, True); rows = rank(st, q, k)
+        bad = serve_check(top, st, [p for p, _, _ in rows])
+        st.unstable = [fmt_addr(p, st.files[p][0]) if p in st.files else f"repo:{pct(p)}" for p in dict.fromkeys(bad)]
+        rows = [r for r in rows if r[0] not in bad]
+    st.save()
+    bufs = st.__dict__.get("served", {})
+    return [(p, sha, with_bytes(top, p, s, bufs[p])) for p, sha, s in rows if p in bufs]
+
+
+def contained(top, p, paths):
+    """§3 at serve: in the current listing, no symlink on the way, realpath under the root"""
+    if p not in paths: return False                          # the listing already applied the <state>/ rule
+    if not admissible(top, p, {}): return False
+    try: return os.path.realpath(top / p).startswith(os.path.realpath(top) + os.sep)
+    except OSError: return False
+
+
+def resolve(top, addr, st=None, paths=None, info=None):
+    """-> the exact bytes the addr names; exit 2 outside the corpus (no hash printed), 3 denied, 5 stale"""
+    top = Path(top)
+    a = parse_addr(addr)
+    if a["kind"] == "handle":                                   # a cut long addr: resolved through the index
+        if st is None: raise AddrError("USAGE a handle needs the index state")
+        for p, v in st.files.items():
+            for sp in st.x(v[0], p)["spans"]:
+                full = l0_full_addr(p, v[0], sp)
+                if hashlib.sha256(enc(full)).hexdigest()[:12] == a["h"] and handle_of(full) == addr:
+                    return resolve(top, full, st, paths, info)
+        raise Stale("STALE no addr of the index has this handle (index changed); re-run find")
+    if paths is None: paths = corpus(top)[2]
+    pset = paths if isinstance(paths, set) else set(paths)
+    p = a["path"]
+    if not contained(top, p, pset):
+        if st is not None and p in st.files and not os.path.lexists(top / p):
+            raise Stale(f"STALE {addr}: the file is gone; re-run find")
+        raise Outside("OUTSIDE-CORPUS")
+    if denied(p): raise Denied(DENIED_MSG)
+    raw = safe_read(top, p)                                     # the one read path (N1): a swapped-in link is refused
+    h = hashlib.sha256(raw).hexdigest()
+    if info is not None: info.update(addr=addr, file_sha256=h)
+    if h[:12] != a["sha12"]: raise Stale(f"STALE {addr}: bytes changed (now @{h[:12]}); re-run find")
+    v = st.files.get(p) if st is not None else None
+    if v and v[0][:12] == a["sha12"] and v[0] != h:          # the index holds the full sha256 this sha12 named
+        raise Stale(f"STALE {addr}: the full sha256 differs from the indexed one; re-run find")
+    if a["kind"] == "repo": return raw
+    if a["kind"] == "repo-lines": return line_bytes(raw, a["a"], a["b"])
+    x = extract(p, raw)                                         # N5 (B2): spans re-derived from the bytes served, never from x/
+    for s in x["spans"]:
+        if s["kind"] in CODE_KINDS and s["name"] == a["qual"] and s.get("k", 1) == a["k"]:
+            return line_bytes(raw, s["a"], min(s["b"], nlines(raw)))
+    if x["note"] == UNPARSABLE:                                 # K-009 (HA-2): the bytes match, this parser cannot read them
+        raise NavExit(2, "UNPARSABLE", f"UNPARSABLE {PARSER}: this interpreter cannot parse {pct(p)}; re-run find here "
+                                       "(repo: rows) or use the interpreter that made the addr")
+    raise AddrError("USAGE no such symbol in these bytes")
+
+
+# ---------------------------------------------------------------- the decision-symbol join (why)
+ATTR_ENV = {"GIT_ATTR_SOURCE": "HEAD"}                          # B4: attributes pinned to the committed tree
+COMMIT = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+
+
+def join_stamp(top, realized):
+    """B4/B11: what the join reads - HEAD, the committed and the info attributes, the index flags, the realized rows"""
+    hs = hashlib.sha256()
+    hs.update(git(top, "rev-parse", "-q", "--verify", "HEAD", check=False))
+    hs.update(git(top, "rev-parse", "-q", "--verify", "HEAD:.gitattributes", check=False))
+    info = top / os.fsdecode(git(top, "rev-parse", "--git-path", "info/attributes").rstrip(b"\n"))
+    hs.update(git(top, "config", "-z", "--get-regexp", r"^(filter\.|core\.(autocrlf|eol|attributesfile))", check=False))
+    hs.update(info.read_bytes() if info.is_file() else b"-")
+    hs.update(hashlib.sha256(git(top, "ls-files", "-v", "-z")).digest())   # flags h/S (B11)
+    hs.update(Path(realized).read_bytes() if Path(realized).is_file() else b"-")
+    hs.update(json.dumps(NAV["rename_pct"]).encode())
+    return hs.hexdigest()
+
+
+GIT_FLOOR = (2, 41)                                            # --attr-source (RelNotes 2.41.0), GIT_ATTR_SOURCE
+
+
+def git_floor(top):
+    m = re.match(rb"git version (\d+)\.(\d+)", git(top, "version", check=False))
+    if not m or (int(m.group(1)), int(m.group(2))) < GIT_FLOOR:
+        raise ToolMissing("TOOL-MISSING why needs git >= 2.41 (attributes pinned to HEAD); found "
+                          + (m.group(0).decode() if m else "an unknown version"))
+
+
+def blob_at(top, commit, path):
+    """B3: the join side read through --filters (smudge/eol as configured), attributes pinned (B4); never a denied name"""
+    if denied(path): raise Denied(DENIED_MSG)
+    return git(top, "cat-file", "--filters", "--end-of-options", f"{commit}:{path}", env=ATTR_ENV)
+
+
+def renamed_to(top, commit, path):
+    """B1: follow the path from commit to HEAD through renames (diff-tree -M<policy>%), commit by commit. H-001
+    (U-9e921942969d): git scores an inexact rename by reading the deleted and added blobs, so each commit is first listed
+    with --no-renames (names only, no blob is read). Only a commit that deletes the followed path takes the -M pass, and
+    when its changes name a denied path that pass is limited to the non-denied changed paths (`:(literal)` pathspecs):
+    no denied blob enters git's rename queue, and no argv names a denied path. A failed git call raises (the row becomes a
+    hole), never a silent «no rename»"""
+    revs = [l.split() for l in git(top, "rev-list", "--reverse", "--first-parent", "--parents", "--end-of-options",
+                                   f"{commit}..HEAD").decode().splitlines()]
+    cur = path
+    for r, *par in revs:
+        if not COMMIT.match(r): continue
+        if not par: continue                                  # DBG-2: a root commit (disjoint history) only adds files
+        diff = ["diff-tree", "-r", "-z", "--name-status"]
+        ls = git(top, *diff, "--no-renames", "--end-of-options", f"{r}^", r, env=ATTR_ENV).split(b"\0")
+        ch = [(ls[i].decode(), os.fsdecode(ls[i + 1])) for i in range(0, len(ls) - 1, 2) if ls[i]]
+        if ("D", cur) not in ch: continue                     # -M (no -B, no -C): only a deleted path can be renamed
+        spec = ["--", *(f":(literal){q}" for _, q in ch if not denied(q))] if any(denied(q) for _, q in ch) else []
+        out = git(top, *diff, f"-M{NAV['rename_pct']}%", "--end-of-options", f"{r}^", r, *spec, env=ATTR_ENV).split(b"\0")
+        i = 0
+        while i < len(out) - 1:
+            st = out[i].decode()
+            if not st: i += 1; continue
+            if st.startswith("R"):
+                a, b = os.fsdecode(out[i + 1]), os.fsdecode(out[i + 2]); i += 3
+                if a == cur: cur = b
+            else:
+                if st == "D" and os.fsdecode(out[i + 1]) == cur: cur = None
+                i += 2
+        if cur is None: return None
+    return cur
+
+
+def read_realized(realized):
+    """HA-3 (H-023 must-fix 3): the --realized file as utf-8-sig (a BOM is dropped); unreadable or not UTF-8 -> 2 USAGE"""
+    try: b = Path(realized).read_bytes()
+    except OSError as e: raise AddrError(f"USAGE --realized unreadable: {type(e).__name__}") from None
+    try: return b.removeprefix(b"\xef\xbb\xbf").decode("utf-8")
+    except UnicodeDecodeError as e: raise AddrError(f"USAGE --realized is not UTF-8 (byte {e.start})") from None
+
+
+def why(top, realized, target_addr=None, paths=None):
+    """(rows, holes): rows = decision ⇥ concern ⇥ commit ⇥ addr-at-HEAD-worktree ⇥ state, from crossroads
+    realized.tsv rows (decision, concern, commit, path, hunk_sha, header 'a,b c,d'); a row that cannot be read is a hole"""
+    rows, holes = [], 0
+    tgt = parse_addr(target_addr) if target_addr else None
+    if paths is None: paths = set(corpus(top)[2])
+    for ln, l in enumerate(read_realized(realized).split("\n"), 1):
+        l = l.removesuffix("\r")
+        if not l or l.startswith("#"): continue
+        f = [tsv_unesc(x) for x in l.split("\t")]
+        if len(f) != 6: raise AddrError(f"USAGE --realized line {ln}: {len(f)} fields, 6 expected")   # HA-3
+        dec, con, commit, path, hsha, hdr = f
+        m = re.fullmatch(r"(\d+)(?:,(\d+))? (\d+)(?:,(\d+))?", hdr)
+        if commit == "-": continue
+        if (not m or not COMMIT.match(commit) or any(x in ("", ".", "..") for x in path.split("/")) or path.startswith("/")
+                or "\x00" in path):                            # f3 A3: a NUL in a path is a hole, not INTERNAL
+            holes += 1; continue
+        c, d = int(m.group(3)), int(m.group(4) if m.group(4) is not None else 1)
+        lo, hi = (c, c + d - 1) if d else (c, c)
+        if denied(path):                                      # H-001 (U-9e921942969d): no git child reads a denied blob
+            rows.append((dec, con, commit, f"{pct(path)}#-", "gone")); continue
+        try: data = blob_at(top, commit, path)
+        except subprocess.CalledProcessError: holes += 1; continue
+        syms, note = py_symbols_guarded(data) if path.endswith(".py") else ([], "")
+        hit = [s for s in syms if s[0] <= hi and lo <= s[1]]
+        inner = [s for s in hit if not any(t is not s and s[0] <= t[0] and t[1] <= s[1] for t in hit)]
+        try: now = renamed_to(top, commit, path)
+        except (subprocess.CalledProcessError, OSError): holes += 1; continue    # H-001: a failed rename walk is a hole
+        raw = None
+        if now is not None and contained(top, now, paths) and not denied(now):   # B2: a denied name is never read here
+            try: raw = safe_read(top, now)                       # the one read path
+            except NavExit: raw = None
+        if raw is None:
+            for s in inner or [None]: rows.append((dec, con, commit, f"{pct(path)}#{pct_seg(s[3]) if s else '-'}", "gone"))
+            continue
+        sha = hashlib.sha256(raw).hexdigest()
+        cur = {}
+        for s in (py_symbols_guarded(raw)[0] if now.endswith(".py") else []): cur.setdefault(s[3], 1)
+        for s in inner or [None]:
+            if s and s[3] in cur: rows.append((dec, con, commit, fmt_addr(now, sha, qual=s[3]), "live"))
+            else: rows.append((dec, con, commit, fmt_addr(now, sha), "file-only"))
+    if tgt:
+        def _hit(s):
+            try: x = parse_addr(s)
+            except AddrError: return False
+            return (x["path"] == tgt["path"] and (x["kind"] == "sym") == (tgt["kind"] == "sym")
+                    and (tgt["qual"] is None or x["qual"] == tgt["qual"]))
+        rows = [r for r in rows if _hit(r[3])]
+    return sorted(set(rows)), holes
+
+
+# ---------------------------------------------------------------- read log (§11), policy (§10), output
+LOG_MAX = 4096
+
+
+def log_read(store, cmd, addr, file_sha, out, rows, rc, reason, q=None, role=None, anchor=None):
+    """one JSON line per navigation call in <store>/log/reads.jsonl (0600). N14 (B2): a record over 4096 B is never
+    dropped: a role or anchor over 256 B becomes its sha256, then the addr is dropped, and `trunc` is set"""
+    if store is None: return
+    role = role if role is not None else (os.environ.get("PROPOLIS_ROLE") or None)
+    anchor = anchor if anchor is not None else (os.environ.get("PROPOLIS_ANCHOR") or None)
+    rec = {"v": 1, "ts": datetime.now().astimezone().isoformat(timespec="seconds"), "cmd": cmd, "addr": addr,
+           "file_sha256": file_sha, "served_bytes": len(out), "served_sha256": hashlib.sha256(out).hexdigest() if out else None,
+           "rows": rows, "exit": rc, "reason": reason, "q_sha256": hashlib.sha256(enc(q)).hexdigest() if q is not None else None,
+           "role": role, "anchor": anchor}
+    def dump(r): return json.dumps(r, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "surrogateescape") + b"\n"
+    line = dump(rec)
+    if len(line) > LOG_MAX:
+        for k in ("role", "anchor"):
+            if isinstance(rec.get(k), str) and len(enc(rec[k])) > 256: rec[k] = "sha256:" + hashlib.sha256(enc(rec[k])).hexdigest()
+        rec["trunc"] = True; line = dump(rec)
+        if len(line) > LOG_MAX: rec["addr"] = None; line = dump(rec)
+    d = store / "log"
+    d.mkdir(exist_ok=True)
+    fd = os.open(d / "reads.jsonl", os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try: os.write(fd, line)
+    finally: os.close(fd)
+
+
+def load_policy(path):
+    """the nav and caps objects of a ctx-policy/3 file (integers only; an unknown nav or caps key -> exit 2)"""
+    try: o = json.loads(Path(path).read_bytes())
+    except (OSError, ValueError) as e: raise AddrError(f"USAGE policy unreadable: {type(e).__name__}")
+    if not isinstance(o, dict): raise AddrError("USAGE policy must be an object")
+    top = {"schema", "caps", "gate", "models", "nav", "prices", "residency"}
+    if set(o) - top: raise AddrError(f"USAGE unknown policy key {sorted(set(o) - top)[0]}")
+    if set(o.get("gate") or {}) - {"gate_milli", "n_min"}: raise AddrError("USAGE unknown policy key gate.*")
+    for name in ("nav", "caps", "gate"):
+        if name in o and not isinstance(o[name], dict): raise AddrError(f"USAGE policy {name} must be an object")
+    if o.get("schema") != "ctx-policy/3": raise AddrError("USAGE policy schema must be ctx-policy/3")
+    for name, tgt in (("nav", NAV), ("caps", CAPS)):
+        for k, v in (o.get(name) or {}).items():
+            if k not in tgt: raise AddrError(f"USAGE unknown policy key {name}.{k}")
+            if k == "state_rule":
+                if v not in STATE_RULES: raise AddrError(f"USAGE nav.state_rule must be one of {', '.join(STATE_RULES)}")
+            elif k == "deny":
+                if not (isinstance(v, list) and all(isinstance(x, str) for x in v)): raise AddrError("USAGE nav.deny")
+                v = list(dict.fromkeys(list(DENY_FLOOR) + v))  # a policy adds patterns; the floor stays (refuse beats serve)
+            elif not (isinstance(v, int) and not isinstance(v, bool)): raise AddrError(f"USAGE {name}.{k} must be an int")
+            tgt[k] = v
+
+
+def emit(b, w=None):
+    if w is not None:
+        w.write(b)
+        with contextlib.suppress(Exception): w.flush()
+        return
+    try: sys.stdout.buffer.write(b); sys.stdout.buffer.flush()
+    except AttributeError: sys.stdout.write(b.decode("utf-8", "surrogateescape"))
+
+
+# ---------------------------------------------------------------- the store's name and purge (B2 D-4), for the entry
+def store_of(state, swarm=None, lang=None):
+    """SF/2 §7: <state>/<store>, the name that exists, else the language's (B2's STORE_NAME hook: propoli = it);
+    two names present -> 2 USAGE"""
+    sw = Path(swarm) if swarm else (Path(SWARM["dir"]) if SWARM.get("dir") else None)
+    if lang is None: lang = "it" if STORE_NAME.get("name") == "propoli" else state_lang(state, sw)    # A4
+    return find_store(state, sw, lang)
+
+
+PURGE_KIDS = frozenset((".gitignore", "index", "log", "trace"))
+
+
+def purge(state, swarm=None, lang=None):
+    """D-4 (B2 F6): `extensions --remove propolis` keeps <state>/propolis/ (records are never deleted silently); purge
+    removes it only when it bears the store markers: no extension.json, children within {.gitignore, index, log, trace},
+    and either own_store (N23) or the bare structure State creates (.gitignore `*`, index/ within {x, .lock, files.tsv,
+    JOIN_STAMP, postings.tsv, postings.delta}). -> exit 0 purged (or nothing there), 1 REFUSED"""
+    d = store_of(state, swarm, lang)
+    if d.is_symlink(): print("REFUSED purge: the store is a symlink", file=sys.stderr); return 1
+    if d.is_dir():
+        kids = {c.name for c in d.iterdir()}
+        idx = d / "index"
+        bare = _read_marker(d / ".gitignore", 3) == GITIGNORE_BODY and (
+            not os.path.lexists(idx) or (idx.is_dir() and not idx.is_symlink() and {c.name for c in idx.iterdir()}
+                                         <= {"x", ".lock", "files.tsv", "JOIN_STAMP", POST_FILE, DELTA_FILE}))
+        if os.path.lexists(d / "extension.json") or not (own_store(d) or bare) or not kids <= PURGE_KIDS:
+            print("REFUSED purge: not a propolis store", file=sys.stderr); return 1
+        shutil.rmtree(d)
+    print(f"purged {d.name}/"); return 0
+
+
+# ---------------------------------------------------------------- CLI
+def run(ns, w_out=None):
+    root = Path(ns.root).resolve()
+    arg_denied(root, ns.policy)                                 # H-001 (U-9e921942969d): 3 before any open of an argument
+    if ns.policy: load_policy(ns.policy)
+    for a in (ns.files, getattr(ns, "realized", None)): arg_denied(root, a)   # with the policy's own deny patterns
+    rule = ns.state_rule or NAV["state_rule"]
+    swd = swarm_dir(Path(ns.root).resolve())
+    lang = ns.lang or ("it" if STORE_NAME.get("name") == "propoli" else state_lang(ns.state, swd))    # A4
+    store, w = ensure_store(ns.state, swd, lang)
+    if not w: print("NOTE READONLY-STATE: the store is not writable; index and read log are not written", file=sys.stderr)
+    top, prefix, paths = corpus(ns.root, ns.files, state=ns.state, rule=rule, store=store)
+    pset = set(paths)
+    idx = store / "index"
+    with Lock(idx, w):
+        st = State(idx, w)
+        sweep = sweep_on(ns.sweep, top, paths, st)
+        out, rows, reason, addr, fsha = b"", 0, None, None, None
+        rc = 0
+        try:
+            if ns.cmd in ("build", "refresh", "audit") and not w:
+                raise Integrity("INTEGRITY the store is read-only: build, refresh and audit write it")
+            if ns.cmd == "build":
+                if ns.cold:
+                    st.files = {}; st._x = {}; st._post = None; st.dirty = True
+                    for f in (st.d / "x").glob("*.json"): f.unlink()
+                r = refresh(top, st, paths, sweep=ns.cold)
+                if heal_x(st): r = refresh(top, st, paths, sweep=ns.cold)   # H-001: re-extract every entry State.x refused
+                st.save(); postings(st, rebuild=True)          # A3; build compacts the delta (R2)
+                out = (json.dumps({**r, "files": len(st.files)}) + "\n").encode()
+            elif ns.cmd == "refresh":
+                r = refresh(top, st, paths, sweep); st.save(); out = (json.dumps(r) + "\n").encode()
+            elif ns.cmd == "check":
+                if not st.built: raise NavExit(2, "USAGE", "NOT-BUILT: no index in this store: run build (index) first")  # N12
+                before = {p: v[0] for p, v in st.files.items()}
+                refresh(top, st, paths, sweep=True); st.save()
+                lines = []
+                for p in sorted(set(before) | set(st.files), key=enc):
+                    old, new = before.get(p), st.files.get(p, [None])[0]
+                    if old != new:
+                        lines.append(f"STALE\t{fmt_addr(p, new) if new else fmt_addr(p, old)}\t"
+                                     f"{'gone' if not new else 'new' if not old else 'changed'}\n")
+                out = enc("".join(lines)); rows = len(lines); rc = 5 if lines else 0; reason = "STALE" if lines else None
+            elif ns.cmd == "audit":
+                refresh(top, st, paths, sweep); st.save()
+                with tempfile.TemporaryDirectory() as t:
+                    cold = State(t); refresh(top, cold, paths, sweep=True)
+                    same = cold.digest() == st.digest()
+                    if same:                                   # P-2: the stored postings equal a rebuild from x/
+                        try: buf = (st.d / POST_FILE).read_bytes()
+                        except OSError: buf = None
+                        stamp = post_stamp(st)
+                        if buf is not None and buf.startswith(b"{") and stamp.encode() in buf.split(b"\n", 1)[0]:
+                            same = buf == dump_postings(build_postings(st, stamp))
+                        elif buf is not None:                  # R2: a delta that claims this state = base + delta merged
+                            try: dbuf = (st.d / DELTA_FILE).read_bytes()
+                            except OSError: dbuf = None
+                            try: claim = dbuf is not None and json.loads(dbuf.decode("utf-8", "surrogateescape")).get("stamp") == stamp
+                            except (ValueError, AttributeError): claim = False
+                            if claim:                          # a delta that claims this state must equal a rebuild
+                                try:
+                                    base = load_postings(buf); d = load_delta(dbuf, base, stamp) if base else None
+                                    same = d is not None and dump_postings(merge_postings(_with_delta(base, d))) == \
+                                        dump_postings(build_postings(st, stamp))
+                                except (ValueError, TypeError, KeyError, IndexError, AttributeError): same = False
+                n = st.gc() if same else 0
+                out = f"AUDIT {'equal' if same else 'DIFFERENT'} gc={n}\n".encode(); rc = 0 if same else 4
+            elif ns.cmd == "find":
+                k = max(1, min(ns.k, NAV["k"]))
+                res = find(top, st, paths, ns.Q, k, sweep)
+                body = "".join(pages([l0_row(p, sha, s) for p, sha, s in res])) if res else "-\n"
+                body += "".join(f"# UNSTABLE {a}\n" for a in st.unstable)
+                out = enc(body); rows = len(res); reason = "UNSTABLE" if st.unstable else None
+            elif ns.cmd == "map":
+                p = ns.PATH.removeprefix("./")
+                if not contained(top, p, pset): raise Outside("OUTSIDE-CORPUS")
+                if denied(p): raise Denied(DENIED_MSG)
+                os.close(_open_safe(top, p))                    # 2 UNREADABLE / OUTSIDE-CORPUS before any work
+                refresh(top, st, paths, sweep)
+                if serve_check(top, st, [p]): serve_check(top, st, [p])
+                st.save()
+                bufs = st.__dict__.get("served", {})
+                if p not in bufs:
+                    out = enc(f"# UNSTABLE {fmt_addr(p, st.files[p][0]) if p in st.files else 'repo:' + pct(p)}\n")
+                    reason = "UNSTABLE"; raise _Done()
+                v = st.files[p]; x = st.x(v[0], p); fsha = v[0]; addr = fmt_addr(p, v[0])
+                body = f"# {x['note']}: no map rows, read the file (L2)\n" if x["note"] else ""
+                rws = [] if x["note"] else [l0_row(p, v[0], with_bytes(top, p, s, bufs[p])) for s in x["spans"]]
+                out = enc(body + "".join(pages(rws))); rows = len(rws)
+            elif ns.cmd == "show":
+                parse_addr(ns.ADDR)
+                inf = {}; out = resolve(top, ns.ADDR, st, pset, inf); addr, fsha = inf["addr"], inf["file_sha256"]; rows = 1
+            elif ns.cmd == "why":
+                git_floor(top)                                  # git missing or < 2.41: 6
+                if git(top, "rev-parse", "--is-inside-work-tree", check=False).strip() != b"true":   # DBG-1: not 7
+                    raise NavExit(2, "NO-REPOSITORY", "why joins git history: --root is not in a git work tree")
+                read_realized(ns.realized)                      # HA-3: unreadable or not UTF-8 -> 2, in both modes
+                stamp = join_stamp(top, ns.realized); sp_ = st.d / "JOIN_STAMP"
+                if ns.check:
+                    old = sp_.read_text().strip() if sp_.is_file() else ""
+                    if old != stamp: out = b"STALE join\n"; rc = 5; reason = "STALE"
+                else:
+                    jr, holes = why(top, ns.realized, ns.ADDR, pset)
+                    if w: write_replace(sp_, (stamp + "\n").encode())
+                    body = "".join(pages(["\t".join(tsv_esc(x) for x in r) + "\n" for r in jr])) if jr else "-\n"
+                    if holes: body += f"# INCOMPLETE holes={holes}\n"
+                    out = enc(body); rows = len(jr); reason = "INCOMPLETE" if holes else None
+        except _Done:
+            pass
+        except NavExit as e:
+            rc, reason = e.code, e.name
+            # the read log never holds a refused or malformed path: only a canonical in-corpus addr (stale, denied)
+            addr = ns.ADDR if ns.cmd == "show" and isinstance(e, (Stale, Denied)) and not HANDLE.fullmatch(ns.ADDR) else None
+            fsha = None
+            print(e.line(), file=sys.stderr)
+            # B2 (X4): a stale show says so on stdout, one TSV line; every other refusal prints nothing on stdout
+            out = enc(f"STALE\t{tsv_esc(ns.ADDR)}\t{tsv_esc(e.msg)}\n") if ns.cmd == "show" and e.code == 5 else b""
+            if w and isinstance(e, Integrity): st.save()       # the dropped path is re-extracted by the next run
+        emit(out, w_out)
+        if w and ns.cmd in ("find", "map", "show", "check", "why"):
+            try: log_read(store, ns.cmd, addr, fsha, out, rows, rc, reason, ns.Q if ns.cmd == "find" else None,
+                          role=ns.role, anchor=ns.anchor)
+            except OSError as e: print(f"NOTE READ-LOG not written: # LOG-UNWRITABLE {type(e).__name__}", file=sys.stderr)
+        return rc
+
+
+class _Done(Exception):
+    pass
+
+
+class _Usage(Exception):
+    pass
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message): raise _Usage(message)
+
+
+def build_parser():
+    ap = _Parser(prog="propolis-nav")
+    ap.add_argument("--root", required=True); ap.add_argument("--state", required=True); ap.add_argument("--files")
+    ap.add_argument("--sweep", default="auto", choices=("auto", "on", "off")); ap.add_argument("--policy")
+    ap.add_argument("--state-rule", choices=STATE_RULES, help="the corpus under <state>/ (default nav.state_rule, note1)")
+    ap.add_argument("--corpus", choices=("note1", "sf1"), help="B2's spelling: sf1 = --state-rule frozen")
+    ap.add_argument("--lang", choices=("en", "it"), help="the store's name when none exists (it: propoli); default: the "
+                    "state's language (A4: .sciame -> propoli)")
+    ap.add_argument("--role"); ap.add_argument("--anchor")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    b = sp.add_parser("build"); b.add_argument("--cold", action="store_true")
+    sp.add_parser("refresh"); sp.add_parser("check"); sp.add_parser("audit")
+    f = sp.add_parser("find"); f.add_argument("Q"); f.add_argument("-k", type=int, default=NAV["k"])
+    m = sp.add_parser("map"); m.add_argument("PATH")
+    s = sp.add_parser("show"); s.add_argument("ADDR")
+    w = sp.add_parser("why", help="runs the repository's configured git filters (cat-file --filters)")
+    w.add_argument("ADDR", nargs="?"); w.add_argument("--realized", required=True); w.add_argument("--check", action="store_true")
+    for x in (b, f, m, s, w): x.error = ap.error
+    for x in sp.choices.values(): x.__class__ = _Parser
+    return ap
+
+
+FLOOR = (3, 10)
+
+
+def main(argv=None, stdout=None, ctx=None):
+    """-> the exit code. argv as on the command line; stdout: a binary writer (default sys.stdout.buffer); ctx: under
+    swarmer ({root, state, swarm, lang}), where --root/--state in argv are refused (D-5, exit 2) and taken from ctx"""
+    if sys.version_info < FLOOR:
+        print("TOOL-MISSING python %d.%d or newer is needed" % FLOOR, file=sys.stderr); return 6
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if ctx:
+        if any(a in ("--root", "--state") or a.startswith(("--root=", "--state=")) for a in argv):
+            print("USAGE --root/--state are not accepted inside swarmer: the corpus is the project's", file=sys.stderr)
+            return 2
+        if not ctx.get("root") or not ctx.get("state"):
+            print("USAGE the swarmer context gives no root or state", file=sys.stderr); return 2
+        if ctx.get("swarm"): SWARM["dir"] = str(ctx["swarm"])
+        argv = ["--root", str(ctx["root"]), "--state", str(ctx["state"])] + \
+            (["--lang", "it"] if ctx.get("lang") == "it" and "--lang" not in argv else []) + argv
+    try:
+        ns = build_parser().parse_args(argv)
+    except _Usage as e:
+        print(f"USAGE {e}", file=sys.stderr); return 2
+    except SystemExit as e:                                      # --help
+        return 0 if not e.code else 2
+    if ns.corpus == "sf1" and ns.state_rule not in (None, "frozen") or ns.corpus == "note1" and ns.state_rule == "frozen":
+        print("USAGE --corpus and --state-rule disagree", file=sys.stderr); return 2
+    if ns.corpus: ns.state_rule = "frozen" if ns.corpus == "sf1" else "note1"
+    try:
+        return run(ns, stdout)
+    except NavExit as e:
+        print(e.line(), file=sys.stderr); return e.code
+    except BrokenPipeError as e:
+        with contextlib.suppress(OSError): os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        print(f"INTERNAL BrokenPipeError: {e}", file=sys.stderr); return 7
+    except Exception as e:                                       # §5: one line, never a traceback, never exit 1
+        print(f"INTERNAL {type(e).__name__}: {str(e)[:200]}", file=sys.stderr); return 7
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+#==== swarmer.sh: file extensions/propolis/engine/navlink.py ====
+#!/usr/bin/env python3
+"""navlink.py: the chooser's read-only link to B1's navigation engine, through the interface SHARED_FORMATS freezes
+(§1 index/files.tsv, §4 tsv_esc/2, §11 log/reads.jsonl). Wait-free reuse: it reads the engine's files and never
+writes them; it does not import the engine. Stdlib only, Python 3.10+.
+
+  current_sha(files, path)     the file's sha256 at the last refresh (the chooser's `fresh` map is built from it,
+                               after B1's serve-time sha check: a part whose bytes changed is not fresh, so no V)
+  signals(files, log, path)    size, reads, churn for plan_part (0 tokens: the tool's own log)
+  signals_all(files, log, ...)  the same for many paths in one pass over the log (T5: L visits, not P x L)
+In propolis 1.0 (L2/L0/id only) B3's view_ok, the serve-time re-hash of a V record, is not shipped: it returns in P3
+with the V rung.
+"""
+import json, re, unicodedata
+from pathlib import Path
+
+FILES_HEADER = "# propolis files; fields: path, sha256, size, mtime_ns, ctime_ns, ino, seen_ns"
+
+
+def tsv_esc(s):
+    out = []
+    for ch in s:
+        o = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch in "\t\n\r":
+            out.append({"\t": "\\t", "\n": "\\n", "\r": "\\r"}[ch])
+        elif o < 0x20 or o == 0x7f:
+            out.append("\\x%02x" % o)
+        elif 0x80 <= o <= 0x9f or o in (0x2028, 0x2029):
+            out.append("\\u%04x" % o)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def tsv_unesc(s):
+    def one(m):
+        g = m.group(1)
+        if g[0] in "xu" and len(g) > 1:
+            return chr(int(g[1:], 16))
+        return {"t": "\t", "n": "\n", "r": "\r"}.get(g, g)
+    return re.sub(r"\\(x[0-9a-f]{2}|u[0-9a-f]{4}|.)", one, s)
+
+
+def read_files(path):
+    """files.tsv -> {path: (sha256, size)}; the header must be the frozen one."""
+    lines = Path(path).read_text(encoding="utf-8", errors="surrogateescape").split("\n")
+    if not lines or lines[0] != FILES_HEADER:
+        raise ValueError("files.tsv header is not the frozen one")
+    out = {}
+    for ln in lines[1:]:
+        if not ln:
+            continue
+        f = ln.split("\t")
+        if len(f) != 7:
+            raise ValueError("files.tsv row without 7 fields")
+        if not re.fullmatch(r"[0-9]+", f[2]) or not re.fullmatch(r"[0-9a-f]{64}", f[1]):
+            raise ValueError("files.tsv row: size must be ASCII digits, sha256 64 hex")
+        out[tsv_unesc(f[0])] = (f[1], int(f[2]))
+    return out
+
+
+def read_log(path):
+    """reads.jsonl -> records; a final line without LF is a torn write and is dropped (SHARED §6)."""
+    p = Path(path)
+    if not p.exists():
+        return []
+    raw = p.read_bytes()
+    body = raw[:raw.rfind(b"\n") + 1]
+    return [json.loads(x) for x in body.decode("utf-8", "surrogateescape").split("\n") if x]
+
+
+def _path_of(addr):
+    m = re.match(r"^(?:repo|sym):([^#@]+)", addr or "")
+    return m.group(1) if m else None
+
+
+def current_sha(files, path):
+    row = files.get(path)
+    return row[0] if row else None
+
+
+def log_index(log):
+    """One pass over the read log: {decoded path: [reads, set of file sha256]} for served requests (exit an int 0)
+    whose addr decodes strictly (SHARED §2, pct/2); each distinct addr is decoded once."""
+    out, memo = {}, {}
+    for r in log:
+        if not (isinstance(r, dict) and type(r.get("exit")) is int and r["exit"] == 0):
+            continue
+        a = r.get("addr")
+        if not isinstance(a, str):
+            continue
+        if a not in memo:
+            raw = _path_of(a)
+            memo[a] = _unpct_path(raw) if raw is not None else None
+        p = memo[a]
+        if p is None:
+            continue
+        e = out.setdefault(p, [0, set()])
+        e[0] += 1
+        if r.get("file_sha256"):
+            e[1].add(r["file_sha256"])
+    return out
+
+
+def _sig(files, ix, path, part_class, gate_state, has_decisions):
+    reads, shas = ix.get(path, (0, ()))
+    row = files.get(path)
+    return {"part_class": part_class, "size": row[1] if row else 0, "reads": reads,
+            "churn": max(0, len(shas) - 1), "gate": gate_state, "has_decisions": bool(has_decisions)}
+
+
+def signals(files, log, path, part_class, gate_state, has_decisions):
+    """reads = served requests (exit 0) on the path; churn = distinct file sha256 seen on them, minus one."""
+    return _sig(files, log_index(log), path, part_class, gate_state, has_decisions)
+
+
+def signals_all(files, log, parts):
+    """parts: [(path, part_class, gate_state, has_decisions)] -> {path: signals}, one pass over the log (T5)."""
+    ix = log_index(log)
+    return {p[0]: _sig(files, ix, *p) for p in parts}
+
+
+def _unpct_path(p):
+    """Strict (SHARED §2): a non-canonical path (bad escape, escaped literal, %2F) -> None, never counted."""
+    if re.search(r"%(?![0-9A-F]{2})", p):
+        return None
+    for seg in p.split("/"):
+        try:
+            u = _unpct_seg(seg)
+        except ValueError:
+            return None
+        if u in ("", ".", "..") or "/" in u or _pct(u) != seg:
+            return None
+    b, i = bytearray(), 0
+    while i < len(p):
+        if p[i] == "%":
+            b.append(int(p[i + 1:i + 3], 16)); i += 3
+        else:
+            b += p[i].encode("utf-8", "surrogateescape"); i += 1
+    return bytes(b).decode("utf-8", "surrogateescape")
+
+
+_LIT = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._+,=:")
+
+
+def _keep2(ch):
+    """pct/2 (SF2-3), the same predicate as certchoose.keep2: Unicode 3.2.0 category not C*/Z*, and not U+00AD."""
+    o = ord(ch)
+    if o < 0x80:
+        return ch in _LIT
+    return ch != "\xad" and not 0xD800 <= o <= 0xDFFF and unicodedata.ucd_3_2_0.category(ch)[0] not in "CZ"
+
+
+def _pct(seg):
+    return "".join(ch if _keep2(ch) else "".join("%%%02X" % x for x in ch.encode("utf-8", "surrogateescape"))
+                   for ch in seg)
+
+
+def _unpct_seg(s):
+    b, i = bytearray(), 0
+    while i < len(s):
+        if s[i] == "%":
+            b.append(int(s[i + 1:i + 3], 16)); i += 3
+        else:
+            b += s[i].encode("utf-8", "surrogateescape"); i += 1
+    return bytes(b).decode("utf-8", "surrogateescape")
+
+#==== swarmer.sh: file extensions/propolis/engine/pblock.py ====
+"""propolis block: the coordinator block's bytes per language (the 600 B cap of C-13a), read as swarmer's generator does.
+
+Navigation is opt-in only (PLAN_R4 §2): the coordinator block names no navigation command. The one navigation line
+lives in its own block, PROPOLIS.md#navigation, and the coordinator adds it (to its own work and to briefs) only while
+an owner U record (a crossroads decision of the user) enables it; `block --navigation` prints that one line."""
+import re
+import sys
+from pathlib import Path
+BLOCK = re.compile(r"<!-- ([a-z0-9-]+) -->\n(.*?)\n<!-- /\1 -->", re.S)
+CAP = 600
+NAV_WORDS = re.compile(r"\b(find|show|map|trova|mostra|mappa)\b")
+
+
+def block(lang, ref="PROPOLIS.md#coordinator"):
+    doc, _, b = ref.partition("#")
+    t = (Path(__file__).resolve().parent.parent / "docs" / lang / doc).read_text(encoding="utf-8")
+    return {m.group(1): m.group(2).strip() for m in BLOCK.finditer(t)}[b]
+
+
+def navigation_lines(text):
+    """the lines of a block that name a navigation command (find/show/map or their it aliases)"""
+    return [l for l in text.split("\n") if NAV_WORDS.search(l)]
+
+
+def cli(rest, state=None):
+    lang = rest[rest.index("--lang") + 1] if "--lang" in rest and rest.index("--lang") + 1 < len(rest) else "en"
+    if lang not in ("en", "it"):
+        print("USAGE block --lang en|it", file=sys.stderr); return 2
+    if "--navigation" in rest:
+        print(block(lang, "PROPOLIS.md#navigation")); return 0
+    n = len(block(lang).encode("utf-8"))
+    print(f"coordinator block {lang}: {n} B (bytes are the unit; {n * 100 // 238} tokens at 2.38 B/token), cap {CAP} B: "
+          f"{'OK' if n <= CAP else 'OVER'}")
+    return 0 if n <= CAP else 1
+#==== swarmer.sh: file extensions/propolis/engine/pcodec.py ====
+"""propolis codec: optimized-at-source records (G-6, gap-5 §2/§6/§7, the requirements §2.3), revised in f4.
+
+A codec is admitted only (a) for a record type whose decision is FEASIBLE (script-read, no model reader, no writer-side
+O certificate needed), (b) registered in registry/codecs.tsv (`tag ⇥ version ⇥ decoder_sha256 ⇥ record_type`,
+SHARED_FORMATS §10) with the sha256 of its decoder (content-addressed; decoders are never edited, a higher version for
+the same record type supersedes and only the newest encodes), (c) passing the admission lint, (d) canonical:
+dec(enc(x)) == x byte for byte AND enc(dec(c)) == c, at encode AND at every expand (f3 D4), (e) convenient:
+len(enc) < len(raw) (f3 A12), never on an empty or a sealed file, (f) the tag and decoder sha12 are in line 1.
+Trust boundary (f3 D5/A11): the admission lint is a denylist, NOT a sandbox. R1 (the decoder sha256 against the
+registry) guards against accidental edits only; whoever can write `extensions/propolis/` can run code anyway.
+Every codec failure at expand is exit 4 INTEGRITY, never a traceback.
+f4 round 2: a codec with `digest_of` (us3 on) carries the sha256 of the original, computed here and compared at every
+expand (D-11: integrity, not only canonicality); the CLI requires TYPE, checks it against the file name, and takes the
+sealed set from every SEALS.jsonl under the state folder (D-12, R3 and R5 enforced from the CLI).
+P1.2 round 2 (N10, K-001): the admission lint is an allow-list on top of the denylist (imports: `import json` only, no
+alias, no `from`; `json` only as `json.loads`/`json.dumps`; attributes only from SAFE_ATTRS; a name read is bound in the
+decoder or is in SAFE_BUILTINS), so `json.codecs.sys.modules[...]` and frame attributes are refused; a registry tag must
+match TAG_RX and stay a file name, so a row cannot load a decoder outside codecs/. Still not a sandbox (see above).
+P1.2 round 2 revision (counterchecks A1-A5): every AST node type is in SAFE_NODES (no `match`, class, lambda, global or
+nonlocal: A1's class-pattern route to __globals__); the module body is only a docstring, `import json`, plain name
+assignments and defs, so every module binding runs before decode; a free name is resolved by scope with symtable, not
+by «bound somewhere» (A2); `type` only as `type(x) is/is not T`; load runs exactly the bytes it checked, read once with
+no symlink followed and no bytecode cache read or written (A3, A4); a duplicate registry tag is refused (A5); expand turns
+any codec failure, SystemExit included, into Integrity (A2).
+P1.3 (K-007, V2-c): (1) a decoder never binds a builtin name (BUILTIN_NAMES, the union over Python 3.10-3.14, checked on
+the AST, so the verdict does not depend on the interpreter's symtable): `print = print`, a comprehension, loop, parameter
+or def named after a builtin, and import-as are refused; global, nonlocal, walrus, del and augmented assignment are not in
+SAFE_NODES. (2) The codec module runs with `__builtins__` = SAFE_BUILTINS plus an `__import__` that gives json only, so a
+name outside SAFE_BUILTINS is a NameError even if the lint missed a route; a load failure is R6 (rc 1), never a traceback.
+(3) expand is bounded: the decoder runs in a child interpreter (`-I -B`) with a CPU and an address-space limit, a wall-time
+limit and an output cap; past any bound expand raises Integrity (exit 4): refuse beats serve. encode turns any codec
+failure into ValueError (rc 1). The codecs/ folder itself may not be a symlink. Still not a sandbox."""
+import ast, hashlib, importlib.machinery, importlib.util, json, os, re, stat, subprocess, symtable, sys, threading, time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CODECS = HERE / "codecs"
+REGISTRY = HERE / "registry" / "codecs.tsv"
+DECISIONS = {
+    "usage.jsonl": ("feasible", "script-read only; storage only, 0 tokens read: shipped off by default (P3 principle)"),
+    "engine-json": ("feasible", "GATE/SNAPSHOT/MANIFEST/OUTCOME: engine-read only; minify L; storage only"),
+    "SEALS.jsonl": ("measure", "read by convene/jury/crossroads: needs a format version and a measurement"),
+    "crossroads-record": ("measure", "xr1 L -5.2 % cl100k, 0 output tokens saved; needs a crossroads format version + reader O"),
+    "jury-vote": ("measure", "vt1 L -0.16 % cl100k; needs a jury format version decided by jury (R4)"),
+    "predictions": ("never", "agent-written prose: terse rewriting is U"),
+    "deliverable": ("never", "agent-read prose; at source only with a writer-side O certificate (the requirements §2.3)"),
+    "sealed": ("never", "R5: a sealed file is never re-encoded"),
+}
+ALLOWED_IMPORTS = {"json"}
+JSON_ATTRS = frozenset(("loads", "dumps"))
+# N10 (P1.2 round 2): what a decoder may reach. Attributes: str/bytes/list/dict methods the codecs use, plus json's two
+# functions; names read: the decoder's own bindings plus these builtins. Widen only by a reviewed edit of these lines.
+SAFE_ATTRS = frozenset("append count decode encode endswith extend get index items join keys loads dumps lstrip pop "
+                       "replace rstrip split splitlines startswith strip values".split())
+SAFE_BUILTINS = frozenset("abs all any bool bytes chr dict enumerate float frozenset int isinstance len list map max min "
+                          "ord range reversed set sorted str sum tuple type zip Exception IndexError KeyError TypeError "
+                          "ValueError".split())
+TAG_RX = re.compile(r"[a-z0-9]+")
+# A1 (revision): the node types a decoder may use, the union of what us1-us3 use. Widen only by a reviewed edit.
+SAFE_NODES = frozenset("Add And Assign Attribute BinOp BoolOp Call Compare Constant DictComp Eq Expr For FormattedValue "
+                       "FunctionDef GeneratorExp GtE If IfExp Import Is IsNot JoinedStr List ListComp Load Lt Module Name "
+                       "Not NotEq NotIn Or Raise Return SetComp Slice Store Subscript Tuple USub UnaryOp alias arg arguments "
+                       "comprehension keyword".split())
+FORBIDDEN_NAMES = {"open", "exec", "eval", "__import__", "compile", "input", "getattr", "setattr", "delattr", "globals",
+                   "vars", "locals", "breakpoint", "memoryview", "type.__subclasses__"}
+# K-007 (P1.3): every builtin name of Python 3.10-3.14 (the union, dunders aside: those are refused anyway). A decoder may
+# not bind any of them, so a name a decoder reads is either its own or a real builtin, and SAFE_BUILTINS decides which.
+BUILTIN_NAMES = frozenset("""
+ArithmeticError AssertionError AttributeError BaseException BaseExceptionGroup BlockingIOError BrokenPipeError
+BufferError BytesWarning ChildProcessError ConnectionAbortedError ConnectionError ConnectionRefusedError
+ConnectionResetError DeprecationWarning EOFError Ellipsis EncodingWarning EnvironmentError Exception
+ExceptionGroup False FileExistsError FileNotFoundError FloatingPointError FutureWarning GeneratorExit IOError
+ImportError ImportWarning IndentationError IndexError InterruptedError IsADirectoryError KeyError
+KeyboardInterrupt LookupError MemoryError ModuleNotFoundError NameError None NotADirectoryError NotImplemented
+NotImplementedError OSError OverflowError PendingDeprecationWarning PermissionError ProcessLookupError
+PythonFinalizationError RecursionError ReferenceError ResourceWarning RuntimeError RuntimeWarning
+StopAsyncIteration StopIteration SyntaxError SyntaxWarning SystemError SystemExit TabError TimeoutError True
+TypeError UnboundLocalError UnicodeDecodeError UnicodeEncodeError UnicodeError UnicodeTranslateError
+UnicodeWarning UserWarning ValueError Warning ZeroDivisionError _IncompleteInputError abs aiter all anext any
+ascii bin bool breakpoint bytearray bytes callable chr classmethod compile complex copyright credits delattr
+dict dir divmod enumerate eval exec exit filter float format frozenset getattr globals hasattr hash help hex
+id input int isinstance issubclass iter len license list locals map max memoryview min next object oct open
+ord pow print property quit range repr reversed round set setattr slice sorted staticmethod str sum super
+tuple type vars zip""".split()) | SAFE_BUILTINS
+# K-007 (P1.3): the codec module's own builtins: SAFE_BUILTINS and nothing else (plus a json-only __import__, below)
+_SAFE_OBJS = (abs, all, any, bool, bytes, chr, dict, enumerate, float, frozenset, int, isinstance, len, list, map, max, min,
+              ord, range, reversed, set, sorted, str, sum, tuple, type, zip, Exception, IndexError, KeyError, TypeError,
+              ValueError)
+assert {o.__name__ for o in _SAFE_OBJS} == SAFE_BUILTINS
+# V2-c (P1.3): the bounds of one expand. Past any of them expand refuses (Integrity, exit 4)
+EXPAND_SECONDS = 5                 # CPU seconds of the child, and (plus 5 s of start-up) its wall time
+EXPAND_MAX_OUT = 64 << 20          # bytes of expanded output
+EXPAND_MEMORY = 1 << 30            # the child's address space
+EXPAND_ERR_CAP = 4096              # bytes of the child's stderr the parent keeps (f4_3 countercheck A3)
+
+
+class Integrity(Exception):
+    pass
+
+
+def sha(b): return hashlib.sha256(b).hexdigest()
+
+
+def registry(path=REGISTRY):
+    out = {}
+    for l in Path(path).read_text(encoding="utf-8").split("\n"):
+        if l and not l.startswith("#"):
+            tag, ver, dsha, rtype = l.split("\t")
+            if not TAG_RX.fullmatch(tag):
+                raise ValueError(f"R4: registry tag {tag[:40]!r} is not [a-z0-9]+ (K-001)")
+            if tag in out:
+                raise ValueError(f"R4: registry tag {tag!r} appears twice (A5: a row cannot relabel a codec)")
+            out[tag] = {"version": int(ver), "sha256": dsha, "type": rtype}
+    return out
+
+
+def newest(rtype, reg):
+    c = [(v["version"], t) for t, v in reg.items() if v["type"] == rtype]
+    return max(c)[1] if c else None
+
+
+def _free_names(src: bytes):
+    """A2 (revision): the names a decoder reads that no scope of it binds, resolved as Python resolves them (symtable):
+    a name bound in another function does not count. The module body holds only unconditional bindings (see
+    _module_body), so a module-level binding has always run when decode runs"""
+    top = symtable.symtable(importlib.util.decode_source(src), "<codec>", "exec")
+    mod = {s.get_name() for s in top.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+    out = set()
+
+    def walk(t):
+        for s in t.get_symbols():
+            n = s.get_name()
+            if s.is_referenced() and n not in mod and (s.is_global() if t is not top else
+                                                       not (s.is_assigned() or s.is_imported() or s.is_namespace())):
+                out.add(n)
+        for ch in t.get_children():
+            walk(ch)
+    walk(top)
+    return out
+
+
+def _module_body(tree):
+    """the module body: a docstring, `import json`, assignments to plain names, defs; nothing conditional"""
+    bad = []
+    for i, s in enumerate(tree.body):
+        ok = (isinstance(s, (ast.Import, ast.FunctionDef))
+              or isinstance(s, ast.Assign) and all(isinstance(t, ast.Name) for t in s.targets)
+              or i == 0 and isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant) and isinstance(s.value.value, str))
+        if not ok:
+            bad.append(f"module statement {type(s).__name__} at line {s.lineno} (only docstring, import, name = …, def)")
+    return bad
+
+
+def _bound_names(tree):
+    """K-007 (P1.3): every name the source binds, read on the AST (the same on every interpreter): assignment, loop and
+    comprehension targets, del, walrus, parameters, def/class names, import names and aliases, global/nonlocal names,
+    except-as and match captures"""
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load):
+            out.add(n.id)
+        elif isinstance(n, ast.arg):
+            out.add(n.arg)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(n.name)
+        elif isinstance(n, ast.alias):
+            out.add((n.asname or n.name).split(".")[0])
+        elif isinstance(n, (ast.Global, ast.Nonlocal)):
+            out.update(n.names)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            out.add(n.name)
+        elif type(n).__name__ in ("MatchAs", "MatchStar") and getattr(n, "name", None):
+            out.add(n.name)
+        elif type(n).__name__ == "MatchMapping" and getattr(n, "rest", None):
+            out.add(n.rest)
+    return out
+
+
+def admission_lint(src: bytes):
+    """R6: imports only from ALLOWED_IMPORTS; no forbidden name; no dunder name or attribute (f3 A11). P1.2 round 2 (N10):
+    `import json` only (no alias, no `from`); `json` read only as json.loads/json.dumps; every attribute in SAFE_ATTRS;
+    every name read bound by the decoder or in SAFE_BUILTINS. Revision (A1, A2): every node type in SAFE_NODES; the module
+    body unconditional; free names by scope; `type` only as `type(x) is/is not T`"""
+    bad = []
+    tree = ast.parse(src)
+    bad += sorted({f"node {type(n).__name__} (not in SAFE_NODES)" for n in ast.walk(tree) if type(n).__name__ not in SAFE_NODES})
+    bad += sorted(f"binds builtin name {x} (K-007)" for x in _bound_names(tree) & BUILTIN_NAMES)
+    if bad:
+        return bad
+    bad += _module_body(tree)
+    try:
+        bad += [f"name {x} (free: not bound in its scope, not in SAFE_BUILTINS)"
+                for x in sorted(_free_names(src) - SAFE_BUILTINS - {"json"})]
+    except (SyntaxError, ValueError, UnicodeDecodeError) as e:
+        bad.append(f"symtable: {type(e).__name__}")
+    parent = {id(ch): n for n in ast.walk(tree) for ch in ast.iter_child_nodes(n)}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and n.id == "type":
+            call, cmp_ = parent.get(id(n)), None
+            if isinstance(call, ast.Call) and call.func is n:
+                cmp_ = parent.get(id(call))
+            if not (isinstance(call, ast.Call) and call.func is n and len(call.args) == 1 and not call.keywords
+                    and isinstance(cmp_, ast.Compare) and all(isinstance(o, (ast.Is, ast.IsNot)) for o in cmp_.ops)):
+                bad.append(f"type used other than as type(x) is/is not T (line {n.lineno})")
+    json_ok = {id(n.value) for n in ast.walk(tree)
+               if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "json" and n.attr in JSON_ATTRS}
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            mods = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""]
+            bad += [f"import {m}" for m in mods if m.split(".")[0] not in ALLOWED_IMPORTS]
+            if isinstance(n, ast.ImportFrom):
+                bad.append(f"from {n.module or '.'} import (only `import json`)")
+            else:
+                bad += [f"import {a.name} (only `import json`)" for a in n.names if a.name != "json" or a.asname]
+        if isinstance(n, ast.Name) and (n.id in FORBIDDEN_NAMES or n.id.startswith("__")):
+            bad.append(f"name {n.id}")
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+            if n.id == "json" and id(n) not in json_ok:
+                bad.append("json used other than as json.loads/json.dumps")
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id == "json":
+            bad.append("json rebound")
+        if isinstance(n, ast.Attribute) and (n.attr in FORBIDDEN_NAMES or n.attr.startswith("__")):
+            bad.append(f"attribute {n.attr}")
+        if isinstance(n, ast.Attribute) and n.attr not in SAFE_ATTRS:
+            bad.append(f"attribute {n.attr} (not in SAFE_ATTRS)")
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.startswith("__") and n.value != "__main__":
+            bad.append(f"dunder string {n.value}")
+    return bad
+
+
+class _Checked(importlib.machinery.SourceFileLoader):
+    """A3 (revision): the loader runs exactly the bytes load checked (sha256 and lint). No bytecode cache is read or
+    written: path_stats fails, so SourceLoader.get_code neither reads codecs/__pycache__ nor caches; get_data serves the
+    checked bytes and nothing else, so the file is not read a second time"""
+    def __init__(self, name, path, src):
+        super().__init__(name, path)
+        self._src = src
+
+    def path_stats(self, path):
+        raise OSError("propolis codecs: no bytecode cache")
+
+    def get_data(self, path):
+        if path == self.path:
+            return self._src
+        raise OSError("propolis codecs: only the checked source is read")
+
+    def set_data(self, *a, **k):
+        pass
+
+
+def load(tag, reg=None, folder=CODECS):
+    reg = reg if reg is not None else registry()
+    if not isinstance(tag, str) or not TAG_RX.fullmatch(tag):
+        raise PermissionError(f"R4: codec tag {str(tag)[:40]!r} is not [a-z0-9]+ (K-001: a tag is a file name in codecs/)")
+    if tag not in reg:
+        raise PermissionError(f"R4: codec «{tag}» is not in the registry (no per-agent dialects)")
+    if os.path.islink(folder):                                     # V2 r3 (P1.3): a symlinked codecs/ is refused
+        raise PermissionError("R4: the codecs folder is a symlink (V2 r3)")
+    p = Path(folder) / f"{tag}.py"
+    if os.path.islink(p):                                         # A4: a symlinked codec is refused, not followed
+        raise PermissionError(f"R4: codecs/{tag}.py is a symlink (A4)")
+    fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise PermissionError(f"R4: codecs/{tag}.py is not a regular file (A4)")
+        with os.fdopen(os.dup(fd), "rb") as f:
+            src = f.read()
+    finally:
+        os.close(fd)
+    if sha(src) != reg[tag]["sha256"]:
+        raise PermissionError(f"R1: decoder {tag} sha256 {sha(src)[:12]} != registry {reg[tag]['sha256'][:12]}")
+    bad = admission_lint(src)
+    if bad:
+        raise PermissionError(f"R6: decoder {tag} fails the admission lint: {', '.join(bad)}")
+    spec = importlib.util.spec_from_file_location(f"propolis_codec_{tag}", p, loader=_Checked(f"propolis_codec_{tag}", str(p), src))
+    m = importlib.util.module_from_spec(spec)
+    m.__dict__["__builtins__"] = _codec_builtins()                 # K-007: only SAFE_BUILTINS reachable by name
+    try:
+        spec.loader.exec_module(m)
+    except KeyboardInterrupt:
+        raise
+    except BaseException as e:                                     # f4_2 nit: a load failure is R6 (rc 1), not INTERNAL
+        raise PermissionError(f"R6: decoder {tag} failed to load: {type(e).__name__}: {str(e)[:80]}") from None
+    return m, sha(src)[:12]
+
+
+def _json_only_import(name, g=None, l=None, fromlist=(), level=0):
+    if name != "json" or level or fromlist:
+        raise ImportError(f"propolis codecs: only `import json` ({name!r} refused)")
+    return json
+
+
+def _codec_builtins():
+    """K-007 (P1.3): the builtins a codec module sees: SAFE_BUILTINS and an __import__ that gives json only"""
+    d = {o.__name__: o for o in _SAFE_OBJS}
+    d["__import__"] = _json_only_import
+    return d
+
+
+def encode(rtype, raw: bytes, sealed=frozenset(), path="", reg=None, folder=CODECS):
+    if path and path in sealed:
+        raise PermissionError(f"R5: {path} is sealed: never re-encoded")
+    dec = DECISIONS.get(rtype, ("never", "unknown type"))
+    if dec[0] != "feasible":
+        raise PermissionError(f"R3: record type {rtype} is «{dec[0]}»: {dec[1]}")
+    if not raw:
+        raise ValueError("R2: an empty input is not encoded")
+    reg = reg if reg is not None else registry()
+    tag = newest(rtype, reg)
+    if tag is None:
+        raise PermissionError(f"R4: no codec registered for {rtype}")
+    m, s12 = load(tag, reg, folder)
+    try:
+        enc = m.encode(raw, s12, sha(raw)) if hasattr(m, "digest_of") else m.encode(raw, s12)
+        back = m.decode(enc)
+        again = m.encode(back, s12, sha(raw)) if hasattr(m, "digest_of") else m.encode(back, s12)
+    except KeyboardInterrupt:
+        raise
+    except BaseException as e:                     # f4_2 nit: a codec failure at encode is R2 (rc 1), not a traceback
+        raise ValueError(f"R2: codec {tag} failed at encode: {type(e).__name__}: {str(e)[:80]}") from None
+    if back != raw:
+        raise ValueError(f"R2: dec(enc(x)) != x for {path or rtype}: kept verbatim")
+    if again != enc:
+        raise ValueError("R2: enc(dec(c)) != c: a second form")
+    if len(enc) >= len(raw):
+        raise ValueError(f"R8: not convenient ({len(enc)} B >= {len(raw)} B): kept verbatim")
+    return enc
+
+
+def _expand_here(enc: bytes, reg=None, folder=CODECS, max_out=EXPAND_MAX_OUT) -> bytes:
+    """R7 in this process (the child's half of expand): the expansion, re-checked canonical (enc(dec(c)) == c) and at most
+    max_out bytes, else Integrity"""
+    try:
+        head = enc.split(b"\n", 1)[0].decode("utf-8")
+        if not head.startswith("#") or len(head.split()) != 2:
+            raise Integrity("R1: no codec tag in the first line")
+        tag, s12 = head[1:].split()
+        m, have = load(tag, reg, folder)
+        if have != s12:
+            raise Integrity(f"R1: file names decoder {s12}, registry has {have}")
+        raw = m.decode(enc)
+        if not isinstance(raw, bytes) or len(raw) > max_out:
+            raise Integrity(f"R9: the expansion is not bytes or exceeds {max_out} B: refused (V2-c)")
+        if hasattr(m, "digest_of"):
+            if sha(raw) != m.digest_of(enc):
+                raise Integrity("R2: the decoded bytes do not have the recorded sha256: refused")
+            if m.encode(raw, s12, sha(raw)) != enc:
+                raise Integrity("R2: the encoded file is not canonical (enc(dec(c)) != c): refused")
+        elif m.encode(raw, s12) != enc:
+            raise Integrity("R2: the encoded file is not canonical (enc(dec(c)) != c): refused")
+        return raw
+    except (Integrity, KeyboardInterrupt):
+        raise
+    except BaseException as e:                     # A2: SystemExit/GeneratorExit from a codec is a failure, never rc 0
+        try:                                       # A3 (f4_3): a codec's message is cut, its size is never the reader's
+            msg = str(e)[:200]
+        except BaseException:
+            msg = "?"
+        raise Integrity(f"{type(e).__name__}: {msg}") from None
+
+
+def _feed(f, data):
+    """write data to the child's stdin and close it (a thread of expand); a child that exits early is not an error here"""
+    try:
+        f.write(data)
+    except (OSError, ValueError):
+        pass
+    finally:
+        try:
+            f.close()
+        except (OSError, ValueError):
+            pass
+
+
+def _drain(f, cap, box):
+    """read f to its end (a thread of expand), keep at most cap bytes and count all of them: box = [kept, count]. The
+    parent's memory for a child's stream is at most cap, whatever the child writes (f4_3 countercheck A3)"""
+    kept, n = [], 0
+    try:
+        while True:
+            b = f.read1(65536)
+            if not b:
+                break
+            if n < cap:
+                kept.append(b[:cap - n])
+            n += len(b)
+    except (OSError, ValueError):
+        pass
+    finally:
+        box[:] = [b"".join(kept), n]
+
+
+def expand(enc: bytes, reg=None, folder=CODECS, seconds=EXPAND_SECONDS, max_out=EXPAND_MAX_OUT) -> bytes:
+    """R7 and V2-c (P1.3): every reader gets the expansion, re-checked canonical, else Integrity (exit 4). The decoder runs
+    in a child interpreter (this file, `-I -B`, `--expand-child`) under RLIMIT_CPU = seconds and RLIMIT_AS = EXPAND_MEMORY,
+    a wall limit of seconds + 5 and an output cap of max_out bytes; a decoder past any bound, killed or failing is
+    Integrity: refuse beats serve. The child gets the registry and the folder from the parent, so it checks what the
+    parent would"""
+    try:
+        reg = reg if reg is not None else registry()
+        hdr = json.dumps({"reg": reg, "folder": str(folder), "max_out": int(max_out)}).encode("utf-8")
+        if not sys.executable:
+            raise Integrity("R9: no interpreter to run the bounded decoder")
+        p = subprocess.Popen([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--expand-child", str(int(seconds)),
+                              str(EXPAND_MEMORY)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except Integrity:
+        raise
+    except Exception as e:
+        raise Integrity(f"R9: the bounded decoder could not start: {type(e).__name__}") from None
+    boxes = ([], [])
+    ts = [threading.Thread(target=_feed, args=(p.stdin, hdr + b"\n" + enc), daemon=True),
+          threading.Thread(target=_drain, args=(p.stdout, int(max_out), boxes[0]), daemon=True),
+          threading.Thread(target=_drain, args=(p.stderr, EXPAND_ERR_CAP, boxes[1]), daemon=True)]
+    end = time.monotonic() + int(seconds) + 5
+    late = False
+    try:
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(max(0.0, end - time.monotonic()))
+        late = any(t.is_alive() for t in ts)
+        if not late:
+            try:
+                p.wait(max(0.0, end - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                late = True
+    except BaseException:
+        p.kill(); p.wait()
+        raise
+    if late:
+        p.kill(); p.wait()
+        for t in ts:
+            t.join(5)
+        raise Integrity(f"R9: the decoder exceeded {int(seconds) + 5} s of wall time: refused (V2-c)")
+    (out, nout), (err, _) = boxes
+    if p.returncode != 0:
+        why = err.decode("utf-8", "replace").strip().split("\n")[-1][:200] if err.strip() else ""
+        if p.returncode < 0:
+            why = f"stopped by signal {-p.returncode} (CPU {int(seconds)} s or memory bound) {why}".strip()
+        raise Integrity(f"R9: {why or f'decoder child rc {p.returncode}'}")
+    if nout > max_out:
+        raise Integrity(f"R9: the expansion exceeds {max_out} B: refused (V2-c)")
+    return out
+
+
+def _expand_child(argv):
+    """the child half of expand: set the bounds on itself, then _expand_here on stdin (a JSON header line, then the file)"""
+    try:
+        import resource
+        cpu, mem = int(argv[0]), int(argv[1])
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
+        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+    except (ImportError, IndexError, ValueError, OSError) as e:
+        print(f"INTEGRITY R9: the bounds could not be set ({type(e).__name__}): refused", file=sys.stderr)
+        return 4
+    try:
+        data = sys.stdin.buffer.read()
+        hdr, enc = data.split(b"\n", 1)
+        h = json.loads(hdr)
+        out = _expand_here(enc, h["reg"], Path(h["folder"]), int(h["max_out"]))
+    except Integrity as e:
+        print(f"INTEGRITY {str(e)[:400]}", file=sys.stderr); return 4
+    except BaseException as e:
+        print(f"INTEGRITY {type(e).__name__}", file=sys.stderr); return 4
+    sys.stdout.buffer.write(out)
+    return 0
+
+
+NAME_RULES = {"usage.jsonl": r"usage\.jsonl", "SEALS.jsonl": r"SEALS\.jsonl",
+              "engine-json": r"(GATE_.*|SNAPSHOT|MANIFEST|OUTCOME_.*)\.json"}
+
+
+def sealed_set(state):
+    """D-12: every file named in a SEALS.jsonl under the state folder (resolved paths); R5 never re-encodes them"""
+    out = set()
+    for dp, dn, fn in os.walk(state):
+        dn[:] = [d for d in dn if not d.startswith(".")]
+        if "SEALS.jsonl" in fn:
+            with open(os.path.join(dp, "SEALS.jsonl"), "rb") as f:
+                for l in f:
+                    try: v = json.loads(l).get("file")
+                    except (ValueError, AttributeError): continue
+                    if isinstance(v, str):
+                        out.add(os.path.realpath(v if os.path.isabs(v) else os.path.join(dp, v)))
+            out.add(os.path.realpath(os.path.join(dp, "SEALS.jsonl")))
+    return frozenset(out)
+
+
+def cli(rest, state=None):
+    op = rest[0] if rest else "check"
+    try:
+        if op == "check":                          # in-process, like encode: writer-side, not bounded (f4_3 A6, declared)
+            reg = registry()
+            for tag in reg:
+                load(tag, reg)
+            print(f"codecs {len(reg)} admitted; decisions: " + ", ".join(f"{k}={v[0]}" for k, v in DECISIONS.items()))
+            return 0
+        if op not in ("encode", "expand") or len(rest) < 2:
+            print("USAGE codec check | encode FILE TYPE | expand FILE", file=sys.stderr); return 2
+        if op == "encode":
+            if len(rest) < 3:
+                print("USAGE codec encode FILE TYPE: the record type is required (D-12)", file=sys.stderr); return 2
+            rtype = rest[2]
+            if rtype not in DECISIONS:
+                print(f"USAGE unknown record type {rtype}", file=sys.stderr); return 2
+            if rtype in NAME_RULES and not re.fullmatch(NAME_RULES[rtype], os.path.basename(rest[1])):
+                raise PermissionError(f"R3: {os.path.basename(rest[1])} is not a {rtype} file")
+            if not state:
+                raise PermissionError("R5: no state folder, so no SEALS.jsonl to check the sealed set against")
+            data = Path(rest[1]).read_bytes()
+            out = encode(rtype, data, sealed=sealed_set(state), path=os.path.realpath(rest[1]))
+        else:
+            out = expand(Path(rest[1]).read_bytes())
+        sys.stdout.buffer.write(out); return 0
+    except Integrity as e:
+        print(f"INTEGRITY {e}", file=sys.stderr); return 4
+    except (PermissionError, ValueError) as e:
+        print(f"REFUSED {e}", file=sys.stderr); return 1
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] != ["--expand-child"]:
+        print("USAGE pcodec.py is a module; `--expand-child CPU_S MEMORY_B` is expand's own child", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(_expand_child(sys.argv[2:]))
+#==== swarmer.sh: file extensions/propolis/engine/propolis.py ====
+#!/usr/bin/env python3
+"""propolis 1.0: pull-side context tools as a pure swarmer 5.3 extension (standard library only, no network).
+
+Navigation (the one engine, engine/nav.py; this file never ranks, reads or serves corpus bytes itself):
+  propolis find "<question>" [-k N]   L0 rows `addr TAB kind TAB bytes TAB state TAB title` (L-id by reference), k <= 10
+  propolis show <addr>                the exact bytes after a serve-time sha256 (5 STALE: run find again)
+  propolis map <path>                 the L0 map of one file
+  propolis check | audit | refresh | index [--cold] | why [<addr>] --realized <tsv> [--check]
+Chooser: choose <items.json> <reader> <target> <budget> [--model ID] [--lang L] [--index F]  (engine/certchoose.py)
+Maintenance: trace --gap3 F --gap1 F --slice14 F --plan F --closure F --acceptance F --contract F [--out D],
+codec check|encode FILE TYPE|expand FILE, measure, block [--lang L] [--navigation], purge.
+Standalone: python3 -I propolis.py --root R --state S <cmd> ...  (S = the swarmer state folder, paths.state_dir);
+as an extension: main(argv, ctx) with ctx = {swarm, root, lang, state, i18n}.
+Exit codes (SHARED_FORMATS §5): 0 ok, 1 negative or lint, 2 usage or out of bounds, 3 denied, 4 integrity, 5 stale,
+6 tool missing (python below 3.10 too), 7 internal.
+This file stays parsable by python 3.8: the engine is imported only after the version check."""
+import argparse
+import json
+import os
+import shutil
+import stat
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+
+VERSION = "1.0"
+FLOOR = (3, 10)          # one floor (PLAN_R4 E3 2-10, D3 (a)); below it: exit 6 with one line
+K_DEFAULT = 10           # nav.NAV["k"]; kept here so that build_parser works without the engine
+NAV_CMDS = {"find", "show", "map", "check", "audit", "why", "index", "refresh"}
+COMMANDS = ("find", "show", "map", "check", "audit", "refresh", "why", "index", "trace", "codec", "measure", "purge",
+            "block", "choose")
+STORE_KIDS = {".gitignore", "index", "log", "trace"}
+INDEX_KIDS = {"x", ".lock", "files.tsv", "JOIN_STAMP", "postings.tsv", "postings.delta"}
+
+
+def _nav():
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    import nav  # noqa: E402  (engine/nav.py, the L-engine slice)
+    return nav
+
+
+def _aliases(al, section, canon):
+    """the aliases of one canonical name in an alias table {commands, options, values} (swarmer aliases.py's shape);
+    al None or {} gives none. Command aliases never start with '-' (aliases.command_aliases)."""
+    names = ((al or {}).get(section) or {}).get(canon) or []
+    names = [names] if isinstance(names, str) else list(names)
+    return [a for a in names if a != canon and (section != "commands" or not a.startswith("-"))]
+
+
+def build_parser(al=None):
+    """the namespaces swarmer reads (cli_namespaces with an empty table, alias collisions); with an alias table `al`
+    (swarmer's {commands, options, values}, e.g. the i18n sections of it.json) every command and option alias parses to
+    its canonical name: ns.cmd is canonical, an option's dest is the canonical's. main() hands the navigation commands
+    to nav.main, which parses them again (E3 2-9)."""
+    ap = argparse.ArgumentParser(prog="propolis", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 allow_abbrev=False)
+    ap.add_argument("--root")
+    ap.add_argument("--state")
+    sp = ap.add_subparsers(dest="_cmd")
+    sp.required = True
+
+    def add(name):
+        q = sp.add_parser(name, aliases=_aliases(al, "commands", name), allow_abbrev=False)
+        q.set_defaults(cmd=name)
+        return q
+
+    def opt(q, name, **kw):
+        kw.setdefault("dest", name.lstrip("-").replace("-", "_"))
+        return q.add_argument(name, *_aliases(al, "options", name), **kw)
+
+    x = add("find"); x.add_argument("Q"); x.add_argument("-k", type=int, default=K_DEFAULT)
+    x = add("show"); x.add_argument("ADDR")
+    x = add("map"); x.add_argument("PATH")
+    add("check"); add("audit"); add("refresh")
+    x = add("why"); x.add_argument("ADDR", nargs="?"); opt(x, "--realized"); opt(x, "--check", action="store_true")
+    x = add("index"); opt(x, "--cold", action="store_true")
+    x = add("trace"); opt(x, "--lint", action="store_true"); opt(x, "--out")
+    for o in ("--gap3", "--gap1", "--slice14", "--plan", "--closure", "--acceptance", "--contract"):
+        opt(x, o)
+    x = add("codec"); x.add_argument("op", choices=["check", "encode", "expand"]); x.add_argument("FILE", nargs="?")
+    x.add_argument("TYPE", nargs="?")
+    add("measure"); add("purge")
+    x = add("block"); opt(x, "--lang", default="en"); opt(x, "--navigation", action="store_true")
+    x = add("choose"); x.add_argument("ARGS", nargs=argparse.REMAINDER)   # certchoose.py choose ITEMS READER TARGET BUDGET ...
+    return ap
+
+
+def split(argv):
+    """-> (root, state, cmd, rest): the global options, then the command word, then its own arguments"""
+    root = state = None
+    i = 0
+    while i < len(argv) and argv[i] in ("--root", "--state"):
+        if i + 1 >= len(argv):
+            raise ValueError("%s needs a value" % argv[i])
+        if argv[i] == "--root":
+            root = argv[i + 1]
+        else:
+            state = argv[i + 1]
+        i += 2
+    if i >= len(argv):
+        raise ValueError("a command is needed")
+    return root, state, argv[i], argv[i + 1:]
+
+
+def _own_store(d, files_head):
+    """a propolis store = SF §1 AND D-10 (N23): <d>/.gitignore a regular file of exactly `*\\n`, and index/files.tsv a
+    regular file starting with the engine's FILES_HEAD. Neither alone (a vendor `*` .gitignore, a copied files.tsv)"""
+    f = d / "index" / "files.tsv"
+    gi = d / ".gitignore"
+    try:
+        if os.path.islink(d / "index") or not stat.S_ISREG(os.lstat(f).st_mode):
+            return False
+        if not stat.S_ISREG(os.lstat(gi).st_mode) or os.path.getsize(gi) != 2:
+            return False
+        with open(gi, "rb") as h:
+            if h.read() != b"*\n":
+                return False
+        with open(f, "rb") as h:
+            return h.read(len(files_head)) == files_head
+    except OSError:
+        return False
+
+
+def purge(nav, state, swarm=None, lang="en"):
+    """D7: `extensions --remove propolis` keeps <state>/propolis/ (records are never deleted silently); purge removes it,
+    and refuses (1) anything that is not exactly a propolis store (D-4): refuse beats delete"""
+    d = nav.find_store(state, swarm, lang)
+    if d.is_symlink():
+        print("REFUSED purge: the store is a symlink", file=sys.stderr); return 1
+    if d.is_dir():
+        kids = {c.name for c in d.iterdir()}
+        idx = d / "index"
+        bare = (d / ".gitignore").is_file() and not (d / ".gitignore").is_symlink() \
+            and (d / ".gitignore").read_bytes() == b"*\n" and (
+                not idx.exists() or (idx.is_dir() and not idx.is_symlink() and {c.name for c in idx.iterdir()} <= INDEX_KIDS))
+        head = getattr(nav, "FILES_HEAD", "")
+        head = head.encode() if isinstance(head, str) else head
+        if (d / "extension.json").exists() or not (_own_store(d, head) or bare) or not kids <= STORE_KIDS:
+            print("REFUSED purge: not a propolis store", file=sys.stderr); return 1
+        shutil.rmtree(d)
+    print("purged %s/" % d.name); return 0
+
+
+def measure(nav, state, swarm=None, lang="en"):
+    p = nav.find_store(state, swarm, lang) / "log" / "reads.jsonl"
+    recs = []
+    if p.is_file() and not p.is_symlink():
+        for l in p.read_bytes().split(b"\n"):
+            if l:
+                try:
+                    r = json.loads(l)
+                except ValueError:
+                    continue
+                if isinstance(r, dict):
+                    recs.append(r)
+    b = sum(r.get("served_bytes", 0) for r in recs if isinstance(r.get("served_bytes", 0), int))
+    by = {}
+    for r in recs:
+        by[str(r.get("cmd"))] = by.get(str(r.get("cmd")), 0) + 1
+    print(json.dumps({"calls": len(recs), "by_cmd": by, "served_bytes": b, "tokens_at_2.38": round(b * 100 / 238),
+                      "note": "bill-eq needs the calls of both arms and the model row of PRICES.json (SHARED §8)"},
+                     sort_keys=True))
+    return 0
+
+
+def main(argv=None, ctx=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    ctx = dict(ctx or {})
+    if sys.version_info < FLOOR:
+        print("TOOL-MISSING python %d.%d or newer is needed" % FLOOR, file=sys.stderr); return 6
+    try:
+        root, state, cmd, rest = split(argv)
+    except ValueError as e:
+        print("USAGE %s" % e, file=sys.stderr); return 2
+    if cmd in ("-h", "--help"):
+        build_parser().print_help(); return 0
+    if ctx and (root or state):
+        print("USAGE --root/--state are not accepted inside swarmer: the corpus is the project's", file=sys.stderr); return 2
+    tr = ctx.get("i18n") or {}
+    rev = {a: c for c, al in tr.get("commands", {}).items() for a in al}
+    cmd = rev.get(cmd, cmd)
+    orev = {a: o for o, al in tr.get("options", {}).items() for a in al}
+    rest = [orev.get(x, x) for x in rest]                  # D-6: option aliases too (--da-zero = --cold)
+    root = root or ctx.get("root")
+    state = state or ctx.get("state")
+    lang = "it" if ctx.get("lang") == "it" else "en"       # the store's name when none exists (it: propoli)
+    swarm = ctx.get("swarm")
+    try:
+        if cmd == "choose":                                 # the L-id chooser (engine/certchoose.py, L-chooser)
+            sys.path.insert(0, str(HERE)) if str(HERE) not in sys.path else None
+            import certchoose
+            return certchoose.main(["choose", *rest])
+        if cmd in ("trace", "codec", "block"):
+            sys.path.insert(0, str(HERE)) if str(HERE) not in sys.path else None
+            import importlib
+            mod = importlib.import_module({"trace": "trace_ledger", "codec": "pcodec", "block": "pblock"}[cmd])
+            return mod.cli(rest, state)
+        if not root or not state:
+            print("USAGE --root and --state are needed outside swarmer (state = paths.state_dir)", file=sys.stderr)
+            return 2
+        nav = _nav()
+        if cmd in ("purge", "measure"):
+            try:
+                return (purge if cmd == "purge" else measure)(nav, state, swarm, lang)
+            except nav.NavError as e:
+                print(str(e), file=sys.stderr); return e.code
+        if cmd in NAV_CMDS:
+            return nav.main(["--root", str(root), "--state", str(state), "--lang", lang,
+                             "build" if cmd == "index" else cmd, *rest])
+        print("USAGE unknown command %s" % cmd, file=sys.stderr); return 2
+    except SystemExit as e:                                 # an argparse error inside a helper: its code, one line
+        return e.code if isinstance(e.code, int) else 2
+    except Exception as e:  # §5: never a traceback, never exit 1
+        print("INTERNAL %s: %s" % (type(e).__name__, str(e)[:200]), file=sys.stderr); return 7
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+#==== swarmer.sh: file extensions/propolis/engine/registry/codecs.tsv ====
+# propolis codecs; fields: tag, version, decoder_sha256, record_type
+us1	1	d229999db4d6121fd0e11112baf6e463808aab40113c7e5971aa8161220650db	usage.jsonl
+us2	2	7518a70a04ea094a91843bf786af7a2d4e4d7ab058e145117e8c83bba441d7c7	usage.jsonl
+us3	3	4d0c25a1a6090a4346d158f4908d5c25b5a5de1d3af5d778abf544d2910e6a39	usage.jsonl
+#==== swarmer.sh: file extensions/propolis/engine/trace_ledger.py ====
+"""propolis trace: the parity ledger (H-004 reformulated, criterion 1, 2, 9).
+
+SOURCES are DERIVED, not sealed by hand: every id the source text states anywhere (tables AND prose) by its id
+pattern, then checked against the count the source itself states. TRACE has one row per source id:
+  id  source  criterion  mechanism  component  class  stage  default  cert  test  state_or_reason
+class ∈ {L-id, L-rec, O, U, -}; stage ∈ {P0, P1, adapter, opt-in, oos, impossible, carried}; default ∈ {on, off}.
+lint refuses: a dropped id, an unknown id, an empty test-and-reason, an unknown class, a U row that is active
+(not opt-in/adapter/oos/impossible), an O or L-rec row on by default (no certificate), a derived count below the
+stated count."""
+import hashlib, json, re, sys
+from pathlib import Path
+
+# D-14 (N11), P1.0: the sources are arguments only; the shipped tree holds no path of the lab or of any machine
+SOURCES = ("gap3", "gap1", "slice14", "plan", "closure", "acceptance", "contract")
+FILES = {}
+
+
+def set_sources(given):
+    """given: {name: path} for the seven SOURCES -> None, or the list of what is missing (a name or a file)"""
+    FILES.clear()
+    miss = [f"--{k}" for k in SOURCES if not (given or {}).get(k)]
+    if miss:
+        return miss
+    FILES.update({k: Path(given[k]) for k in SOURCES})
+    bad = [str(p) for p in FILES.values() if not p.is_file()]
+    return bad or None
+
+
+COLS = ["id", "source", "criterion", "mechanism", "component", "class", "stage", "default", "cert", "test", "state"]
+CLASSES = {"L-id", "L-rec", "O", "U", "-"}
+STAGES = {"P0", "P1", "adapter", "opt-in", "oos", "impossible", "carried"}
+
+
+def sec(t, start, end=None):
+    t = t.split(start, 1)[1]
+    return t.split(end, 1)[0] if end else t
+
+
+def table(t, idrx):
+    out = {}
+    for l in t.split("\n"):
+        m = re.match(r"^\|\s*(" + idrx + r")\s*\|(.*)\|\s*$", l)
+        if m and m.group(1) not in out:
+            out[m.group(1)] = [c.strip() for c in m.group(2).split("|")]
+    return out
+
+
+def klass(s):
+    s = s.strip()
+    for pat, k in ((r"^L-id", "L-id"), (r"^L-rec", "L-rec"), (r"^L/U|^U\b|^U ", "U"), (r"^L\b", "L-id"),
+                   (r"^(external )?O", "O"), (r"^-+$|^—$", "-")):
+        if re.match(pat, s):
+            return k
+    return "U" if "U" in s.split()[:1] else "-"
+
+
+def stage_of(mech, comp, dep, k):
+    low = " ".join((mech, comp, dep)).lower()
+    if re.search(r"impossible|^none$", mech.lower()) or (mech.strip() in ("—", "none", "") and comp.strip() in ("none", "—")):
+        return "impossible"
+    if "adapter" in low and "api" in low or "adapters" in comp.lower():
+        return "adapter"
+    if k == "U":
+        return "opt-in"
+    if re.search(r"5\.3|\bs[123]\b|card|pipeline|convene|core", low) and "core (none)" not in low and "core (exists)" not in low:
+        return "P1"
+    return "P0"
+
+
+def derive():
+    """SOURCES: (source, id) from the whole texts, plus each source's stated count and where it is stated."""
+    rd = lambda k: FILES[k].read_text(encoding="utf-8")
+    g3 = rd("gap3"); g1 = rd("gap1")
+    plan = rd("plan"); clo = rd("closure")
+    acc = rd("acceptance"); s14 = rd("slice14")
+    con = rd("contract")
+    src = {}
+    src["gap3"] = sorted(table(sec(g3, "## Appendix A."), r"\d+"), key=int)
+    ids = set(re.findall(r"\bG(\d+)([a-z]?)\b", g1))
+    fam_with_items = {n for n, l in ids if l}
+    src["gap1"] = sorted({f"G{n}{l}" for n, l in ids if l} | {f"G{n}" for n, l in ids if not l and n not in fam_with_items},
+                         key=lambda x: (int(re.match(r"G(\d+)", x).group(1)), x))
+    src["plan"] = list(table(sec(plan, "## Appendix A."), r"[FN]\d+"))
+    src["closure"] = sorted(set(re.findall(r"\b(F-(?:0[1-9]|10))\b", clo)))
+    src["acc"] = list(table(acc, r"A\d+|A-reg|B\d+|B-reg|J\d+")) + sorted(set(re.findall(r"\b(K-(?:0[89]|1[0-2]))\b", acc)))
+    src["slice14"] = sorted(set(re.findall(r"^\| *(R\d\d) ", s14, re.M)))
+    src["user"] = sorted(set(re.findall(r"\b(U-[0-9a-f]{12})\b", con)))
+    ext = (Path(__file__).resolve().parent.parent / "docs" / "en" / "PROPOLIS.md").read_text(encoding="utf-8")
+    src["ext"] = sorted(set(re.findall(r"<!-- push:([a-z0-9-]+) -->", ext)))
+    stated = {
+        "gap3": (62, "gap-3 §2 unified catalog, Appendix A rows 1..62"),
+        "gap1": (int(re.search(r"\((G1-G11), (\d+) items\)", g1).group(2)), "gap-1 l.2 «G1-G11, 24 items»"),
+        "plan": (87, "PLAN «87-row function matrix» (contract criterion 1)"),
+        "closure": (10, "CLOSURE F-01..F-10"),
+        "acc": (10 + 14 + 7 + 5, "ACCEPTANCE A1-A9+A-reg, B1-B13+B-reg, J1-J7, K-08..K-12"),
+        "slice14": (70, "slice 14 Appendix R01-R70"),
+        "user": (4, "CONTRACT Inputs: 4 user decisions"),
+        "ext": (2, "the pushes the extension itself ships (PROPOLIS.md push markers): coordinator block, brief line"),
+    }
+    return src, stated, {"g3": g3, "g1": g1, "plan": plan, "acc": acc, "s14": s14}
+
+
+F_MAP = {  # slice 14 R42-R48 verdicts applied to F-01..F-10 (G-9)
+    "F-01": ("VALID (R42)", "chooser core (B3)", "selftest G3-G6' byte-identical with O certificates frozen before choose"),
+    "F-02": ("VALID, reclassified (R43): L on input; model reader needs an O cert except identity serving", "views bij rung", "A1 fresh-process decode + gap-4 O protocol"),
+    "F-03": ("VALID (R44)", "LF byte-offset table", "B-reg L1/L2"),
+    "F-04": ("VALID (R44): cost basis of output measurement", "measure", "recount of the 2 765 rows"),
+    "F-05": ("VALID (R44): 2.38 B/token, bounds in bytes", "measure units (B3)", "readers.json re-measure"),
+    "F-06": ("CHANGED (R45): L on content, U on output until K-10", "guard S2 (P1)", "N17/N19 + K-10 (class 5)"),
+    "F-07": ("VALID (R46)", "hooks S1-S3 (P1, 5.3 key)", "p1 regression: absent key byte-identical (T-P1)"),
+    "F-08": ("VALID (R46)", "edges (B1)", "B-reg"),
+    "F-09": ("CHANGED (R47): class column + O test per row", "trace ledger", "trace --lint + mutants (this file)"),
+    "F-10": ("CHANGED (R48): evals/ log, class output, key output_cert", "PROPOLIS_FORMATS", "check_shared.py + deviation list"),
+}
+USER = {"U-ba502923a762": "separate optional extension → extension.json, extensions --add propolis",
+        "U-b6462a8183f6": "near-lossless measured on output → class column + gap-4 certificate gate (B3)",
+        "U-2b1f6ffb8c2c": "at-source records where validated → pcodec registry (G-6)",
+        "U-cb0474257454": "navigation kept current → find/show/check (B1 owns freshness)"}
+
+
+def build():
+    src, stated, T = derive()
+    rows = []
+    g3 = table(sec(T["g3"], "## Appendix A."), r"\d+")
+    for i in src["gap3"]:
+        c = g3[i]   # technique, class, mechanism, component, depends, test
+        k = klass(c[1]); st = stage_of(c[2], c[3], c[4], k)
+        rows.append([f"gap3:{i}", "gap-3", "1", c[2], c[3], k, st, "off" if k in ("O", "L-rec") or st != "P0" else "on",
+                     "gap-4 O protocol (B3)" if k in ("O", "L-rec") else "round trip" if k == "L-id" else "-",
+                     c[5] or "-", c[1][:80] if st in ("impossible", "opt-in", "adapter") else "native"])
+    g1 = table(sec(T["g1"], "## Appendix A", "## Appendix B"), r"G\d+[a-z]?")
+    for i in src["gap1"]:
+        if i in g1:
+            c = g1[i]   # item, mechanism, evidence, class, component, native
+            k = klass(c[3].replace("O-authors", "O").replace("O by guarantee", "O"))
+            nat = c[5].lower()
+            st = "impossible" if nat.startswith("no") else "adapter" if "adapter" in nat else ("opt-in" if k == "U" else "P0")
+            rows.append([f"gap1:{i}", "gap-1", "1", c[1], c[4], k, st, "off", "gap-4 O protocol (B3)" if k in ("O", "L-rec") else "-",
+                         f"gap-4 tier for {i}", c[5][:80]])
+        else:   # a prose-only id (G11): kept, with the reason
+            rows.append([f"gap1:{i}", "gap-1", "1", "-", "-", "-", "oos", "off", "-", "",
+                         "stated only in prose (gap-1 §2): not searched beyond the name; reopen with a search slice"])
+    pl = table(sec(T["plan"], "## Appendix A."), r"[FN]\d+")
+    for i in src["plan"]:
+        c = pl[i]   # tool, function, mechanism, test, st
+        stc = c[-1].strip().lower()[:1]
+        rows.append([f"plan:{i}", "PLAN", "2", c[2], c[0], "L-id", {"n": "P0", "a": "adapter", "i": "impossible"}.get(stc, "carried"),
+                     "off", "-", c[3] or "-", f"PLAN st={c[-1]}"])
+    for i in src["closure"]:
+        v, comp, test = F_MAP[i]
+        rows.append([f"closure:{i}", "CLOSURE", "9", "-", comp, "-", "carried", "off", "-", test, v])
+    ac = table(T["acc"], r"A\d+|A-reg|B\d+|B-reg|J\d+")
+    for i in src["acc"]:
+        c = ac.get(i, ["", "class 1-5 question", ""])
+        rows.append([f"acc:{i}", "ACCEPTANCE", "9", c[0][:60], "B3" if i.startswith(("A", "K")) else "B1" if i.startswith("B") else "B2",
+                     "-", "carried", "off", "-", (c[1] or "rerun on the propolis pin")[:90], "updated, not dropped"])
+    s14 = table(T["s14"], r"R\d\d")
+    for i in src["slice14"]:
+        c = s14[i]   # item, earlier state, verdict, class, what changes
+        k = klass(c[3].split("->")[-1].replace("O-candidate", "O").strip()) if c[3] not in ("-", "") else "-"
+        rows.append([f"slice14:{i}", "slice 14", "9", c[0][:60], "per verdict", k,
+                     "opt-in" if k == "U" else "carried", "off", "gap-4 O protocol (B3)" if k in ("O", "L-rec") else "-",
+                     c[4][:80] or "-", c[2]])
+    for i in src["user"]:
+        rows.append([f"user:{i}", "CONTRACT", "2", USER.get(i, "-"), "propolis", "-", "carried", "off", "-", "T-P0 suite", "kept"])
+    EXT = {  # what enabling the extension pushes, with its class and default (f3 D6, §1.2)
+        "coordinator-block": ["the coordinator block in the 18 strategy skills (no navigation line: opt-in, PLAN_R4 §2)", "pblock",
+                              "-", "P0", "on", "-", "install_neutral (block exact, <= 600 B); O1 observational uptake",
+                              "on when the user enables the extension (extensions --add propolis)"],
+        "brief-line": ["the find/show line added to briefs (an added clause: L-rec, gap-4 §3.1)", "coordinator block",
+                       "L-rec", "opt-in", "off", "gap-4 tier P + T3a (class 5, user's yes)",
+                       "the tier P + T3a design of f3 MEASUREMENT_PLAN §3", "added only when a crossroads U record asks for it"],
+    }
+    for i in src["ext"]:
+        m, comp, k, stg, dflt, cert, test, why = EXT[i]
+        rows.append([f"ext:{i}", "PROPOLIS.md", "3", m, comp, k, stg, dflt, cert, test, why])
+    return src, stated, rows
+
+
+def lint(src, stated, rows):
+    ids = [f"{k}:{x}" for k, v in src.items() for x in v]
+    have = {r[0]: r for r in rows}
+    p = [f"dropped {i}" for i in ids if i not in have]
+    p += [f"unknown id {i}" for i in have if i not in set(ids)]
+    for i, r in have.items():
+        d = dict(zip(COLS, r))
+        if not d["test"].strip() and not d["state"].strip():
+            p.append(f"no test or reason {i}")
+        if d["class"] not in CLASSES or d["stage"] not in STAGES:
+            p.append(f"bad class/stage {i}: {d['class']}/{d['stage']}")
+        if d["class"] == "U" and d["stage"] not in ("opt-in", "adapter", "oos", "impossible", "carried"):
+            p.append(f"U active {i}")
+        if d["class"] in ("O", "L-rec") and d["default"] == "on":
+            p.append(f"uncertified default-on {i}")
+    p += [f"count {k}: derived {len(v)} < stated {stated[k][0]} ({stated[k][1]})" for k, v in src.items() if len(v) < stated[k][0]]
+    return p
+
+
+def tsv_esc(s):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import nav
+    return nav.tsv_esc(s)
+
+
+def render(src, rows):
+    text = "# propolis trace; fields: " + ", ".join(COLS) + "\n" + "".join("\t".join(tsv_esc(x) for x in r) + "\n" for r in rows)
+    srcs = "# propolis trace sources; fields: source, id\n" + "".join(f"{k}\t{tsv_esc(x)}\n" for k, v in src.items() for x in v)
+    return text, srcs
+
+
+def cli(rest, state=None):
+    """trace --gap3 F --gap1 F --slice14 F --plan F --closure F --acceptance F --contract F [--out D] [--lint]:
+    every source is an argument; without --out nothing is written (state is not used to find any source)"""
+    given, out = {}, None
+    i = 0
+    while i < len(rest):
+        o = rest[i]
+        if o == "--lint":
+            i += 1; continue
+        if not o.startswith("--") or i + 1 >= len(rest) or (o[2:] not in SOURCES and o != "--out"):
+            print("USAGE trace " + " ".join(f"--{k} FILE" for k in SOURCES) + " [--out DIR] [--lint]", file=sys.stderr)
+            return 2
+        if o == "--out": out = Path(rest[i + 1])
+        else: given[o[2:]] = rest[i + 1]
+        i += 2
+    miss = set_sources(given)
+    if miss:
+        print("SOURCES-MISSING " + "; ".join(miss[:3]), file=sys.stderr); return 2
+    src, stated, rows = build()
+    text, srcs = render(src, rows)
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "TRACE.tsv").write_text(text, encoding="utf-8")
+        (out / "SOURCES.tsv").write_text(srcs, encoding="utf-8")
+    for k, v in src.items():
+        print(f"{k:8} derived {len(v):3} stated {stated[k][0]:3} ({stated[k][1]})")
+    pr = lint(src, stated, rows)
+    print(f"rows {len(rows)} sha256 {hashlib.sha256(text.encode()).hexdigest()[:16]} problems {len(pr)}")
+    for x in pr[:20]:
+        print("  " + x)
+    return 0 if not pr else 1
+#==== swarmer.sh: file extensions/propolis/extension.json ====
+{
+ "name": "propolis",
+ "version": "1.0",
+ "requires": {
+  "swarmer": ">=5.3",
+  "extensions": {
+   "crossroads": ">=1.0"
+  }
+ },
+ "commands": {
+  "propolis": "engine/propolis.py"
+ },
+ "documents": [
+  "PROPOLIS.md",
+  "PROPOLIS_FORMATS.md"
+ ],
+ "skills": {
+  "propolis": "SKILL.md"
+ },
+ "coordinator": "PROPOLIS.md#coordinator",
+ "state": [
+  "propolis"
+ ],
+ "provides": {
+  "propolis/index/files.tsv": "the corpus index (sha256 at build, tsv_esc/2)",
+  "propolis/index/x": "L0 spans per x/ key: sha256(pnav-x4 TAB class TAB content sha256) (SF2-2)",
+  "propolis/index/postings.tsv": "the postings (pnav-p4), disposable",
+  "propolis/log/reads.jsonl": "read-log",
+  "propolis/trace/TRACE.tsv": "parity-trace"
+ }
+}
+#==== swarmer.sh: file extensions/propolis/i18n/en.json ====
+{
+ "skill_names": {
+  "propolis": "propolis"
+ },
+ "skill_description": {
+  "propolis": "Navigation over the unchanged files: find, show, map, check."
+ },
+ "skill_arguments": {
+  "propolis": "find|show|map|check ..."
+ },
+ "help": "EXTENSION propolis: navigation over the unchanged files (opt-in) and the L-id chooser\n  propolis <command>           find | show | map | check | audit | refresh | why | index | trace | codec\n                               | measure | block | purge | choose (`propolis --help`)\n",
+ "stale": "STALE: the file changed, run find again",
+ "commands": {
+  "propolis": [],
+  "find": [],
+  "show": [],
+  "map": [],
+  "check": [],
+  "index": [],
+  "trace": [],
+  "codec": [],
+  "measure": [],
+  "block": [],
+  "audit": [],
+  "why": [],
+  "purge": [],
+  "refresh": [],
+  "choose": []
+ },
+ "options": {
+  "--cold": [],
+  "--lint": []
+ },
+ "files": {
+  "propolis": "propolis",
+  "PROPOLIS.md": "PROPOLIS.md",
+  "PROPOLIS_FORMATS.md": "PROPOLIS_FORMATS.md"
+ }
+}
+#==== swarmer.sh: file extensions/propolis/i18n/it.json ====
+{
+ "skill_names": {
+  "propolis": "propolis"
+ },
+ "skill_description": {
+  "propolis": "Navigazione sui file invariati: find, show, map, check."
+ },
+ "skill_arguments": {
+  "propolis": "find|show|map|check ..."
+ },
+ "help": "ESTENSIONE propoli (propolis): navigazione sui file invariati (opzionale) e il selettore L-id\n  propoli (propolis) <comando>  trova (find) | mostra (show) | mappa (map) | controlla (check)\n                               | verifica (audit) | refresh | perche (why) | indicizza (index)\n                               | traccia (trace) | codec | misura (measure) | blocco (block) | svuota (purge)\n                               | scegli (choose) (`propoli --help`)\n",
+ "stale": "NON AGGIORNATO: il file è cambiato, rifai find",
+ "commands": {
+  "propolis": [
+   "propoli"
+  ],
+  "find": [
+   "trova"
+  ],
+  "show": [
+   "mostra"
+  ],
+  "map": [
+   "mappa"
+  ],
+  "check": [
+   "controlla"
+  ],
+  "index": [
+   "indicizza"
+  ],
+  "trace": [
+   "traccia"
+  ],
+  "codec": [],
+  "measure": [
+   "misura"
+  ],
+  "block": [
+   "blocco"
+  ],
+  "audit": [
+   "verifica"
+  ],
+  "why": [
+   "perche"
+  ],
+  "purge": [
+   "svuota"
+  ],
+  "refresh": [],
+  "choose": [
+   "scegli"
+  ]
+ },
+ "options": {
+  "--cold": [
+   "--da-zero"
+  ],
+  "--lint": []
+ },
+ "files": {
+  "propolis": "propoli",
+  "PROPOLIS.md": "PROPOLIS.md",
+  "PROPOLIS_FORMATS.md": "FORMATI_PROPOLIS.md"
+ }
+}
+#==== swarmer.sh: file extensions/propolis/tests/fixtures/pj4.json ====
+{
+ "schema": "propolis-pj4/1",
+ "about": "P-J4 (PLAN_R4 E6): NOTE_1 under every localized name, without git. Derived crossroads files are present as if force-tracked (git add -f past the store's own .gitignore); en and it installs; both crossroads store names in en; both propolis store names refused. Planted words: zqrec (records), zqderived (derived), zqtext (corpus), zqother (a non-derived folder under the state).",
+ "installs": {
+  "it": {
+   "state": ".sciame",
+   "swarm": "sciame",
+   "files": {
+    "a.md": "# A\nzqtext seal text\n",
+    "sciame/extensions/crossroads/i18n/it.json": "{\"files\": {\"crossroads\": \"incroci\"}}\n",
+    ".sciame/incroci/.gitignore": "view/\nlog/\nstage/\n",
+    ".sciame/incroci/records/U-000000000001.md": "# U\nzqrec record text\n",
+    ".sciame/incroci/view/planted.md": "# derived\nzqderived view\n",
+    ".sciame/incroci/log/planted.md": "# derived\nzqderived log\n",
+    ".sciame/incroci/stage/planted.md": "# derived\nzqderived stage\n",
+    ".sciame/2026-conv/CONTRACT.md": "# C\nzqother contract text\n"
+   }
+  },
+  "en": {
+   "state": ".swarmer",
+   "swarm": "swarmer",
+   "files": {
+    "a.md": "# A\nzqtext seal text\n",
+    ".swarmer/crossroads/.gitignore": "view/\nlog/\nstage/\n",
+    ".swarmer/crossroads/records/U-000000000002.md": "# U\nzqrec record text\n",
+    ".swarmer/crossroads/view/planted.md": "# derived\nzqderived view\n",
+    ".swarmer/crossroads/log/planted.md": "# derived\nzqderived log\n",
+    ".swarmer/crossroads/stage/planted.md": "# derived\nzqderived stage\n",
+    ".swarmer/incroci/.gitignore": "view/\nlog/\nstage/\n",
+    ".swarmer/incroci/records/U-000000000003.md": "# U\nzqrec inherited record\n",
+    ".swarmer/incroci/view/planted.md": "# derived\nzqderived inherited view\n",
+    ".swarmer/incroci/stage/planted.md": "# derived\nzqderived inherited stage\n",
+    ".swarmer/2026-conv/CONTRACT.md": "# C\nzqother contract text\n"
+   }
+  }
+ },
+ "derived_dirs": ["view", "log", "stage"],
+ "crossroads_names": ["crossroads", "incroci"],
+ "store_names": {"en": "propolis", "it": "propoli"}
+}
+#==== swarmer.sh: file extensions/propolis/tests/run.py ====
+#!/usr/bin/env python3
+"""propolis tests: the one runner of the shipped tree (P1.1, PLAN_R4 §1 and §3; stdlib only, Python >= 3.10).
+
+It joins the owners' suites that run without a lab or a clone (B1's engine checks, B2's skeleton checks, B3's chooser
+checks), P-J1 (E5: the lint «XVER = SF current», with its selftest), P-J4 (E6: tests/fixtures/pj4.json, force-tracked
+derived files, en and it, both stores, no git) and the ports of the owners' lab harnesses that P1.2 re-runs on M1
+(group port: H-001 Q1-Q4 = N3, N4, N6, D-H1 with --sweep off; Q7 and the forged deltas; forged.py; H-023 N21, N23).
+The modules are found by relative path from this file (../engine), so the runner tests the tree it sits in, or --ext.
+
+usage: python3 -I -B tests/run.py [--ext DIR] [--work DIR] [--swarm DIR] [--only G[,G]] [--list] [--json FILE]
+                                  [--python EXE[,EXE]] [--floor EXE[,EXE]] [--git]
+  groups: seal, pj1, engine, pj4, skeleton, chooser, port
+  --python: run the whole suite once per interpreter (each as `EXE -I -B run.py ...`) and report per interpreter; an
+            interpreter below 3.10 must exit 6 with one line (FLOOR-OK). --floor: the < 3.10 interpreters K6 runs.
+  --git: allow the cases that need a git work tree (N21 inside git); they run `git init` in a throwaway fixture only.
+exits: 0 no FAIL (PASS, SKIP and XFAIL allowed); 1 at least one FAIL; 2 usage; 6 Python < 3.10; 7 internal error.
+With --python: 0 when every interpreter >= 3.10 has 0 FAIL and 0 XFAIL and every one below exits 6; else 1.
+A case whose module is absent is SKIP and names the slice that owns it. No case is bound to a known fix at P1.1 (A3 and
+A4 are plain cases now). Writes only under --work (default: a fresh temporary folder, removed).
+"""
+import sys
+
+if sys.version_info < (3, 10):
+    sys.stderr.write("propolis tests: Python >= 3.10 is required\n")
+    sys.exit(6)
+
+import ast, hashlib, json, os, re, shutil, subprocess, tempfile, time, traceback  # noqa: E401,E402
+from pathlib import Path  # noqa: E402
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+
+# P-J1: the x/ key class version that is current. PLAN_R4 §1 keeps B1's pnav-x4 (NFC terms); the SF/2 addendum (coordinator,
+# P1.1) makes pnav-x4 SF's current value. One constant: when a later addendum names another value, change it here.
+SF_XVER = "pnav-x4"
+XTAG = re.compile(r"\bpnav-x[0-9]+\b")
+XVER_ASSIGN = re.compile(r"""^\s*XVER\s*=\s*["']([^"']*)["']""")
+XALLOW = re.compile(r"(?i)\bmoves? from\b|refus|instead of|supersed|\bold\b")      # J1 SF2-2's own allowance
+
+# the deny list the contract requires in nav.py: B2's 16 names and the five api-key patterns of U-b81acd029907
+DENY_B2 = [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*",
+           ".netrc", ".npmrc", ".pypirc", ".git-credentials", "credentials", "secrets.*"]
+DENY_KEYS = ["*api_key*", "*apikey*", "*_key.txt", "*token*", "*secret*"]
+# network and provider modules that must never be imported by the shipped tree
+NET = ("http", "urllib.request", "urllib3", "socket", "ssl", "ftplib", "smtplib", "telnetlib", "xmlrpc", "requests",
+       "httpx", "aiohttp", "anthropic", "openai", "google.generativeai", "google.genai", "mistralai", "cohere", "ollama")
+# S1 is deny by default (P1.2 f4): an import passes only if its top module is in this stdlib allow-list (none of it opens a
+# connection) or is a shipped engine module; NET above stays as a second, explicit deny. Widen STDLIB_OK only by a reviewed
+# edit of this line.
+STDLIB_OK = frozenset("argparse ast contextlib datetime errno fcntl fnmatch fractions hashlib heapq importlib json math "
+                      "msvcrt os pathlib re resource shutil stat subprocess symtable sys tempfile threading time unicodedata".split())
+# computed imports: every call below is listed by S1; it passes only at a declared (file, call) pair, else FAIL
+DYN_CALLS = ("__import__", "import_module", "spec_from_file_location", "spec_from_loader", "exec_module", "load_module",
+             "load_source", "run_module", "run_path")
+# DYN_OK: (file, call) -> reason; each pair is allowed once (a second call of the same pair is a hit, f4 countercheck A1 g),
+# and an import_module/__import__ argument must be a literal shipped module or a literal dict of them (DYN_ARG_LOCAL)
+DYN_OK = {("engine/propolis.py", "import_module"): "a literal dict of three shipped modules: trace_ledger, pcodec, pblock",
+          ("engine/pcodec.py", "spec_from_file_location"): "a codec file engine/codecs/<tag>.py (shipped, scanned here)",
+          ("engine/pcodec.py", "exec_module"): "the same codec module",
+          ("engine/certchoose.py", "spec_from_file_location"): "engine/navlink.py (shipped, scanned here)",
+          ("engine/certchoose.py", "exec_module"): "the same navlink module"}
+# programs that talk to a network: a string constant equal to one of them in a shipped .py is a FAIL (argv such as ['curl'])
+NET_ARGV = frozenset("curl wget ssh scp sftp nc ncat netcat telnet ftp rsync socat".split())
+DYN_ARG_LOCAL = ("import_module", "__import__")
+# f4 revision (countercheck A1 a-f): names that run code from a string, reached by any path (called, aliased or by attribute);
+# a shell (os.system/os.popen/shell=True); a git subcommand that talks to a remote; a URL scheme; Python in a string constant
+EXEC_NAMES = frozenset(("exec", "eval", "compile", "__builtins__", "builtins"))
+SHELL_CALLS = frozenset(("system", "popen", "spawnl", "spawnlp", "spawnv", "spawnvp", "execl", "execlp", "execv", "execvp",
+                         "execve", "execvpe", "startfile"))
+GIT_NET = frozenset("fetch clone push pull ls-remote submodule remote archive request-pull send-email".split())
+URL_RX = re.compile(r"(?i)\b(?:https?|ftp|ssh|git|rsync|wss?)://")
+
+SLICE = {"engine": "L-engine", "pj4": "L-engine", "skeleton": "L-skeleton", "chooser": "L-chooser", "seal": "L-tests",
+         "pj1": "L-tests", "port": "L-engine"}
+CASES = []
+
+
+class Skip(Exception):
+    pass
+
+
+def case(group, cid, needs=(), known=None):
+    def deco(f):
+        CASES.append({"group": group, "id": cid, "needs": tuple(needs), "known": known, "f": f, "doc": (f.__doc__ or "").strip()})
+        return f
+    return deco
+
+
+class Ctx:
+    def __init__(self, ext, work, swarm, floor=(), allow_git=False):
+        self.ext, self.work, self.swarm, self.floor, self.allow_git = ext, work, swarm, list(floor), allow_git
+        self.eng = ext / "engine"
+        self.env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(work), GIT_CONFIG_GLOBAL=os.devnull,
+                        GIT_CONFIG_NOSYSTEM="1", LC_ALL="C.UTF-8", PYTHONDONTWRITEBYTECODE="1")
+        self.n = 0
+
+    def tmp(self, name):
+        self.n += 1
+        d = self.work / f"{self.n:03d}_{name}"
+        d.mkdir(parents=True)
+        return d
+
+    def py(self, *args, cwd=None, timeout=120, exe=None):
+        r = subprocess.run([exe or sys.executable, "-I", "-B", *map(str, args)], capture_output=True, timeout=timeout,
+                           env=self.env, cwd=str(cwd or self.work))
+        return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+    def nav(self, root, state, *args, timeout=120):
+        return self.py(self.eng / "nav.py", "--root", root, "--state", state, *args, timeout=timeout)
+
+    def pyc(self, code, timeout=120):
+        """run code with the engine folder first on sys.path (the relative import of the shipped modules)"""
+        pre = f"import sys; sys.path.insert(0, {str(self.eng)!r}); sys.dont_write_bytecode = True\n"
+        return self.py("-c", pre + code, timeout=timeout)
+
+
+def plant(root, files):
+    for rel, text in files.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(text.encode("utf-8"))
+
+
+def wcopy(src, dst):
+    """a writable throwaway copy (the tree under test may be read-only)"""
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("tests", "__pycache__"), copy_function=shutil.copyfile)
+    for p in [dst, *dst.rglob("*")]:
+        os.chmod(p, 0o700 if p.is_dir() else 0o600)
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def shipped_files(ext, suffixes=None):
+    out = []
+    for p in sorted(ext.rglob("*")):
+        rel = p.relative_to(ext)
+        if not p.is_file() or rel.parts[0] == "tests" or "__pycache__" in rel.parts:
+            continue
+        if suffixes is None or p.suffix in suffixes:
+            out.append(p)
+    return out
+
+
+def shipped_tests(ext):
+    """the files under tests/ (they ship with the extension), __pycache__ excluded"""
+    t = ext / "tests"
+    return sorted(p for p in t.rglob("*") if p.is_file() and "__pycache__" not in p.relative_to(ext).parts) if t.is_dir() else []
+
+
+def files_tsv(state):
+    fs = sorted(Path(state).glob("*/index/files.tsv"))
+    if len(fs) != 1:
+        return None, fs
+    rows = fs[0].read_bytes().decode("utf-8", "surrogateescape").split("\n")[1:]
+    return [r.split("\t")[0] for r in rows if r], fs
+
+
+# ------------------------------------------------------------------------------------------------------------- seal
+def _netmod(m):
+    return any(m == x or m.startswith(x + ".") for x in NET)
+
+
+def s1_scan(ext, files, local):
+    """S1's rule on files: (hits, computed). An import passes only if its top module is in STDLIB_OK or `local` (the shipped
+    engine module names) and no dotted name it binds is in NET (`from urllib import request` binds urllib.request); a
+    relative import must name a local module; every DYN_CALLS call is listed in `computed` and is a hit unless its
+    (file, call) pair is in DYN_OK; importing a DYN_CALLS name by `from … import` (an alias the scan cannot follow), a
+    reference to one that is not called, and a call to exec/eval are hits; so is a string constant in NET_ARGV"""
+    hits, computed = [], []
+    for p in files:
+        rel = str(p.relative_to(ext))
+        try:
+            tree = ast.parse(p.read_bytes(), rel)
+        except SyntaxError as e:
+            hits.append(f"{rel}: unparsable {e.lineno}")
+            continue
+        called = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+        seen = {}
+        for n in ast.walk(tree):
+            bad = []
+            if isinstance(n, ast.Name) and n.id in EXEC_NAMES or isinstance(n, ast.Attribute) and n.attr in EXEC_NAMES - {"compile"}:
+                bad.append(f"code from a string: {n.id if isinstance(n, ast.Name) else n.attr}")
+            if isinstance(n, ast.Call) and isinstance(n.func, (ast.Name, ast.Attribute)):
+                fn = n.func.id if isinstance(n.func, ast.Name) else n.func.attr
+                if fn in SHELL_CALLS:
+                    bad.append(f"shell or exec call {fn}")
+                if any(k.arg == "shell" and not (isinstance(k.value, ast.Constant) and k.value.value is False) for k in n.keywords):
+                    bad.append("shell= not literally False")
+            if isinstance(n, ast.Import):
+                for a in n.names:
+                    if a.name.split(".")[0] not in STDLIB_OK | local or _netmod(a.name):
+                        bad.append(f"import {a.name}")
+            elif isinstance(n, ast.ImportFrom):
+                mod = n.module or ""
+                top = mod.split(".")[0]
+                if (n.level and top not in local) or (not n.level and top not in STDLIB_OK | local) or _netmod(mod):
+                    bad.append(f"from {'.' * n.level}{mod} import")
+                for a in n.names:
+                    if _netmod(f"{mod}.{a.name}"):
+                        bad.append(f"from {mod} import {a.name}")
+                    if a.name in DYN_CALLS:
+                        bad.append(f"from {mod} import {a.name} (aliased computed import)")
+            elif isinstance(n, ast.Call):
+                f = n.func
+                name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+                if name in DYN_CALLS:
+                    computed.append(f"{rel}:{n.lineno} {name}")
+                    seen[(rel, name)] = seen.get((rel, name), 0) + 1
+                    if (rel, name) not in DYN_OK:
+                        bad.append(f"computed import {name} (undeclared)")
+                    elif seen[(rel, name)] > 1:
+                        bad.append(f"computed import {name} (declared once, called again)")
+                    if name in DYN_ARG_LOCAL and not _local_arg(n.args[0] if n.args else None, local):
+                        bad.append(f"computed import {name} of a module not literally shipped")
+            elif isinstance(n, (ast.Name, ast.Attribute)) and id(n) not in called:
+                name = n.id if isinstance(n, ast.Name) else n.attr
+                if name in DYN_CALLS:
+                    bad.append(f"reference to {name} not called (escapes the scan)")
+            elif isinstance(n, ast.Constant) and isinstance(n.value, str):
+                bad += _str_net(n.value, local)
+            hits += [f"{rel}:{getattr(n, 'lineno', 0)} {b}" for b in bad]
+    return hits, computed
+
+
+def _local_arg(a, local):
+    """an import_module/__import__ argument names a shipped module literally: a str constant, or a literal dict of them
+    subscripted"""
+    if isinstance(a, ast.Constant) and isinstance(a.value, str):
+        return a.value.split(".")[0] in local
+    if isinstance(a, ast.Subscript) and isinstance(a.value, ast.Dict):
+        return all(isinstance(v, ast.Constant) and isinstance(v.value, str) and v.value.split(".")[0] in local
+                   for v in a.value.values)
+    return False
+
+
+def _str_net(s, local):
+    """S1 on a string constant: a network program as its first token (any path), a git network subcommand alone or after
+    «git», a URL scheme, or Python source whose imports fail S1's import rule (a `-c` child)"""
+    bad, toks = [], s.split()
+    if toks and toks[0].replace("\\", "/").rsplit("/", 1)[-1] in NET_ARGV:
+        bad.append(f"network program {toks[0]!r}")
+    if s in GIT_NET or len(toks) > 1 and toks[0].rsplit("/", 1)[-1] == "git" and toks[1] in GIT_NET:
+        bad.append(f"git network subcommand {s[:40]!r}")
+    if URL_RX.search(s):
+        bad.append(f"URL {s[:40]!r}")
+    if "import" in s:
+        try:
+            sub = ast.parse(s)
+        except (SyntaxError, ValueError):
+            sub = None
+        for m in ast.walk(sub) if sub else ():
+            names = [a.name for a in m.names] if isinstance(m, ast.Import) else [m.module or ""] if isinstance(m, ast.ImportFrom) else []
+            bad += [f"import {x} in a string" for x in names if x.split(".")[0] not in STDLIB_OK | local or _netmod(x)]
+    return bad
+
+
+S1_PROBES = {"socket": "import socket\n", "from_urllib": "from urllib import request\n", "imaplib": "import imaplib\n",
+             "alias_import_module": "from importlib import import_module as im\nim('socket')\n",
+             "asyncio": "import asyncio\n", "curl_argv": "import subprocess\nsubprocess.run(['curl', 'x'])\n",
+             "dunder_import": "m = __import__('so' + 'cket')\n", "undeclared_import_module": "import importlib\nimportlib.import_module('x')\n",
+             "escaped_ref": "import importlib\nf = importlib.import_module\n", "exec": "exec('import socket')\n",
+             "relative": "from .. import x\n", "provider": "import anthropic\n",
+             # f4 countercheck A1 a-g
+             "a_builtins_exec": "__builtins__.exec('import socket')\n", "b_exec_alias": "e = exec\ne('import socket')\n",
+             "c_curl_path": "import subprocess\nsubprocess.run(['/usr/bin/curl', 'x'])\n",
+             "d_os_system": "import os\nos.system('curl http://x')\n",
+             "e_git_ls_remote": "import subprocess\nsubprocess.run(['git', 'ls-remote', 'https://x/y'])\n",
+             "f_child_python": "import subprocess, sys\nsubprocess.run([sys.executable, '-c', 'import socket'])\n",
+             "g_import_module_socket": "import importlib\nimportlib.import_module('socket')\n"}
+
+
+def local_modules(ext, files):
+    """the module names an absolute or relative import may resolve to locally: the stems of engine/*.py only (K-001: a
+    codecs/ stem is not on sys.path, so `import imaplib` beside an engine/codecs/imaplib.py still loads the stdlib one;
+    codecs are reached only by pcodec's load, which S5 checks)"""
+    return {p.stem for p in files if p.parent == ext / "engine" and p.suffix == ".py"}
+
+
+@case("seal", "S1-no-network")
+def s1(c):
+    """0 network or provider imports in the shipped .py files (contract; U-987f727e131d), deny by default: every import is
+    in STDLIB_OK or a shipped engine module, every computed import is listed and declared in DYN_OK (s1_scan); the stdlib
+    allow-list is checked against sys.stdlib_module_names. Scope: the shipped code, not tests/ (U-476d868b3d22); `local` is the
+    engine/*.py stems only (K-001). Selftest: each of 19 probes (f3 H-002 A3, f4 A1 a-g), planted alone in an engine copy,
+    gives >= 1 hit; the K-001 shadow (`import imaplib` with an engine/codecs/imaplib.py planted) gives >= 1; the plain copy
+    gives 0"""
+    assert STDLIB_OK <= set(sys.stdlib_module_names) and not any(_netmod(m) for m in STDLIB_OK), \
+        f"STDLIB_OK not stdlib or networked: {sorted(m for m in STDLIB_OK if m not in sys.stdlib_module_names or _netmod(m))}"
+    files = shipped_files(c.ext, {".py"})
+    local = local_modules(c.ext, files)
+    hits, computed = s1_scan(c.ext, files, local)
+    st = c.tmp("s1self")
+    (st / "engine" / "codecs").mkdir(parents=True)
+    got = {}
+    for k, v in S1_PROBES.items():
+        f = st / "engine" / f"probe_{k}.py"
+        f.write_text(v, "utf-8")
+        got[k] = len(s1_scan(st, [f], local)[0])
+    shadow, probe = st / "engine" / "codecs" / "imaplib.py", st / "engine" / "probe_shadow.py"
+    shadow.write_text("x = 1\n", "utf-8")
+    probe.write_text("import imaplib\n", "utf-8")
+    sfiles = [shadow, probe]
+    got["k001_codecs_shadow"] = len(s1_scan(st, sfiles, local_modules(st, sfiles))[0])
+    blind = [k for k, v in got.items() if v < 1]
+    assert not hits and not blind, f"{len(hits)} hits: {hits[:6]}; selftest probes with 0 hits: {blind}"
+    return f"{len(files)} files, 0 hits; computed imports (declared) {computed}; selftest {len(got)}/{len(got)} probes caught"
+
+
+def registry_hits(eng):
+    """S5's rule on an engine folder: every row of registry/codecs.tsv has 4 fields, a tag matching [a-z0-9]+, and
+    codecs/<tag>.py at the registry's sha256; every codecs/*.py is registered. Revision (counterchecks A4, A5): a tag
+    appears once, and codecs/<tag>.py is a regular file, not a symlink"""
+    hits, tags = [], set()
+    reg = eng / "registry" / "codecs.tsv"
+    for i, l in enumerate(reg.read_text("utf-8").split("\n"), 1):
+        if not l or l.startswith("#"):
+            continue
+        f = l.split("\t")
+        if len(f) != 4:
+            hits.append(f"codecs.tsv:{i} {len(f)} fields")
+            continue
+        tag, dsha = f[0], f[2]
+        if not re.fullmatch(r"[a-z0-9]+", tag):
+            hits.append(f"codecs.tsv:{i} tag {tag[:40]!r} is not [a-z0-9]+")
+            continue
+        if tag in tags:
+            hits.append(f"codecs.tsv:{i} tag {tag!r} registered twice")
+        tags.add(tag)
+        cf = eng / "codecs" / f"{tag}.py"
+        if cf.is_symlink():
+            hits.append(f"codecs.tsv:{i} codecs/{tag}.py is a symlink")
+        elif not cf.is_file() or sha(cf.read_bytes()) != dsha:
+            hits.append(f"codecs.tsv:{i} codecs/{tag}.py absent or not at the registry sha256")
+    hits += [f"codecs/{p.name} not in the registry" for p in sorted((eng / "codecs").glob("*.py")) if p.stem not in tags]
+    return hits
+
+
+@case("seal", "S5-codec-registry", ("engine/pcodec.py", "engine/registry/codecs.tsv"))
+def s5(c):
+    """K-001 V-registry: the codec registry names only files in codecs/ at their sha256 (registry_hits), and pcodec itself
+    refuses a tag that is not [a-z0-9]+, both in load and when reading the registry. Selftest on a copy: a row whose tag
+    leaves codecs/ (`../../../../outside`, with that file planted), a row at a wrong sha and an unregistered codec file each
+    give >= 1 hit; the plain copy gives 0. Revision (A4, A5): a codec that is a symlink to a file outside codecs/ (registered
+    at that file's sha) and a second row for a registered tag each give >= 1 hit, and pcodec refuses both (load, registry)"""
+    hits = registry_hits(c.eng)
+    base = c.tmp("s5self")
+    got = {}
+    for k in ("plain", "dotdot", "badsha", "unregistered", "symlink", "duplicate"):
+        e = base / k / "engine"
+        wcopy(c.eng, e)
+        reg = e / "registry" / "codecs.tsv"
+        row = reg.read_text("utf-8").rstrip("\n").split("\n")[-1].split("\t")
+        if k == "dotdot":
+            out = base / k / "outside.py"
+            out.write_text("import json\n", "utf-8")
+            with open(reg, "a", encoding="utf-8") as f:
+                f.write(f"../../../../outside\t99\t{sha(out.read_bytes())}\t{row[3]}\n")
+        elif k == "badsha":
+            reg.write_text(reg.read_text("utf-8").replace(row[2], "0" * 64), "utf-8")
+        elif k == "unregistered":
+            (e / "codecs" / "zz9.py").write_text("import json\n", "utf-8")
+        elif k == "symlink":
+            out = base / k / "outside.py"
+            out.write_bytes((e / "codecs" / f"{row[0]}.py").read_bytes())
+            (e / "codecs" / "zz8.py").symlink_to(out)
+            with open(reg, "a", encoding="utf-8") as f:
+                f.write(f"zz8\t98\t{sha(out.read_bytes())}\t{row[3]}\n")
+        elif k == "duplicate":
+            with open(reg, "a", encoding="utf-8") as f:
+                f.write("\t".join([row[0], "97", row[2], "engine-json"]) + "\n")
+        got[k] = len(registry_hits(e))
+    code = ("import pcodec as PC\nfrom pathlib import Path\n"
+            "def refused(f):\n    try:\n        f(); return 0\n    except (PermissionError, ValueError):\n        return 1\n"
+            "reg = PC.registry(); reg['../x'] = dict(reg[sorted(reg)[0]])\n"
+            f"bad = Path({str(base / 'dotdot' / 'engine' / 'registry' / 'codecs.tsv')!r})\n"
+            f"sl = Path({str(base / 'symlink' / 'engine')!r}); dup = Path({str(base / 'duplicate' / 'engine')!r})\n"
+            "r_sym = refused(lambda: PC.load('zz8', PC.registry(sl / 'registry' / 'codecs.tsv'), sl / 'codecs'))\n"
+            "r_dup = refused(lambda: PC.registry(dup / 'registry' / 'codecs.tsv'))\n"
+            "print(refused(lambda: PC.load('../x', reg)), refused(lambda: PC.registry(bad)), r_sym, r_dup, len(PC.registry()))")
+    rc, out, err = c.pyc(code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    r_load, r_reg, r_sym, r_dup, n = map(int, out.split())
+    want = {"plain": 0, "dotdot": 1, "badsha": 1, "unregistered": 1, "symlink": 1, "duplicate": 1}
+    sel = {k: (v >= 1) == (want[k] >= 1) for k, v in got.items()}
+    assert not hits and all(sel.values()) and (r_load, r_reg, r_sym, r_dup) == (1, 1, 1, 1), \
+        f"hits {hits}; selftest {got} (want {want}); pcodec refuses ../ in load {r_load}, in the registry {r_reg}, " \
+        f"a symlinked codec {r_sym}, a duplicate tag {r_dup}"
+    return f"{n} codecs, 0 hits; selftest {got}; pcodec refuses a ../ tag (load, registry), a symlink, a duplicate tag"
+
+
+@case("seal", "S2-parse")
+def s2(c):
+    """every shipped .py parses on this interpreter; the entry file engine/propolis.py also as Python 3.8 (exit-6 floor)"""
+    bad = []
+    files = shipped_files(c.ext, {".py"})
+    if not files:
+        raise Skip("no shipped .py file")
+    for p in files:
+        try:
+            ast.parse(p.read_bytes(), str(p))
+        except SyntaxError as e:
+            bad.append(f"{p.relative_to(c.ext)}:{e.lineno}")
+    entry = c.eng / "propolis.py"
+    if entry.is_file():
+        try:
+            ast.parse(entry.read_bytes(), str(entry), feature_version=(3, 8))
+        except SyntaxError as e:
+            bad.append(f"engine/propolis.py not 3.8-parsable: line {e.lineno}")
+    assert not bad, bad
+    return f"{len(files)} files parse" + ("; entry 3.8-parsable" if entry.is_file() else "; no entry file")
+
+
+@case("seal", "S3-import")
+def s3(c):
+    """every engine module imports by relative path, with -I -B (M0 builds)"""
+    mods = sorted(p.stem for p in c.eng.glob("*.py")) if c.eng.is_dir() else []
+    if not mods:
+        raise Skip("no engine/*.py")
+    rc, out, err = c.pyc("import importlib\nfor m in %r: importlib.import_module(m)\nprint('ok')" % (mods,))
+    assert rc == 0 and out.strip() == "ok", f"rc {rc}: {err.strip()[-300:]}"
+    return f"{len(mods)} modules: {', '.join(mods)}"
+
+
+PROSE = ("docs", "i18n")         # natural-language trees: several role ids are ordinary Italian words
+B0, B1 = r"(?<![A-Za-z0-9])", r"(?![A-Za-z0-9])"     # an id is bounded by non-alphanumerics: «-», «_», quotes and spaces count
+
+
+def role_id_rx(ids):
+    """(code, prose, m1), all three case-insensitive. code = any id bounded by non-alphanumerics, so «swarmer-<id>»,
+    «<nn>-<id>», «f3_<id>» and «<Id>» all count; prose = the contexts in which an id names a role: «swarmer-<id>», a phase
+    «f<n>[_<n>]<space, _ or -><id>», a numbered folder «<nn>-<id>»; m1 = M1's S4 rule verbatim, applied to every file, so
+    the lint is a superset of M1's by construction"""
+    alt = "(?:" + "|".join(map(re.escape, sorted(ids, key=len, reverse=True))) + ")"
+    code = re.compile(r"(?i)" + B0 + alt + B1)
+    prose = re.compile(r"(?i)" + B0 + r"(?:swarmer-|f\d+(?:_\d+)?[ _-]|\d\d-)" + alt + B1)
+    m1 = re.compile(r"(?<![\w-])swarmer-" + alt + r"(?![\w-])")
+    return code, prose, m1
+
+
+def role_id_hits(ext, files, ids):
+    code, prose, m1 = role_id_rx(ids)
+    hits = []
+    for p in files:
+        rel = p.relative_to(ext)
+        t = p.read_bytes().decode("utf-8", "replace")
+        found = sorted((m.start(), m.end(), m.group(0)) for rx in ((prose if rel.parts[0] in PROSE else code), m1)
+                       for m in rx.finditer(t))
+        end = -1
+        for s, e, g in found:              # overlapping matches of the rules (e.g. «swarmer-<id>» by code and m1) count once
+            if s >= end:
+                hits.append(f"{rel}:{t.count(chr(10), 0, s) + 1} {g}")
+            end = max(end, e)
+    return hits
+
+
+def s4_probes(w, h):
+    """(file, text, hits wanted): f3 H-002 A1 (code) and A2 (prose) and the plain-word probes; w a plain-word id,
+    h a hyphenated id"""
+    return [("engine/p1.py", f"# f3 {w} D-4\n", 1), ("engine/p2.py", f'"swarmer-{w}"\n', 1), ("engine/p3.py", f'"02-{w}"\n', 1),
+            ("engine/p4.py", f'"f3_{w}"\n', 1), ("engine/p5.py", f"# the {w.capitalize()} role\n", 1),
+            ("engine/p6.py", f"x = {w}_x\n", 1), ("engine/p7.py", f'"{h}"\n', 1), ("engine/p8.py", f"x = {w}x\n", 0),
+            ("docs/it/a.md", f"la {w} del sistema\n", 0), ("docs/it/b.md", f"(f3 {w} D-4)\n", 1),
+            ("docs/en/c.md", f"SWARMER-{w.upper()}\n", 1), ("docs/en/d.md", f"folder 04-{w}\n", 1),
+            ("docs/en/e.md", f"f3_{w} said\n", 1), ("i18n/f.json", f'"swarmer-{h}"\n', 1)]
+
+
+@case("seal", "S4-role-ids")
+def s4(c):
+    """0 literal role ids in the shipped tree (U-987f727e131d), case-insensitive, an id bounded by non-alphanumerics: in
+    code any of the swarm's ids; in docs/ and i18n/ the role contexts (swarmer-<id>, f<n> <id>, <nn>-<id>); M1's own rule
+    on every file besides; tests/ ships too, so it is scanned by the code rule (f4 countercheck A7). The ids are read at run
+    time from the swarm's db/professionals.json, so this file holds none.
+    Selftest on a copy: the 14 probes of s4_probes (f3 H-002 A1, A2 and kin) each give their wanted count"""
+    db = c.swarm / "db" / "professionals.json" if c.swarm else None
+    if not db or not db.is_file():
+        raise Skip("no <swarm>/db/professionals.json (--swarm)")
+    ids = sorted({e["id"] for e in json.loads(db.read_text("utf-8"))["entries"] if isinstance(e, dict) and e.get("id")})
+    w = next((i for i in ids if re.fullmatch(r"[a-z]+", i)), None)         # chosen at run time: this file names no id
+    h = next((i for i in ids if "-" in i), None)
+    assert w and h, "no plain-word or hyphenated id for the selftest"
+    st = c.tmp("s4self")
+    probes = s4_probes(w, h)
+    for f, text, _ in probes:
+        (st / f).parent.mkdir(parents=True, exist_ok=True)
+        (st / f).write_text(text, "utf-8")
+    got = [len(role_id_hits(st, [st / f], ids)) for f, _, _ in probes]
+    want = [n for _, _, n in probes]
+    assert got == want, f"selftest {got} (want {want})"
+    hits = role_id_hits(c.ext, shipped_files(c.ext) + shipped_tests(c.ext), ids)
+    assert not hits, f"role ids: {hits[:8]}"
+    return f"{len(ids)} role ids, 0 hits; selftest {len(probes)} probes as wanted"
+
+
+# -------------------------------------------------------------------------------------------------------------- pj1
+def xver_lint(ext, current=SF_XVER):
+    """P-J1: every pnav-x<N> in the shipped tree (tests/ excluded) names the current version, and engine/nav.py assigns
+    XVER = current. One hit per (file, line). Lines that state a supersession are allowed (J1 SF2-2's allowance)."""
+    hits = []
+    for p in shipped_files(ext):
+        try:
+            text = p.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        rel = str(p.relative_to(ext))
+        for i, line in enumerate(text.split("\n"), 1):
+            m = XVER_ASSIGN.match(line) if rel == "engine/nav.py" else None
+            other = [t for t in XTAG.findall(line) if t != current]
+            if (m and m.group(1) != current) or (other and not XALLOW.search(line)):
+                hits.append(f"{rel}:{i}: {line.strip()[:90]}")
+    nav = ext / "engine" / "nav.py"
+    if nav.is_file() and not any(XVER_ASSIGN.match(l) for l in nav.read_text("utf-8", "replace").split("\n")):
+        hits.append("engine/nav.py: no XVER assignment")
+    return hits
+
+
+@case("pj1", "J1-selftest")
+def j1s(c):
+    """the lint planted with the other version gives exactly 1 hit; the same rule on the current version gives 0"""
+    other = "pnav-x3" if SF_XVER != "pnav-x3" else "pnav-x4"
+    res = {}
+    for kind, tag in (("planted", other), ("control", SF_XVER)):
+        for where, files in (("doc", {"docs/en/F.md": f"key = sha256({tag} TAB class TAB sha256)\n"}),
+                             ("nav", {"engine/nav.py": f'XVER = "{tag}"\n'}),
+                             ("manifest", {"extension.json": f'{{"provides": {{"x": "sha256({tag} TAB class TAB sha)"}}}}\n'})):
+            d = c.tmp(f"j1_{kind}_{where}")
+            plant(d, files)
+            res[f"{kind}/{where}"] = len(xver_lint(d))
+    want = {"planted/doc": 1, "planted/nav": 1, "planted/manifest": 1, "control/doc": 0, "control/nav": 0, "control/manifest": 0}
+    assert res == want, f"{res} != {want}"
+    return f"{res}"
+
+
+@case("pj1", "J1-tree")
+def j1t(c):
+    """XVER = SF current over the shipped tree"""
+    if not any(shipped_files(c.ext)):
+        raise Skip("empty tree")
+    hits = xver_lint(c.ext)
+    assert not hits, f"{len(hits)} hits (current {SF_XVER}): {hits[:6]}"
+    return f"0 hits (current {SF_XVER})"
+
+
+# ----------------------------------------------------------------------------------------------------------- engine
+NAVPY = ("engine/nav.py",)
+
+
+def built_repo(c, name, files):
+    r = c.tmp(name)
+    plant(r, files)
+    st = r / ".swarmer"
+    st.mkdir(exist_ok=True)
+    rc, out, err = c.nav(r, st, "build", "--cold")
+    assert rc == 0, f"build --cold rc {rc}: {err.strip()[-200:]}"
+    return r, st
+
+
+@case("engine", "E1-build-find-show", NAVPY)
+def e1(c):
+    """B1 smoke / B2 P11 on nav.py: build, find, show, an edit makes show and check exit 5 (STALE), the legacy addr exits 2"""
+    r, st = built_repo(c, "e1", {"a.md": "# A\n\nzqalpha seal of a vote file\n", "m.py": "def zqbeta():\n    return 1\n"})
+    rc, out, err = c.nav(r, st, "find", "zqalpha", "-k", "3")
+    first = out.split("\n")[0].split("\t")[0]
+    assert rc == 0 and first.startswith("repo:"), f"find rc {rc} first {first!r} {err.strip()[-160:]}"
+    rc2, body, err2 = c.nav(r, st, "show", first)
+    assert rc2 == 0 and "zqalpha" in body, f"show rc {rc2} {err2.strip()[-160:]}"
+    time.sleep(0.02)
+    (r / "a.md").write_bytes(b"# A\n\nzqalpha seal of a vote file, edited\n")
+    rc3, _, _ = c.nav(r, st, "show", first)
+    rc4, _, _ = c.nav(r, st, "check")
+    rc5, _, _ = c.nav(r, st, "show", "a.md:1-5@0123456789ab")
+    assert (rc3, rc4, rc5) == (5, 5, 2), f"after edit show {rc3} (5), check {rc4} (5); legacy addr {rc5} (2)"
+    return f"find {first}; show {len(body)} chars; stale show 5, check 5, legacy 2"
+
+
+def deny_case(c, names):
+    files = {n: f"zqdeny planted {i}\n" for i, n in enumerate(names)}
+    files["a.md"] = "# A\nzqok\n"
+    r, st = built_repo(c, "deny", files)
+    served, leaked = [], []
+    for n, t in files.items():
+        if n == "a.md":
+            continue
+        rc, out, _ = c.nav(r, st, "show", f"repo:{n}@{sha(t.encode())[:12]}")
+        if rc != 3:
+            served.append(f"{n}={rc}")
+        if "zqdeny" in out:
+            leaked.append(n)
+    rc, out, _ = c.nav(r, st, "find", "zqdeny", "-k", "50")
+    if "zqdeny" in out:
+        leaked.append("find")
+    return served, leaked
+
+
+@case("engine", "E2-deny-PJ2", NAVPY)
+def e2(c):
+    """P-J2: credentials, secrets.json, .git-credentials, srv.pem and their upper-case forms exit 3 under show, bytes never printed"""
+    base = ["credentials", "secrets.json", ".git-credentials", "srv.pem"]
+    served, leaked = deny_case(c, base + [n.upper() for n in base])
+    assert not served and not leaked, f"not denied: {served}; bytes printed: {leaked}"
+    return "8/8 exit 3, 0 bytes printed"
+
+
+@case("engine", "E3-deny-api-keys", NAVPY)
+def e3(c):
+    """U-b81acd029907: one name per api-key pattern (ASCII-folded forms included) exits 3 under show"""
+    names = ["prod_api_key.json", "APIKEY.cfg", "claude_key.txt", "gh_TOKEN.json", "My_Secret.yaml", "CLAUDE_API_KEY.TXT"]
+    served, leaked = deny_case(c, names)
+    assert not served and not leaked, f"not denied: {served}; bytes printed: {leaked}"
+    return f"{len(names)}/{len(names)} exit 3"
+
+
+@case("engine", "E4-deny-list", NAVPY)
+def e4(c):
+    """nav.py's deny list holds B2's 16 names and the five api-key patterns (contract)"""
+    rc, out, err = c.pyc("import json, nav\nprint(json.dumps(nav.NAV['deny']))")
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    have = set(json.loads(out))
+    miss = [p for p in DENY_B2 + DENY_KEYS if p not in have]
+    assert not miss, f"missing {miss}"
+    return f"{len(have)} patterns, all {len(DENY_B2) + len(DENY_KEYS)} required present"
+
+
+@case("engine", "E5-no-symlink-read", NAVPY)
+def e5(c):
+    """D-1 safe_read: a symlink out of the root is never served or indexed"""
+    out_dir = c.tmp("outside")
+    secret = out_dir / "outside.md"
+    secret.write_bytes(b"# O\nzqoutside text\n")
+    r = c.tmp("e5")
+    plant(r, {"a.md": "# A\nzqok\n"})
+    (r / "link.md").symlink_to(secret)
+    (r / ".swarmer").mkdir()
+    st = r / ".swarmer"
+    rc, _, err = c.nav(r, st, "build", "--cold")
+    rc2, out2, _ = c.nav(r, st, "find", "zqoutside", "-k", "5")
+    rc3, out3, _ = c.nav(r, st, "show", f"repo:link.md@{sha(secret.read_bytes())[:12]}")
+    assert rc == 0 and "zqoutside" not in out2 + out3 and rc3 != 0, f"build {rc}, find {rc2} {out2[:80]!r}, show {rc3}"
+    return f"build 0; find {rc2} without it; show {rc3}"
+
+
+@case("engine", "E6-mdblocks", ("engine/mdblocks.py",))
+def e6(c):
+    """mdblocks is importable on its own, next to nav"""
+    rc, out, err = c.pyc("import mdblocks, nav\nprint('ok')")
+    assert rc == 0 and out.strip() == "ok", f"rc {rc}: {err.strip()[-200:]}"
+    return "ok"
+
+
+# -------------------------------------------------------------------------------------------------------------- pj4
+def pj4_fixture():
+    return json.loads((HERE / "fixtures" / "pj4.json").read_text("utf-8"))
+
+
+def pj4_build(c, lang, extra_args=()):
+    fx = pj4_fixture()
+    ins = fx["installs"][lang]
+    r = c.tmp(f"pj4_{lang}")
+    plant(r, ins["files"])
+    st = r / ins["state"]
+    rc, out, err = c.nav(r, st, *extra_args, "build", "--cold")
+    paths, fs = files_tsv(st)
+    return fx, ins, r, st, rc, err, paths, fs
+
+
+def classify(fx, ins, paths):
+    st = ins["state"]
+    pre = [f"{st}/{x}/{d}/" for x in fx["crossroads_names"] for d in fx["derived_dirs"]]
+    rec = [f"{st}/{x}/records/" for x in fx["crossroads_names"]]
+    return ([p for p in paths if p.startswith(tuple(pre))], [p for p in paths if p.startswith(tuple(rec))],
+            [p for p in paths if p.startswith(f"{st}/2026-conv/")])
+
+
+@case("pj4", "P4.1-it-no-derived", NAVPY)
+def p41(c):
+    """it install, no git: the shipped rule lists 0 derived files (view/log/stage under incroci/) and 0 store files"""
+    fx, ins, r, st, rc, err, paths, fs = pj4_build(c, "it")
+    assert rc == 0 and paths is not None, f"build rc {rc} stores {fs} {err.strip()[-160:]}"
+    der, _, _ = classify(fx, ins, paths)
+    store = [p for p in paths if p.startswith((f"{ins['state']}/propolis/", f"{ins['state']}/propoli/"))]
+    assert not der and not store, f"derived {der}, store {store}"
+    return f"{len(paths)} listed, 0 derived, 0 store"
+
+
+@case("pj4", "P4.2-it-records", NAVPY)
+def p42(c):
+    """it install, no git: the record under incroci/records and the convening file are listed (teeth: the walk enters <state>/)"""
+    fx, ins, r, st, rc, err, paths, fs = pj4_build(c, "it")
+    assert rc == 0 and paths is not None, f"build rc {rc}"
+    _, rec, conv = classify(fx, ins, paths)
+    assert rec and conv, f"records {rec}, convening {conv}"
+    return f"records {len(rec)}, convening {len(conv)}"
+
+
+@case("pj4", "P4.3-it-store-name", NAVPY)
+def p43(c):
+    """it install without --lang: the store written is <state>/propoli/"""
+    fx, ins, r, st, rc, err, paths, fs = pj4_build(c, "it")
+    names = sorted(x.name for x in st.iterdir() if x.name.startswith("propol"))
+    assert rc == 0 and names == [fx["store_names"]["it"]], f"build rc {rc}, stores {names}"
+    return f"store {names}"
+
+
+@case("pj4", "P4.4-en-both-crossroads", NAVPY)
+def p44(c):
+    """en install with both crossroads store names (crossroads/ and an inherited incroci/), no git: 0 derived listed"""
+    fx, ins, r, st, rc, err, paths, fs = pj4_build(c, "en")
+    assert rc == 0 and paths is not None, f"build rc {rc} {err.strip()[-160:]}"
+    der, rec, _ = classify(fx, ins, paths)
+    assert not der, f"derived listed {der}"
+    names = sorted(x.name for x in st.iterdir() if x.name.startswith("propol"))
+    assert names == [fx["store_names"]["en"]], f"stores {names}"
+    return f"0 derived, records {len(rec)}, store {names}"
+
+
+@case("pj4", "P4.5-en-records", NAVPY)
+def p45(c):
+    """en install, no git: the records under both crossroads names are listed"""
+    fx, ins, r, st, rc, err, paths, fs = pj4_build(c, "en")
+    _, rec, _ = classify(fx, ins, paths or [])
+    assert rc == 0 and len(rec) == 2, f"build rc {rc}, records {rec}"
+    return f"records {rec}"
+
+
+@case("pj4", "P4.6-both-stores", NAVPY)
+def p46(c):
+    """both propolis store names present: a stated exit 2, nothing written"""
+    fx = pj4_fixture()
+    ins = fx["installs"]["en"]
+    r = c.tmp("pj4_both")
+    plant(r, ins["files"])
+    st = r / ins["state"]
+    for n in fx["store_names"].values():
+        (st / n).mkdir()
+    rc, out, err = c.nav(r, st, "find", "zqtext")
+    rc2, _, _ = c.nav(r, st, "build", "--cold")
+    left = sorted(str(p.relative_to(st)) for n in fx["store_names"].values() for p in (st / n).rglob("*"))
+    assert rc == 2 and rc2 == 2 and not left, f"find {rc}, build {rc2}, written {left[:4]}"
+    return "find 2, build 2, 0 files written"
+
+
+# ---------------------------------------------------------------------------------------------------------- skeleton
+I18N = ("extension.json", "i18n/en.json", "i18n/it.json")
+BL = re.compile(r"<!-- ([a-z0-9-]+) -->\n(.*?)\n<!-- /\1 -->", re.S)
+
+
+def parity(ext):
+    p = []
+    names = sorted({x.name for l in ("en", "it") if (ext / "docs" / l).is_dir() for x in (ext / "docs" / l).iterdir()})
+    for f in names:
+        b = [{m[0] for m in BL.findall((ext / "docs" / l / f).read_text("utf-8"))} if (ext / "docs" / l / f).is_file() else None
+             for l in ("en", "it")]
+        if b[0] != b[1]:
+            p.append(f"blocks differ in {f}")
+
+    def flat(d):
+        return {f"{k}.{k2}" if isinstance(v, dict) else k for k, v in d.items() for k2 in (v if isinstance(v, dict) else [None])}
+    ke, ki = (json.loads((ext / "i18n" / f"{l}.json").read_text("utf-8")) for l in ("en", "it"))
+    if flat(ke) != flat(ki):
+        p.append(f"i18n keys differ: {sorted(flat(ke) ^ flat(ki))}")
+    return p
+
+
+@case("skeleton", "K1-parity", I18N)
+def k1(c):
+    """B2 P9: en/it parity of doc blocks and i18n keys; the mutant (it drops one key) gives exactly 1 problem"""
+    pa = parity(c.ext)
+    m = c.tmp("k1") / "ext"
+    wcopy(c.ext, m)
+    t = json.loads((m / "i18n/it.json").read_text("utf-8"))
+    key = next(k for k, v in t.items() if isinstance(v, dict) and v)
+    t[key].pop(next(iter(t[key])))
+    (m / "i18n/it.json").write_text(json.dumps(t), "utf-8")
+    pb = parity(m)
+    assert pa == [] and len(pb) == 1, f"parity {pa}; mutant {pb}"
+    return f"0 problems; mutant ({key}) 1"
+
+
+@case("skeleton", "K2-block-cap", ("engine/pblock.py",))
+def k2(c):
+    """the coordinator block, en and it, is at most 600 bytes"""
+    rc, out, err = c.pyc("import pblock\nprint(len(pblock.block('en').encode()), len(pblock.block('it').encode()))")
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    en, it = map(int, out.split())
+    assert en <= 600 and it <= 600, f"en {en}, it {it}"
+    return f"en {en} B, it {it} B"
+
+
+@case("skeleton", "K3-validate", ("extension.json",))
+def k3(c):
+    """extension.json passes the venue's engine/extensions.py validate (5.3)"""
+    xp = c.swarm / "engine" / "extensions.py" if c.swarm else None
+    if not xp or not xp.is_file():
+        raise Skip("no swarm engine/extensions.py (--swarm)")
+    code = ("import importlib.util, json, sys; from pathlib import Path\n"
+            f"sys.path.insert(0, {str(xp.parent)!r})\n"
+            f"s = importlib.util.spec_from_file_location('x53', {str(xp)!r}); X = importlib.util.module_from_spec(s); s.loader.exec_module(X)\n"
+            f"E = Path({str(c.ext)!r}); print(json.dumps(X.validate(Path({str(c.swarm)!r}), E, json.loads((E / 'extension.json').read_text()))))")
+    rc, out, err = c.py("-c", code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    probs = json.loads(out)
+    assert probs == [], probs
+    return "0 problems"
+
+
+@case("skeleton", "K4-cli-nogit", ("engine/propolis.py", "engine/nav.py"))
+def k4(c):
+    """B2 P11 through the entry file: no-git find/show, an edit makes show exit 5, the legacy addr exits 2"""
+    r = c.tmp("k4")
+    plant(r, {"jury.md": "# Jury\n\nzqseal matches text before the seal\n", "m.py": "def zqf():\n    return 1\n"})
+    st = r / ".swarmer"
+    run = lambda *a: c.py(c.eng / "propolis.py", "--root", r, "--state", st, *a)
+    rc, out, err = run("find", "zqseal", "-k", "3")
+    first = out.split("\n")[0].split("\t")[0]
+    rc2, body, _ = run("show", first)
+    time.sleep(0.02)
+    (r / "jury.md").write_bytes(b"# Jury\n\nzqseal matches text before the seal, edited\n")
+    rc3, _, _ = run("show", first)
+    rc4, _, _ = run("show", "jury.md:1-5@0123456789ab")
+    assert rc == 0 and first.startswith(("repo:", "sym:")) and rc2 == 0 and (rc3, rc4) == (5, 2), \
+        f"find {rc} {first!r} {err.strip()[-160:]}; show {rc2}; stale {rc3}; legacy {rc4}"
+    return f"find {first}; show 0; stale 5; legacy 2"
+
+
+@case("skeleton", "K5-codecs", ("engine/pcodec.py", "engine/registry/codecs.tsv"))
+def k5(c):
+    """B2 P6 guards that need no lab data: registered codecs load (R1 sha), a prose type is refused (R3), an unregistered
+    tag is refused (R4), an edited decoder is refused (R1)"""
+    d = c.tmp("k5") / "codecs"
+    wcopy(c.eng / "codecs", d)
+    code = ("import pcodec as PC\nfrom pathlib import Path\nreg = PC.registry(); ok = 0\n"
+            "for t in reg: PC.load(t, reg); ok += 1\n"
+            "def refused(f):\n    try:\n        f(); return 0\n    except (PermissionError, ValueError, PC.Integrity):\n        return 1\n"
+            "r3 = refused(lambda: PC.encode('deliverable', b'x\\n'))\n"
+            "r4 = refused(lambda: PC.expand(b'#zz9 000000000000\\nx\\n'))\n"
+            f"D = Path({str(d)!r}); t = sorted(reg)[0]; p = D / (t + '.py'); p.write_bytes(p.read_bytes() + b'\\n# edited\\n')\n"
+            "r1 = refused(lambda: PC.load(t, reg, D))\nprint(ok, r1, r3, r4)")
+    rc, out, err = c.pyc(code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    ok, r1, r3, r4 = map(int, out.split())
+    assert ok >= 1 and (r1, r3, r4) == (1, 1, 1), f"loaded {ok}; refused R1 {r1} R3 {r3} R4 {r4}"
+    return f"{ok} codecs load; R1, R3, R4 refuse"
+
+
+N10_PROBES = {
+    "sys_modules_system": "import json\ndef decode(b):\n    json.codecs.sys.modules['os'].system('true')\n    return b\n",
+    "sys_modules_open_code": "import json\ndef decode(b):\n    return json.codecs.sys.modules['io'].open_code('/x').read()\n",
+    "from_json_import": "from json import codecs\ndef decode(b):\n    return b\n",
+    "json_alias": "import json as j\ndef decode(b):\n    return j.loads(b)\n",
+    "json_rebound": "import json\nj = json\ndef decode(b):\n    return j.decoder\n",
+    "json_other_attr": "import json\ndef decode(b):\n    return json.decoder\n",
+    "frame_globals": "import json\ndef decode(b):\n    g = (x for x in [1])\n    return g.gi_frame.f_globals\n",
+    "type_mro": "import json\ndef decode(b):\n    return type(b).mro()\n",
+    "free_name": "import json\ndef decode(b):\n    return print(b)\n",
+    # revision: f4_2 counterchecks A1 (class pattern to __globals__) and A2 (a name bound in another scope), plus a module
+    # binding that never runs (falls back to the builtin) and three-argument type()
+    "match_class_globals": ("import json\nD = '_' * 2\ndef decode(enc):\n    F = type(decode)\n    g = None\n"
+                            "    match decode:\n        case F(__globals__=g):\n            pass\n"
+                            "    return b''.join(g.get(D + 'builtins' + D).get('op' + 'en')(enc, 'rb'))\n"),
+    "other_scope_name": "import json\ndef _h(exit):\n    return exit\ndef decode(b):\n    exit(0)\n    return b\n",
+    "conditional_module_bind": "import json\nfor print in []:\n    pass\ndef decode(b):\n    print(b)\n    return b\n",
+    "type_three_arg": "import json\ndef decode(b):\n    X = type('X', (), {})\n    return b\n",
+    # P1.3 K-007 (f4_2 VERDICT AR-1/AR-2, the V2 probes pa1, pa3, pb1): a builtin name rebound, in every binding form
+    "k007_module_rebind": "import json\nprint = print\ndef decode(b):\n    print(b)\n    return b\n",
+    "k007_help_rebind": "import json\nhelp = help\ndef decode(b):\n    help('this')\n    return b\n",
+    "k007_comprehension": "import json\nx = [print for print in [1]]\ndef decode(b):\n    print(b)\n    return b\n",
+    "k007_global": "import json\ndef decode(b):\n    global print\n    print = len\n    return b\n",
+    "k007_nonlocal": "import json\ndef decode(b):\n    open = 1\n    def f():\n        nonlocal open\n    return b\n",
+    "k007_augmented": "import json\ndef decode(b):\n    len += 1\n    return b\n",
+    "k007_walrus": "import json\ndef decode(b):\n    if (print := 1):\n        pass\n    return b\n",
+    "k007_del": "import json\ndef decode(b):\n    del print\n    return b\n",
+    "k007_import_as": "import json as print\ndef decode(b):\n    return b\n",
+    "k007_param_default": "import json\ndef decode(b, print=print):\n    print(b)\n    return b\n",
+    "k007_for_target": "import json\ndef decode(b):\n    for vars in [1]:\n        pass\n    return b\n",
+    "k007_def_name": "import json\ndef print(x):\n    return x\ndef decode(b):\n    return b\n",
+    "k007_dict_comp": "import json\ndef decode(b):\n    d = {help: 1 for help in [1]}\n    return b\n",
+}
+
+
+@case("skeleton", "N10-codec-lint", ("engine/pcodec.py", "engine/registry/codecs.tsv"))
+def n10(c):
+    """N10 (P1.2 round 2): pcodec's admission lint admits every shipped codec (0 findings) and refuses each of the
+    N10_PROBES decoders (>= 1 finding each): command execution and a file read through json.codecs.sys.modules (f4 A5),
+    `from json import`, an aliased or rebound json, another json attribute, frame globals, type(...).mro, a free name;
+    revision (f4_2 A1, A2): a `match` class pattern reaching __globals__, a name bound only in another function, a module
+    binding that never runs, three-argument type()"""
+    d = c.tmp("n10")
+    for k, v in N10_PROBES.items():
+        (d / f"{k}.py").write_text(v, "utf-8")
+    code = ("import pcodec as PC, json\nfrom pathlib import Path\n"
+            "ship = {p.stem: len(PC.admission_lint(p.read_bytes())) for p in sorted(PC.CODECS.glob('*.py'))}\n"
+            f"probe = {{p.stem: len(PC.admission_lint(p.read_bytes())) for p in sorted(Path({str(d)!r}).glob('*.py'))}}\n"
+            "print(json.dumps([ship, probe]))")
+    rc, out, err = c.pyc(code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    ship, probe = json.loads(out)
+    blind = sorted(k for k in N10_PROBES if probe.get(k, 0) < 1)
+    assert ship and not any(ship.values()) and not blind, f"shipped codecs {ship}; probes with 0 findings {blind}; all {probe}"
+    return f"shipped {ship}; {len(probe)}/{len(N10_PROBES)} probes refused"
+
+
+@case("skeleton", "N10b-codec-load", ("engine/pcodec.py", "engine/propolis.py", "engine/registry/codecs.tsv"))
+def n10b(c):
+    """f4_2 counterchecks A3 and A2 on a copy of the engine. (a) A3: a pyc in codecs/__pycache__ compiled from an edited
+    source (a marker PWN added), once UNCHECKED_HASH and once TIMESTAMP at the same size and mtime as the registered file:
+    load must run the checked bytes (no PWN), and leave no __pycache__ it did not find. (b) A2: a codec whose decode
+    raises SystemExit (a stub in place of load: the lint refuses every spelling of it) makes expand raise Integrity, not
+    SystemExit. (c) A2 end to end: `propolis.py codec expand` of a file naming a registered codec that calls exit(0) gives
+    rc 4 and 0 bytes out"""
+    base = c.tmp("n10b")
+    wcopy(c.ext, base / "ext")
+    e = base / "ext" / "engine"
+    reg_rows = [l.split("\t") for l in (e / "registry" / "codecs.tsv").read_text("utf-8").split("\n") if l and not l.startswith("#")]
+    tag = reg_rows[0][0]
+    code = ("import pcodec as PC, py_compile, importlib.util, os, json, types\nfrom pathlib import Path\n"
+            f"E = Path({str(e)!r}); D = E / 'codecs'; tag = {tag!r}; src = (D / (tag + '.py')).read_bytes()\n"
+            "res = {}\n"
+            "for mode in ('UNCHECKED_HASH', 'TIMESTAMP'):\n"
+            "    alt = E.parent.parent / ('alt_' + mode) / (tag + '.py'); alt.parent.mkdir()\n"
+            "    mal = src.replace(b'\\nimport json\\n', b'\\nimport json; PWN = 1\\n', 1)\n"
+            "    assert mal != src\n"
+            "    if mode == 'TIMESTAMP':\n"
+            "        k = len(mal) - len(src); i = mal.index(b'\\n') - 1; mal = mal[:i - k] + mal[i:]\n"
+            "        assert len(mal) == len(src)\n"
+            "    alt.write_bytes(mal); st = os.stat(D / (tag + '.py')); os.utime(alt, ns=(st.st_atime_ns, st.st_mtime_ns))\n"
+            "    cf = importlib.util.cache_from_source(str(D / (tag + '.py')))\n"
+            "    py_compile.compile(str(alt), cfile=cf, doraise=True, invalidation_mode=getattr(py_compile.PycInvalidationMode, mode))\n"
+            "    m, _ = PC.load(tag, PC.registry(E / 'registry' / 'codecs.tsv'), D)\n"
+            "    res[mode] = int(hasattr(m, 'PWN'))\n"
+            "    os.remove(cf); os.rmdir(os.path.dirname(cf))\n"
+            "stub = types.SimpleNamespace(decode=lambda enc: (_ for _ in ()).throw(SystemExit(0)), encode=lambda r, s: r)\n"
+            "PC.load = lambda t, reg=None, folder=None: (stub, '000000000000')\n"
+            "try:\n    getattr(PC, '_expand_here', PC.expand)(b'#zz1 000000000000\\nx\\n'); res['sysexit'] = 'returned'\n"
+            "except PC.Integrity:\n    res['sysexit'] = 'Integrity'\n"
+            "except BaseException as x:\n    res['sysexit'] = type(x).__name__\n"
+            "print(json.dumps(res))")
+    rc, out, err = c.pyc(code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-300:]}"
+    res = json.loads(out)
+    probe = N10_PROBES["other_scope_name"].encode("utf-8")
+    (e / "codecs" / "zz2.py").write_bytes(probe)
+    with open(e / "registry" / "codecs.tsv", "a", encoding="utf-8") as f:
+        f.write(f"zz2\t9\t{sha(probe)}\t{reg_rows[0][3]}\n")
+    enc = base / "enc.txt"
+    enc.write_bytes(b"#zz2 " + sha(probe)[:12].encode() + b"\nx\n")
+    r = subprocess.run([sys.executable, "-I", "-B", str(e / "propolis.py"), "codec", "expand", str(enc)], capture_output=True,
+                       timeout=120, env=c.env, cwd=str(base))
+    pyc_left = sorted(str(q.relative_to(e)) for q in e.rglob("__pycache__"))
+    cli = (r.returncode, len(r.stdout))
+    assert res == {"UNCHECKED_HASH": 0, "TIMESTAMP": 0, "sysexit": "Integrity"} and cli == (4, 0) and not pyc_left, \
+        f"pyc marker run {res}; CLI expand of an exit(0) codec rc/stdout bytes {cli} ({r.stderr.decode()[-160:]!r}); " \
+        f"__pycache__ left {pyc_left}"
+    return f"pyc not executed {res}; CLI expand rc 4, 0 bytes ({r.stderr.decode().strip()[:70]})"
+
+
+def codec_copy(c, name, probes):
+    """an engine copy with each probe registered as codecs/<tag>.py (version 9, the first row's record type)"""
+    base = c.tmp(name)
+    wcopy(c.ext, base / "ext")
+    e = base / "ext" / "engine"
+    rtype = next(l.split("\t") for l in (e / "registry" / "codecs.tsv").read_text("utf-8").split("\n")
+                 if l and not l.startswith("#"))[3]
+    for tag, src in probes.items():
+        (e / "codecs" / f"{tag}.py").write_text(src, "utf-8")
+        with open(e / "registry" / "codecs.tsv", "a", encoding="utf-8") as f:
+            f.write(f"{tag}\t9\t{sha(src.encode('utf-8'))}\t{rtype}\n")
+    return base, e
+
+
+def codec_cli(c, e, *args, timeout=60):
+    t = time.monotonic()
+    r = subprocess.run([sys.executable, "-I", "-B", str(e / "propolis.py"), "codec", *map(str, args)], capture_output=True,
+                       timeout=timeout, env=c.env, cwd=str(e.parent.parent))
+    return r.returncode, len(r.stdout), r.stderr.decode("utf-8", "replace").strip(), round(time.monotonic() - t, 1), r.stdout
+
+
+K007_LOAD = {"zka": "import json\nprint = print\ndef decode(b):\n    print('ZQINJECTED')\n    return b\n"
+                    "def encode(r, s):\n    return r\n",
+             "zkb": "import json\nx = [print for print in [1]]\ndef decode(b):\n    print('ZQINJECTED')\n    return b\n"
+                    "def encode(r, s):\n    return r\n"}
+
+
+@case("skeleton", "K007-builtins-unreachable", ("engine/pcodec.py", "engine/propolis.py", "engine/registry/codecs.tsv"))
+def k007(c):
+    """K-007 (P1.3), the layer under the lint: a codec module runs with SAFE_BUILTINS only. On an engine copy with the
+    admission lint switched off, `print = print` (f4_2 AR-1) fails to load (R6, NameError) and `[print for print in [1]]`
+    (AR-2) fails to load or, where the comprehension is inlined (3.12+), its decode raises NameError: neither reaches the
+    real print; the shipped codecs still load; with the lint on, `codec expand` of either gives rc 4 and 0 bytes and
+    `codec check` gives rc 1 (REFUSED, never INTERNAL); the marker ZQINJECTED is never printed"""
+    base, e = codec_copy(c, "k007", K007_LOAD)
+    code = ("import pcodec as PC, json\n"
+            f"from pathlib import Path\nE = Path({str(e)!r}); reg = PC.registry(E / 'registry' / 'codecs.tsv')\n"
+            "PC.admission_lint = lambda src: []\nres = {}\n"
+            "for t in sorted(reg):\n"
+            "    try:\n        m, _ = PC.load(t, reg, E / 'codecs'); res[t] = 'loaded'\n"
+            "    except PermissionError as x:\n        res[t] = 'R6' if 'NameError' in str(x) else str(x)[:60]; continue\n"
+            "    except BaseException as x:\n        res[t] = type(x).__name__; continue\n"
+            "    if t.startswith('zk'):\n"
+            "        try:\n            m.decode(b'x'); res[t] = 'decoded'\n"
+            "        except NameError:\n            res[t] = 'decode NameError'\n"
+            "        except BaseException as x:\n            res[t] = type(x).__name__\n"
+            "print(json.dumps(res))")
+    rc, out, err = c.pyc(code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]} {out[-200:]}"
+    res = json.loads(out.strip().split("\n")[-1])
+    ship = {t: v for t, v in res.items() if t not in K007_LOAD}
+    cli = {}
+    for t in K007_LOAD:
+        f = base / f"{t}.enc"
+        f.write_bytes(f"#{t} {sha(K007_LOAD[t].encode())[:12]}\nx\n".encode())
+        r = codec_cli(c, e, "expand", f)
+        cli[t] = (r[0], r[1], "ZQINJECTED" in r[2] + r[4].decode("utf-8", "replace"))
+    chk = codec_cli(c, e, "check")
+    assert all(res[t] in ("R6", "decode NameError") for t in K007_LOAD) and "ZQINJECTED" not in out and ship and all(v == "loaded" for v in ship.values()) \
+        and all(v == (4, 0, False) for v in cli.values()) and chk[0] == 1 and "INTERNAL" not in chk[2], \
+        f"lint off: {res}; CLI expand (rc, bytes, marker) {cli}; check rc {chk[0]} {chk[2][-120:]!r}"
+    return f"lint off: {res}; expand {cli}; check rc 1"
+
+
+V2C_CODECS = {
+    "zzt": "import json\ndef decode(b):\n    n = 0\n    for i in range(1000000000000):\n        n = n + 1\n    return b\n"
+           "def encode(r, s):\n    return r\n",
+    "zzo": "import json\ndef decode(b):\n    n = int(b.split(b'\\n')[1])\n    s = b'x'\n    for i in range(40):\n"
+           "        if len(s) < n:\n            s = s + s\n    return s[:n]\n"
+           "def encode(r, s):\n    return ('#zzo ' + s + '\\n' + str(len(r)) + '\\n').encode('utf-8')\n",
+    "zzf": "import json\ndef decode(b):\n    s = 'x'\n    for i in range(26):\n        s = s + s\n    raise ValueError(s)\n"
+           "def encode(r, s):\n    return r\n",
+}
+
+
+@case("skeleton", "V2c-expand-bound", ("engine/pcodec.py", "engine/propolis.py", "engine/registry/codecs.tsv"))
+def v2c(c):
+    """V2-c (P1.3): expand is bounded. On an engine copy, `codec expand` of a file whose registered, lint-clean decoder
+    loops 10^12 times gives rc 4 and 0 bytes within 15 s (J*: no end, the runner's 30 s timeout), and one whose canonical
+    decoder expands to 100 000 000 B (over the 64 MiB cap) gives rc 4 and 0 bytes (J*: rc 0, 10^8 B served). Control: a
+    us1 usage.jsonl round-trips through encode and the bounded expand, byte for byte"""
+    base, e = codec_copy(c, "v2c", V2C_CODECS)
+    reg = {l.split("\t")[0]: l.split("\t") for l in (e / "registry" / "codecs.tsv").read_text("utf-8").split("\n")
+           if l and not l.startswith("#")}
+    ft, fo = base / "t.enc", base / "o.enc"
+    ft.write_bytes(f"#zzt {reg['zzt'][2][:12]}\nx\n".encode())
+    fo.write_bytes(f"#zzo {reg['zzo'][2][:12]}\n100000000\n".encode())
+    t = codec_cli(c, e, "expand", ft, timeout=30)
+    o = codec_cli(c, e, "expand", fo, timeout=60)
+    raw = "".join(json.dumps({"role": "r" + str(i % 3), "n": i}) + "\n" for i in range(40)).encode()
+    st = base / "state"
+    st.mkdir()
+    (st / "SEALS.jsonl").write_text("", "utf-8")
+    u = base / "usage.jsonl"
+    u.write_bytes(raw)
+    code = ("import pcodec as PC\nfrom pathlib import Path\n"
+            f"E = Path({str(e)!r}); reg = PC.registry(E / 'registry' / 'codecs.tsv')\n"
+            f"reg = {{t: v for t, v in reg.items() if t not in {sorted(V2C_CODECS)!r}}}\n"
+            f"raw = Path({str(u)!r}).read_bytes()\n"
+            "enc = PC.encode('usage.jsonl', raw, reg=reg, folder=E / 'codecs')\n"
+            "print(int(PC.expand(enc, reg, E / 'codecs') == raw), len(enc), len(raw))\n"
+            "import resource\nfull = PC.registry(E / 'registry' / 'codecs.tsv')\n"
+            f"ff = Path({str(base / 'f.enc')!r})\n"
+            "ff.write_bytes(('#zzf ' + full['zzf']['sha256'][:12] + '\\nx\\n').encode())\n"
+            "m0 = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\n"
+            "try:\n    PC.expand(ff.read_bytes(), full, E / 'codecs'); fl = 'served'\n"
+            "except PC.Integrity as x:\n    fl = 'Integrity %d' % len(str(x))\n"
+            "print(fl.replace(' ', '_'), (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - m0) // 1024)")
+    rc, out, err = c.pyc(code)
+    lines = out.strip().split("\n")
+    ctl = lines[0].split() if lines else []
+    fl = lines[1].split() if len(lines) > 1 else ["?", "99999"]
+    flood_ok = fl[0].startswith("Integrity") and int(fl[0].split("_")[1]) <= 300 and int(fl[1]) < 16
+    assert (t[0], t[1]) == (4, 0) and t[3] < 15 and (o[0], o[1]) == (4, 0) and rc == 0 and ctl[:1] == ["1"] and flood_ok, \
+        f"time bomb (rc, bytes, s) {(t[0], t[1], t[3])} {t[2][-100:]!r}; output bomb {(o[0], o[1], o[3])} {o[2][-100:]!r}; " \
+        f"control rc {rc} {ctl}; stderr flood (outcome_msglen, parent maxrss growth MiB) {fl} {err.strip()[-160:]}"
+    return f"time bomb rc 4 in {t[3]} s ({t[2][:60]}); output bomb rc 4, 0 B; control round-trip {ctl}; " \
+           f"stderr flood {fl[0]}, parent +{fl[1]} MiB"
+
+
+@case("skeleton", "K6-floor", ("engine/propolis.py",))
+def k6(c):
+    """the entry file exits 6 with one line under a real Python 3.8 or 3.9 (no emulation): only the interpreters named by
+    --floor (or by --python, which passes its < 3.10 ones here); PATH is never searched (a PATH
+    lookup ran an interpreter under HOME, f3 H-002 D3); SKIP if none is named"""
+    exes = c.floor
+    if not exes:
+        raise Skip("no --floor interpreter named")
+    res = {}
+    for e in exes:
+        rc, out, err = c.py(c.eng / "propolis.py", "find", "x", exe=e)
+        res[e] = (rc, len(err.strip().split("\n")))
+    assert all(v == (6, 1) for v in res.values()), res
+    return f"{res}"
+
+
+@case("skeleton", "K7-navigation-opt-in", ("engine/pblock.py",))
+def k7(c):
+    """navigation is opt-in only (PLAN_R4 §2, criterion 4): the coordinator block (used without an owner U record) has 0
+    navigation lines, the navigation block (added only under that record) exactly 1, en and it; control: the coordinator
+    block with the navigation line appended counts 1"""
+    rc, out, err = c.pyc("import pblock, json\nr = {}\nfor l in ('en', 'it'):\n"
+                         "    co, nv = pblock.block(l), pblock.block(l, 'PROPOLIS.md#navigation')\n"
+                         "    r[l] = [len(pblock.navigation_lines(co)), len(pblock.navigation_lines(nv)), len(nv.split(chr(10))),"
+                         " len(pblock.navigation_lines(co + chr(10) + nv))]\nprint(json.dumps(r))")
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    r = json.loads(out)
+    assert all(v == [0, 1, 1, 1] for v in r.values()), f"(coordinator, navigation, navigation block lines, control) {r}"
+    return f"{r}"
+
+
+LIMITS = {"en": ("CJK", "Windows", "Python < 3.10", "Post-edit latency", "E09"),
+          "it": ("CJK", "Windows", "Python < 3.10", "Latenza dopo una modifica", "E09")}
+
+
+def limits_found(text, lang):
+    m = re.search(r"<!-- limits -->\n(.*?)\n<!-- /limits -->", text, re.S)
+    bullets = [b for b in (m.group(1).split("\n- ") if m else [])[1:]]
+    return [k for k in LIMITS[lang] if any(k in b for b in bullets)]
+
+
+@case("skeleton", "K8-limits", ("docs/en/PROPOLIS.md", "docs/it/PROPOLIS.md"))
+def k8(c):
+    """the limits block of PROPOLIS.md en and it declares CJK, Windows, Python < 3.10, the post-edit latency and the ECC E09
+    fallback absent (criterion 6); control: the block without its Windows bullet finds 4"""
+    res = {}
+    for lang in ("en", "it"):
+        t = (c.ext / "docs" / lang / "PROPOLIS.md").read_text("utf-8")
+        cut = re.sub(r"\n- \*\*Windows\*\*[^\n]*(?:\n  [^\n]*)*", "", t)
+        res[lang] = (len(limits_found(t, lang)), len(limits_found(cut, lang)))
+    assert all(v == (5, 4) for v in res.values()), f"(found, control) {res}"
+    return f"{res}"
+
+
+# ----------------------------------------------------------------------------------------------------------- chooser
+CHOOSER = ("engine/certchoose.py", "engine/navlink.py")
+
+
+def chooser_items(removed=False):
+    """the L2/L0/id fixture (P1.1): no certificate and no size for the removed rungs (bij, L1, V), so the chooser is
+    tested on what 1.0 ships. removed=True gives the P1.0 shape (bij and L1 certified), which 1.0 must refuse (exit 3)."""
+    items = []
+    for i in range(6):
+        body = f"part {i} ".encode() * 300
+        addr = f"repo:p{i}.md@{sha(body)[:12]}"
+        it = {"addr": addr, "kind": "doc", "doi": 1, "seen": False, "l1": None,
+              "sizes": {"L2": len(body), "bij": None, "L1": None, "L0": 200, "id": 30},
+              "certs": {"bij": None, "L1": None, "V": None}}
+        if removed:
+            it["l1"] = "head"
+            it["sizes"].update(bij=len(body) - 100, L1=900)
+            it["certs"].update(bij="C-" + "b" * 12, L1="C-" + "c" * 12)
+        items.append(it)
+    return items
+
+
+def choose(c, items, budget, *extra):
+    d = c.tmp("choose")
+    (d / "items.json").write_text(json.dumps(items), "utf-8")
+    return c.py(c.eng / "certchoose.py", "choose", d / "items.json", "exact", "claude", str(budget), *extra)
+
+
+def rows_of(out):
+    return [l.split("\t") for l in out.split("\n")[1:] if l.count("\t") >= 3]
+
+
+@case("chooser", "C1-rungs", CHOOSER)
+def c1(c):
+    """P1 ships the L2/L0/id rungs only: over budgets from tight to loose, every row's rung is L2, L0 or id"""
+    items = chooser_items()
+    seen, bad = set(), []
+    tot = sum(i["sizes"]["L2"] for i in items)
+    for b in (250, 600, 1500, 4000, tot // 2, tot):
+        rc, out, err = choose(c, items, b)
+        if rc not in (0, 1):
+            bad.append(f"budget {b}: rc {rc} {err.strip()[-120:]}")
+            continue
+        for row in rows_of(out):
+            rung = next((x for x in row if x in ("L2", "bij", "V", "L1", "L0", "id")), None)
+            seen.add(rung)
+    extra = seen - {"L2", "L0", "id"}
+    assert not bad and not extra, f"{bad} rungs outside L2/L0/id: {sorted(map(str, extra))}"
+    assert {"L2", "L0", "id"} <= seen, f"the budgets did not reach every shipped rung: {sorted(map(str, seen))}"
+    return f"rungs seen {sorted(seen)}"
+
+
+@case("chooser", "C1b-removed-refused", CHOOSER)
+def c1b(c):
+    """same-rule control of C1: the P1.0 item shape (bij and L1 certificates) is refused with exit 3, nothing planned"""
+    rc, out, err = choose(c, chooser_items(removed=True), 10 ** 6)
+    assert rc == 3 and not rows_of(out), f"rc {rc} (3), rows {len(rows_of(out))}: {err.strip()[-120:]}"
+    return "rc 3, 0 rows"
+
+
+@case("chooser", "C2-require-v", CHOOSER)
+def c2(c):
+    """no V is ever admitted in P1: --require-v exits 3, with or without a view in the items"""
+    rc, out, err = choose(c, chooser_items(), 10 ** 6, "--require-v")
+    assert rc == 3, f"--require-v rc {rc} (3): {err.strip()[-120:]}"
+    return "rc 3"
+
+
+@case("chooser", "C3-budget", CHOOSER)
+def c3(c):
+    """the plan fits the budget: loose -> every row L2, rc 0; below the sum of the id rungs -> rc 1"""
+    items = chooser_items()
+    tot = sum(i["sizes"]["L2"] for i in items)
+    rc, out, err = choose(c, items, tot)
+    rungs = {next((x for x in r if x in ("L2", "bij", "V", "L1", "L0", "id")), None) for r in rows_of(out)}
+    rc2, out2, _ = choose(c, items, 10)
+    assert rc == 0 and rungs == {"L2"} and rc2 == 1, f"loose rc {rc} rungs {rungs}; tight rc {rc2} {err.strip()[-120:]}"
+    return "loose all L2 rc 0; tight rc 1"
+
+
+@case("chooser", "C4-navlink-tsv", ("engine/navlink.py",))
+def c4(c):
+    """navlink's tsv_esc/2 round trip on hostile strings (TAB, LF, CR, backslash, non-ASCII)"""
+    code = ("import navlink as N, random\nr = random.Random(7); A = 'a\\t\\n\\r\\\\é€\\x00z'\n"
+            "bad = [s for s in (''.join(r.choice(A) for _ in range(r.randint(0, 12))) for _ in range(500)) if N.tsv_unesc(N.tsv_esc(s)) != s]\n"
+            "print(len(bad))")
+    rc, out, err = c.pyc(code)
+    assert rc == 0 and out.strip() == "0", f"rc {rc} {out.strip()} {err.strip()[-160:]}"
+    return "500/500 round trips"
+
+
+@case("chooser", "C5-join", ("engine/navlink.py", "engine/nav.py"))
+def c5(c):
+    """the chooser reads the engine's files.tsv: navlink.current_sha gives each indexed file's sha256"""
+    r, st = built_repo(c, "c5", {"a.md": "# A\nzqjoin\n", "b.md": "# B\nzqjoin two\n"})
+    paths, fs = files_tsv(st)
+    assert paths, f"no files.tsv: {fs}"
+    code = (f"import navlink as N, json\nf = N.read_files({str(fs[0])!r})\n"
+            "print(json.dumps({p: N.current_sha(f, p) for p in ('a.md', 'b.md')}))")
+    rc, out, err = c.pyc(code)
+    assert rc == 0, f"rc {rc}: {err.strip()[-200:]}"
+    got = json.loads(out)
+    want = {p: sha((r / p).read_bytes()) for p in ("a.md", "b.md")}
+    assert got == want, f"{got} != {want}"
+    return "2/2 sha match"
+
+
+# ------------------------------------------------------------------------------------------------------------- port
+# The owners' lab harnesses, ported without a lab, a clone or git (P1.0 DELIVERABLE §2, «not ported»), so that P1.2's
+# non-author re-attack runs them on M1: H-001's owner harnesses work_r2/t_fix.py (Q1-Q4 = N3, N4, N6, D-H1 with --sweep
+# off; Q7b = the forged deltas), t_eq.py (Q7), work/forged.py (C2a-C2c, P1-P3); H-023's counterchecker f_new.py (N23) and N21's
+# no-git half (DBG-1). Every fixture is a plain folder: the no-git walk (A3) is the one under test.
+def store_of(st):
+    """the one propolis store under the state (propolis/ or propoli/), or None"""
+    s = [p for p in Path(st).iterdir() if p.name in ("propolis", "propoli") and p.is_dir()] if Path(st).is_dir() else []
+    return s[0] if len(s) == 1 else None
+
+
+def aged(root, secs=60):
+    """mtimes out of the racy window (nav racy_ns, 2 s), so a stored row is trusted by stat"""
+    old = time.time() - secs
+    for p in Path(root).rglob("*"):
+        if p.is_file() and not p.is_symlink():
+            os.utime(p, (old, old))
+
+
+def i1_bad(root, out):
+    """I1: the rows whose sha12 is not sha256(the bytes now)[:12]"""
+    bad = []
+    for l in out.split("\n"):
+        if not l.startswith(("repo:", "sym:")):
+            continue
+        a = l.split("\t")[0]
+        p = a.split(":", 1)[1].split("#")[0].rsplit("@", 1)[0]
+        f = Path(root) / p
+        if not f.is_file() or sha(f.read_bytes())[:12] != a.rsplit("@", 1)[1]:
+            bad.append(a)
+    return bad
+
+
+def plain_repo(c, name, files, state=".swarmer"):
+    r = c.tmp(name)
+    plant(r, {k: (v if isinstance(v, str) else v.decode("utf-8", "surrogateescape")) for k, v in files.items()})
+    st = r / state
+    st.mkdir(parents=True, exist_ok=True)
+    return r, st
+
+
+N3_LAY = {".swarmer/records/r.md": "# r\nzqderived\n", ".swarmer/crossroads/view/g.jsonl": '{"zqderived":1}\n',
+          ".swarmer/crossroads/log/l.log": "zqderived\n", ".swarmer/crossroads/stage/s.md": "# zqderived\n",
+          ".sciame/incroci/view/v.jsonl": '{"zqderived":2}\n', ".sciame/notes/n.md": "# n\nzqstore\n",
+          ".sciame/propoli/index/q.txt": "zqstore\n", "a.txt": "zqderived zqstore\n"}
+
+
+@case("port", "Q1-N3-note1", NAVPY)
+def q1(c):
+    """H-001 Q1 (N3), no git: under note1 the listing is the records and notes under both state names, never a derived
+    crossroads file or a store file"""
+    r, st = plain_repo(c, "q1n", N3_LAY)
+    rc, _, err = c.nav(r, st, "--state-rule", "note1", "build", "--cold")
+    paths, fs = files_tsv(st)
+    want = [".sciame/notes/n.md", ".swarmer/records/r.md", "a.txt"]
+    assert rc == 0 and sorted(paths or []) == want, f"rc {rc} listed {paths} (want {want}) {err.strip()[-120:]}"
+    return f"{want}"
+
+
+@case("port", "Q1-N3-frozen", NAVPY)
+def q1f(c):
+    """H-001 Q1 (N3), no git, same fixture: the frozen rule lists only a.txt (same-rule control of Q1-N3-note1)"""
+    r, st = plain_repo(c, "q1f", N3_LAY)
+    rc, _, err = c.nav(r, st, "--state-rule", "frozen", "build", "--cold")
+    paths, fs = files_tsv(st)
+    assert rc == 0 and sorted(paths or []) == ["a.txt"], f"rc {rc} listed {paths} {err.strip()[-120:]}"
+    return "['a.txt']"
+
+
+@case("port", "Q1b-N3-state-name", NAVPY)
+def q1b(c):
+    """H-001 Q1b (the N3 residual), no git: --state st (neither .swarmer nor .sciame) lists st/records and nothing derived"""
+    r, st = plain_repo(c, "q1b", {"st/records/r.md": "# r\nzq\n", "st/crossroads/view/v.jsonl": '{"zq":1}\n',
+                                  "st/incroci/log/x.log": "zq\n", "a.txt": "zq\n"}, state="st")
+    rc, _, err = c.nav(r, st, "build", "--cold")
+    paths, fs = files_tsv(st)
+    assert rc == 0 and sorted(paths or []) == ["a.txt", "st/records/r.md"], f"rc {rc} listed {paths} {err.strip()[-120:]}"
+    return "['a.txt', 'st/records/r.md']"
+
+
+@case("port", "Q2-N4-log", NAVPY)
+def q2(c):
+    """H-001 Q2 (N4): reads.jsonl a directory -> find, map, show exit 0 with stdout equal to the writable control and
+    `# LOG-UNWRITABLE` on stderr"""
+    r, st = plain_repo(c, "q2", {"a.md": "# Alpha\nseal of a vote\n"})
+    assert c.nav(r, st, "build", "--cold")[0] == 0
+    a0 = c.nav(r, st, "find", "seal")[1].split("\t")[0]
+    cmds = (("find", "seal"), ("map", "a.md"), ("show", a0))
+    ctl = {k: c.nav(r, st, *k) for k in cmds}
+    lg = store_of(st) / "log"
+    lg.mkdir(exist_ok=True)
+    rj = lg / "reads.jsonl"
+    if rj.exists():
+        rj.unlink()
+    rj.mkdir()
+    res = {k[0]: (lambda x: (x[0], x[1] == ctl[k][1], "LOG-UNWRITABLE" in x[2]))(c.nav(r, st, *k)) for k in cmds}
+    assert all(ctl[k][0] == 0 for k in cmds) and all(v == (0, True, True) for v in res.values()), \
+        f"control {[ctl[k][0] for k in cmds]}; (rc, stdout equal, LOG-UNWRITABLE) {res}"
+    return f"{res}"
+
+
+@case("port", "Q3-N6-no-pyc", NAVPY)
+def q3(c):
+    """H-001 Q3 (N6): build --cold over a valid >= 1 000 000 B .py writes no __pycache__ in the engine nor in the repo"""
+    big = "".join("def f%d(x):\n    return x + %d\n\n" % (i, i) for i in range(34000))
+    assert len(big) >= 1_000_000
+    before = sorted(str(p) for p in c.ext.rglob("__pycache__"))
+    r, st = plain_repo(c, "q3", {"big.py": big})
+    rc, _, err = c.nav(r, st, "build", "--cold")
+    after = sorted(str(p) for p in c.ext.rglob("__pycache__"))
+    inrepo = sorted(str(p.relative_to(r)) for p in r.rglob("*.pyc"))
+    assert rc == 0 and after == before and not inrepo, f"rc {rc}; new pycache {sorted(set(after) - set(before))}; repo {inrepo}"
+    return f"{len(big)} B, rc 0, 0 pyc"
+
+
+Q4_FILES = {"a.md": "# Alpha\nzqunique words here\n", "b.md": "# Beta\nother\n"}
+X1_REPAIR = "refresh(top, st, paths, sweep, verify_x=True); first = None"
+
+
+def q4_run(c, name, kind, eng=None):
+    """one damaged store (a.md's x/ entry, key from nav.xkey, deleted, truncated to 5 B, or swapped: overwritten with
+    b.md's valid entry; kind "none" leaves it intact) and its intact twin, both built with --sweep off on aged mtimes;
+    returns (find rcs ×3, run-1 stdout == twin's, wrong-sha12 rows of run 1, restored = the entry's bytes equal the twin's
+    entry for a.md, audit rc after the runs)"""
+    eng = eng or c.eng
+
+    def nv(root, state, *a):
+        return c.py(eng / "nav.py", "--root", root, "--state", state, "--sweep", "off", *a)
+    (r, st), (t, tst) = plain_repo(c, name, Q4_FILES), plain_repo(c, name + "_twin", Q4_FILES)
+    aged(r), aged(t)
+    assert nv(r, st, "build", "--cold")[0] == 0 and nv(t, tst, "build", "--cold")[0] == 0
+    data = (r / "a.md").read_bytes()
+    datb = (r / "b.md").read_bytes()
+    rc, keys, err = c.pyc(f"import nav\nprint(nav.xkey('a.md', {sha(data)!r}, {len(data)}))\n"
+                          f"print(nav.xkey('b.md', {sha(datb)!r}, {len(datb)}))")
+    ka, kb = (keys.split() + ["", ""])[:2]
+    xf, xb = (store_of(st) / "index" / "x" / (k + ".json") for k in (ka, kb))
+    tx = store_of(tst) / "index" / "x" / (ka + ".json")
+    assert rc == 0 and xf.is_file() and xb.is_file() and tx.is_file() and ka != kb, \
+        f"no x/ entries for a.md and b.md: rc {rc} {err.strip()[-120:]}"
+    if kind == "delete":
+        xf.unlink()
+    elif kind == "truncate":
+        open(xf, "r+b").truncate(5)
+    elif kind == "swap":
+        xf.write_bytes(xb.read_bytes())
+    runs = [nv(r, st, "find", "zqunique") for _ in range(3)]
+    twin = nv(t, tst, "find", "zqunique")
+    return ([x[0] for x in runs], runs[0][1] == twin[1] and twin[0] == 0, i1_bad(r, runs[0][1]),
+            xf.is_file() and xf.read_bytes() == tx.read_bytes(), nv(r, st, "audit")[0])
+
+
+@case("port", "Q4-DH1-sweep-off", NAVPY)
+def q4(c):
+    """H-001 Q4 (D-H1) as restated by U-89e264ae115d (X1 self-heal stands), --sweep off, aged mtimes: a.md's x/ entry
+    deleted, and separately truncated, gives find rc [0, 0, 0], run 1's stdout byte-equal to an intact twin's, a.md served
+    with its file's sha12, the entry restored and audit 0; same-rule control: an engine copy without X1's repair gives
+    run-1 rc 4"""
+    res = {k: q4_run(c, "q4" + k, k) for k in ("delete", "truncate")}
+    good = all(v == ([0, 0, 0], True, [], True, 0) for v in res.values())
+    ce = c.tmp("q4ctl_engine")
+    shutil.copytree(c.eng, ce, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    src = (ce / "nav.py").read_text("utf-8")
+    assert src.count(X1_REPAIR) == 1, f"control not built: X1's repair line found {src.count(X1_REPAIR)} times"
+    (ce / "nav.py").write_text(src.replace(X1_REPAIR, "raise"), "utf-8")
+    ctl = q4_run(c, "q4ctl", "delete", ce)
+    assert good and ctl[0][0] == 4, f"(rcs, stdout=twin, wrong sha12, restored, audit) {res}; X1-removed control {ctl}"
+    return f"{res}; control rcs {ctl[0]}"
+
+
+@case("port", "Q4s-swapped-entry", NAVPY)
+def q4s(c):
+    """f3 H-002 A5, the Q4 oracle on a third damage: a.md's x/ entry overwritten with b.md's valid entry (well-formed, wrong
+    file), --sweep off, aged mtimes: find rc [0, 0, 0], run 1's stdout byte-equal to the intact twin's (a.md served with
+    a.md's content, not b.md's under a.md's label), no wrong sha12, the entry restored to a.md's and audit 0. Same-rule
+    control: the undamaged store (kind none) gives the same tuple, so a FAIL here is the swap and not the fixture"""
+    ref = q4_run(c, "q4none", "none")
+    got = q4_run(c, "q4swap", "swap")
+    good = ([0, 0, 0], True, [], True, 0)
+    assert ref == good and got == good, f"(rcs, stdout=twin, wrong sha12, restored, audit) swap {got}; undamaged control {ref}"
+    return f"swap {got}; control {ref}"
+
+
+@case("port", "Q4d-equal-content", NAVPY)
+def q4d(c):
+    """the x/ key is content-addressed (no path in it), so a file byte-equal to a.md shares a.md's entry; the swap repair
+    must not refuse or relabel either: --sweep off, aged mtimes, find rc [0, 0, 0], both a.md and c.md served, no wrong
+    sha12, audit 0. Precondition (else the case tests nothing): nav.xkey gives a.md and c.md the same key"""
+    files = dict(Q4_FILES, **{"c.md": Q4_FILES["a.md"]})
+    r, st = plain_repo(c, "q4d", files)
+    aged(r)
+    nv = lambda *a: c.nav(r, st, "--sweep", "off", *a)
+    assert nv("build", "--cold")[0] == 0, "build failed"
+    data = (r / "a.md").read_bytes()
+    rc, keys, err = c.pyc(f"import nav\nprint(nav.xkey('a.md', {sha(data)!r}, {len(data)}))\n"
+                          f"print(nav.xkey('c.md', {sha(data)!r}, {len(data)}))")
+    ka, kc = (keys.split() + ["", ""])[:2]
+    assert rc == 0 and ka and ka == kc, f"precondition: keys {ka!r} {kc!r} rc {rc} {err.strip()[-120:]}"
+    runs = [nv("find", "zqunique") for _ in range(3)]
+    served = sorted({l.split("\t")[0].split(":", 1)[1].split("#")[0].rsplit("@", 1)[0]
+                     for l in runs[0][1].split("\n") if l.startswith("repo:")})
+    got = ([x[0] for x in runs], served, i1_bad(r, runs[0][1]), nv("audit")[0])
+    assert got == ([0, 0, 0], ["a.md", "c.md"], [], 0), f"(rcs, served, wrong sha12, audit) {got}"
+    return f"{got}"
+
+
+EQ_W = "seal vote gate quorum jury lane cache index span token café naïve 각 propolis crossroads".split()
+
+
+@case("port", "Q7-delta-equals-rebuild", NAVPY)
+def q7(c):
+    """H-001 Q7 (reduced, class 1): two equal plain repos take the same 15 random edits; after each, 6 finds on the
+    incremental one (base + postings.delta) are byte-equal to the same finds after build --cold on the other; audit 0"""
+    import random
+    rnd = random.Random(11)
+
+    def body(i):
+        return ("# T%d %s\n\n" % (i, rnd.choice(EQ_W)) + " ".join(rnd.choice(EQ_W) for _ in range(rnd.randint(5, 40)))
+                + "\n## sub %s\n" % rnd.choice(EQ_W) + " ".join(rnd.choice(EQ_W) for _ in range(rnd.randint(0, 20))) + "\n")
+    names = [f"d{i % 10}/f{i}.{rnd.choice(['md', 'txt', 'sh'])}" for i in range(300)]
+    files = {n: body(i) for i, n in enumerate(names)}
+    ra, sa = plain_repo(c, "q7a", files)
+    rb, sb = plain_repo(c, "q7b", files)
+    assert c.nav(ra, sa, "build", "--cold")[0] == 0
+    Q = ["seal", "vote gate", "café", "naïve token", "각", "jury lane cache"]
+    pairs = bad = deltas = 0
+    audits = set()
+    for step in range(15):
+        time.sleep(0.01)
+        live = [n for n in names if (ra / n).exists()]
+        n, op = rnd.choice(live), rnd.choice(["append", "rewrite", "delete", "add", "rename"])
+        nb, m = (body(step + 9000).encode("utf-8") if op == "rewrite" else body(step + 5000).encode("utf-8")), None
+        for r in (ra, rb):
+            if op == "append":
+                with open(r / n, "ab") as f:
+                    f.write(("more " + EQ_W[step % len(EQ_W)] + " text\n").encode("utf-8"))
+            elif op == "rewrite":
+                (r / n).write_bytes(nb)
+            elif op == "delete":
+                (r / n).unlink()
+            elif op == "add":
+                m = f"new/n{step}.md"
+                (r / m).parent.mkdir(exist_ok=True)
+                (r / m).write_bytes(nb)
+            else:
+                m = n.replace("/f", "/r", 1)
+                os.rename(r / n, r / m)
+        if m:
+            names.append(m)
+        assert c.nav(rb, sb, "build", "--cold")[0] == 0
+        for q in Q:
+            x, y = c.nav(ra, sa, "find", q, "-k", "10"), c.nav(rb, sb, "find", q, "-k", "10")
+            pairs += 1
+            bad += (x[0], x[1]) != (y[0], y[1])
+        st = store_of(sa)
+        deltas += (st / "index" / "postings.delta").exists()
+        audits.add(c.nav(ra, sa, "audit")[0])
+    assert bad == 0 and audits == {0}, f"{bad}/{pairs} pairs differ; audit rcs {sorted(audits)}"
+    return f"{pairs}/{pairs} pairs equal; audit 0 x15; {deltas} steps on a delta"
+
+
+@case("port", "Q7b-forged-delta", NAVPY)
+def q7b(c):
+    """H-001 Q7b: forged postings.delta files that claim the state (ghost doc, N, gone, tf) give audit 4; truncated and
+    foreign ones are ignored; every find after a forgery exits 0 with 0 rows carrying a wrong sha"""
+    r, st = plain_repo(c, "q7b", {f"f{i}.md": "# T%d\nseal vote %d\n" % (i, i) for i in range(30)})
+    D = None
+
+    def fresh():
+        nonlocal D
+        assert c.nav(r, st, "build", "--cold")[0] == 0
+        time.sleep(0.01)
+        with open(r / "f3.md", "ab") as f:
+            f.write(b"seal seal seal\n")
+        c.nav(r, st, "find", "seal")
+        D = store_of(st) / "index" / "postings.delta"
+        assert D.is_file(), "no postings.delta after one edit"
+        return D.read_bytes()
+
+    def j(fn):
+        def t(b):
+            d = json.loads(b)
+            fn(d)
+            return json.dumps(d).encode()
+        return t
+
+    def ghost(d):
+        d["paths"].append("ghost.md")
+        d["docs"] += [len(d["paths"]) - 1, 0, 3, 1]
+        d["post"]["seal"] = d["post"].get("seal", []) + [len(d["docs"]) // 4 - 1, 99]
+    forg = {"truncated": (lambda b: b[:len(b) // 2], {0}), "foreign_stamp": (lambda b: b.replace(b'"stamp":"', b'"stamp":"0', 1), {0}),
+            "ghost_doc": (j(ghost), {4}), "wrong_N": (j(lambda d: d.update(N=d["N"] + 1)), {4}),
+            "wrong_gone": (j(lambda d: d.update(gone=d["gone"][:-1] if d["gone"] else [0])), {4}),
+            "wrong_tf": (j(lambda d: d["post"].update({t: [v[0], v[1] + 1] + v[2:] for t, v in list(d["post"].items())[:1]})), {4})}
+    res, bad = {}, []
+    for name, (tf, want) in forg.items():
+        b = tf(fresh())
+        D.write_bytes(b)
+        au = c.nav(r, st, "audit")[0]
+        D.write_bytes(b)
+        f = c.nav(r, st, "find", "seal")
+        res[name] = (au, f[0], len(i1_bad(r, f[1])))
+        if au not in want or f[0] != 0 or i1_bad(r, f[1]):
+            bad.append(name)
+    assert not bad, f"(audit, find rc, wrong-sha rows) {res}; failing {bad}"
+    return f"{res}"
+
+
+def forged_repo(c, name):
+    r, st = plain_repo(c, name, {f"f{i}.md": f"# Seal {i}\n\nseal vote gate text {i}\n" + "pad\n" * i for i in range(6)})
+    aged(r)
+    assert c.nav(r, st, "--sweep", "off", "build", "--cold")[0] == 0
+    return r, st, store_of(st) / "index"
+
+
+@case("port", "F-forged-state", NAVPY)
+def fforged(c):
+    """H-001 forged.py (ACCEPTANCE 1-9, --sweep off, aged mtimes): a forged files.tsv sha (C2a), a forged x/ entry (C2c),
+    forged postings (P1, P3) never yield a row with a wrong sha; audit says 4 on C2b and P2, and on C2c before the find;
+    C2c restated (P1.2 round 2, as Q4s): the find heals the forged x/ entry, so audit after it says 0"""
+    out, bad = {}, []
+    nv = lambda r, st, *a: c.nav(r, st, "--sweep", "off", *a)
+
+    def swap_tsv(ix, a, b):
+        rows = (ix / "files.tsv").read_text("utf-8").split("\n")
+        sh = {l.split("\t")[0]: l.split("\t")[1] for l in rows if l and not l.startswith("#")}
+        (ix / "files.tsv").write_text("\n".join(l.replace(sh[a], sh[b]) if l.startswith(a + "\t") else l for l in rows), "utf-8")
+    r, st, ix = forged_repo(c, "c2a")
+    swap_tsv(ix, "f1.md", "f2.md")
+    rc, o, e = nv(r, st, "find", "seal vote gate", "-k", "10")
+    out["C2a_find"] = (rc, len(i1_bad(r, o)))
+    r, st, ix = forged_repo(c, "c2b")
+    swap_tsv(ix, "f3.md", "f4.md")
+    out["C2b_audit"] = nv(r, st, "audit")[0]
+    r, st, ix = forged_repo(c, "c2c")
+    fs = sorted((ix / "x").glob("*.json"))
+    fs[0].write_bytes(fs[1].read_bytes())
+    out["C2c_audit_before"] = nv(r, st, "audit")[0]
+    rc, o, e = nv(r, st, "find", "seal vote gate", "-k", "10")
+    out["C2c_find"] = (rc, len(i1_bad(r, o)))
+    out["C2c_audit_after"] = nv(r, st, "audit")[0]
+    r, st, ix = forged_repo(c, "p1")
+    nv(r, st, "find", "seal")
+    pf = ix / "postings.tsv"
+    L = pf.read_bytes().split(b"\n")
+    paths, docs = json.loads(L[1]), json.loads(L[2])
+    L[1] = json.dumps([("f5.md" if x == "f0.md" else "f0.md" if x == "f5.md" else x) for x in paths]).encode()
+    docs[1::4] = [7] * len(docs[1::4])
+    L[2] = json.dumps(docs).encode()
+    pf.write_bytes(b"\n".join(L))
+    rc, o, e = nv(r, st, "find", "seal vote gate", "-k", "10")
+    out["P1_find"] = (rc, len(i1_bad(r, o)))
+    r, st, ix = forged_repo(c, "p2")
+    nv(r, st, "find", "seal")
+    pf = ix / "postings.tsv"
+    L = pf.read_bytes().split(b"\n")
+    k = [i for i, l in enumerate(L) if l.startswith(b"gate\t")][0]
+    v = json.loads(L[k].split(b"\t", 1)[1])
+    L[k] = b"gate\t" + json.dumps([x if i % 2 == 0 else 99 for i, x in enumerate(v)]).encode()
+    pf.write_bytes(b"\n".join(L))
+    out["P2_audit"] = nv(r, st, "audit")[0]
+    L = pf.read_bytes().split(b"\n")
+    k = [i for i, l in enumerate(L) if l.startswith(b"gate\t")][0]
+    L[k] = b'gate\t["x", 1, 2]'
+    pf.write_bytes(b"\n".join(L))
+    rc, o, e = nv(r, st, "find", "seal vote gate")
+    out["P3_find"] = (rc, len(i1_bad(r, o)))
+    want = {"C2a_find": (0, 0), "C2b_audit": 4, "C2c_audit_before": 4, "C2c_find": (0, 0), "C2c_audit_after": 0,
+            "P1_find": (0, 0), "P2_audit": 4,
+            "P3_find": (0, 0)}
+    bad = {k: (out[k], v) for k, v in want.items() if out[k] != v}
+    assert not bad, f"(got, want) {bad}; all {out}"
+    return f"{out}"
+
+
+@case("port", "N23-decoy-store", NAVPY)
+def n23(c):
+    """H-023 N23 (D-10 vs SF §1): a corpus folder holding index/files.tsv with FILES_HEAD and no `*` .gitignore is not a
+    store, so its files are listed"""
+    rc, head, err = c.pyc("import nav\nprint(nav.FILES_HEAD, end='')")
+    assert rc == 0, f"FILES_HEAD rc {rc}: {err.strip()[-120:]}"
+    base = c.tmp("n23")
+    r, st = base / "root", base / "st"
+    plant(r, {"a.md": "# A\nzqok\n", "notes/index/files.tsv": head, "notes/decoyterm.md": "# decoy\ndecoyterm here\n"})
+    st.mkdir()
+    rc, _, err = c.nav(r, st, "build", "--cold")
+    paths, fs = files_tsv(st)
+    assert rc == 0 and "notes/decoyterm.md" in (paths or []), f"rc {rc} listed {paths} {err.strip()[-120:]}"
+    return "notes/decoyterm.md listed"
+
+
+@case("port", "N21-why-git", NAVPY)
+def n21(c):
+    """H-023 N21 as re-registered (DBG-1): `why --realized` exits 2 outside a git work tree (twice: a plain folder and its
+    subfolder) and 0 inside one; the inside half runs only with --git (it calls `git init` in a throwaway fixture)"""
+    r, st = plain_repo(c, "n21out", {"a.md": "# A\nzq\n", "sub/b.md": "# B\nzq\n"})
+    rz = r / "realized.tsv"
+    rz.write_text("# realized\n", "utf-8")
+    outside = [c.nav(r, st, "why", "--realized", rz)[0], c.nav(r / "sub", st, "why", "--realized", rz)[0]]
+    assert outside == [2, 2], f"outside git: {outside} (want [2, 2])"
+    if not c.allow_git:
+        return f"outside {outside}; inside not run (no --git)"
+    if not shutil.which("git"):
+        raise Skip("no git on PATH")
+    g = c.tmp("n21in")
+    subprocess.run(["git", "-C", str(g), "init", "-q"], check=True, env=c.env, capture_output=True)
+    plant(g, {"a.md": "# A\nzq\n"})
+    (g / ".swarmer").mkdir()
+    rz2 = g / "realized.tsv"
+    rz2.write_text("# realized\n", "utf-8")
+    inside = c.nav(g, g / ".swarmer", "why", "--realized", rz2)
+    assert inside[0] == 0, f"outside {outside}; inside rc {inside[0]} {inside[2].strip()[-160:]}"
+    return f"outside {outside}; inside 0"
+
+def git_repo(c, path, add):
+    """git init + add + commit in a fixture (with --git only; a throwaway identity, no config read)"""
+    g = ["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(g[:3] + ["init", "-q"], check=True, env=c.env, capture_output=True)
+    subprocess.run(g + ["add", *add], check=True, env=c.env, capture_output=True)
+    subprocess.run(g + ["commit", "-qm", "i"], check=True, env=c.env, capture_output=True)
+
+
+def nav_audit(c, root, state, watch, *args, timeout=120, walk=None):
+    """nav.py run as __main__ under an audit hook: (rc, stdout, stderr, opens of a path whose basename is in watch, number
+    of os.scandir calls whose realpath is walk)"""
+    code = ("import sys, os, runpy, json\nhits = []\nwalks = [0]\n"
+            f"W = set({sorted(watch)!r})\nWK = {(os.path.realpath(walk) if walk else None)!r}\n"
+            "def hook(ev, a):\n"
+            "    if ev == 'open' and a and isinstance(a[0], (str, bytes)) and os.path.basename(os.fsdecode(a[0])) in W:\n"
+            "        hits.append(os.path.basename(os.fsdecode(a[0])))\n"
+            "    elif ev == 'os.scandir' and WK and a and isinstance(a[0], (str, bytes)) and "
+            "os.path.realpath(os.fsdecode(a[0])) == WK:\n"
+            "        walks[0] += 1\n"
+            "sys.addaudithook(hook)\n"
+            f"nav = {str(c.eng / 'nav.py')!r}\n"
+            f"sys.argv = [nav, '--root', {str(root)!r}, '--state', {str(state)!r}] + {[str(x) for x in args]!r}\n"
+            "rc = 0\ntry:\n    runpy.run_path(nav, run_name='__main__')\nexcept SystemExit as e:\n    rc = e.code\n"
+            "sys.stdout.flush()\nprint('\\nAUDIT ' + json.dumps([rc, hits, walks[0]]), file=sys.stderr)")
+    rc, out, err = c.py("-c", code, timeout=timeout)
+    line = [l for l in err.split("\n") if l.startswith("AUDIT ")]
+    nrc, hits, walks = json.loads(line[-1][6:]) if line else (rc, ["?"], -1)
+    return (nrc if isinstance(nrc, int) else 1), out, err, hits, walks
+
+
+@case("port", "K005-nested-repo-link", NAVPY)
+def k005(c):
+    """K-005 (P1.3, U-122670e59170; f4_2 H-001 AR-2 / HA-2; f4_3 H-001 INTERFACE K5-outermost): «the project» of a nested
+    repo or a submodule is its outermost work tree. R is a repo with a fake-key R/.env (ignored) and a plain R/notes.txt;
+    R/sub is a nested repo (variant nested) or an absorbed submodule (variant submodule) whose committed x.md is a hard
+    link. With x.md linked to R/.env and --root R/sub: build, find of the key's marker and map x.md open neither x.md nor
+    .env (audit hook, 0 opens), find prints no x.md row and never the marker, map x.md exits 3. Same-rule control (so the
+    case cannot pass by refusing everything): x.md linked to R/notes.txt is served (find row present, map rc 0)"""
+    if not c.allow_git:
+        raise Skip("needs --git (nested git work trees)")
+    if not shutil.which("git"):
+        raise Skip("no git on PATH")
+    res = {}
+    for mode in ("nested", "submodule"):
+        for tgt in ("key", "notes"):
+            R = c.tmp(f"k005{mode}{tgt}") / "R"
+            (R / "sub").mkdir(parents=True)
+            (R / ".env").write_text("FAKE_KEY=not-a-real-key ZQKZERO5\n", "utf-8")
+            (R / "notes.txt").write_text("plain notes ZQKNOTES5\n", "utf-8")
+            (R / ".gitignore").write_text(".st/\n.env\n", "utf-8")
+            (R / "sub" / "b.md").write_text("# b\nhello\n", "utf-8")
+            (R / "sub" / ".gitignore").write_text(".st/\n", "utf-8")
+            os.link(R / (".env" if tgt == "key" else "notes.txt"), R / "sub" / "x.md")
+            git_repo(c, R, [".gitignore", "notes.txt"])
+            git_repo(c, R / "sub", [".gitignore", "b.md", "x.md"])
+            if mode == "submodule":
+                g = ["git", "-C", str(R), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always"]
+                for a in (["submodule", "add", "-q", "./sub", "sub"], ["submodule", "absorbgitdirs"], ["commit", "-qm", "s"]):
+                    subprocess.run(g + a, check=True, env=c.env, capture_output=True)
+            mark = "ZQKZERO5" if tgt == "key" else "ZQKNOTES5"
+            st = R / "sub" / ".st"
+            runs = [nav_audit(c, R / "sub", st, {"x.md", ".env"}, *a) for a in (("build",), ("find", mark), ("map", "x.md"))]
+            res[f"{mode}/{tgt}"] = {"rcs": [r[0] for r in runs], "opens": sum(len(r[3]) for r in runs),
+                                    "row": "x.md" in runs[1][1], "marker": any(mark in r[1] for r in runs)}
+    bad = [k for k, v in res.items() if (v["opens"] != 0 or v["row"] or v["marker"] or v["rcs"][2] != 3
+                                         if k.endswith("/key") else not v["row"] or v["rcs"][2] != 0)]
+    assert not bad, f"bad {bad}: {res}"
+    return f"{res}"
+
+
+@case("port", "K006-batched-link-walk", NAVPY)
+def k006(c):
+    """K-006 (P1.3, U-f62506e11aca; f4_2 H-001 HA-1; f4_3 H-001 INTERFACE K6-batched-walk): one batched name walk per
+    refresh pass. A repo of 300 docs/*.md and 20 000 ignored vendor/ files, once with every doc hard-linked to a folder
+    outside the root (X) and once without links (C): after build and a warm find, the median of 5 `find` runs of X is at
+    most 2 × that of C (AMENDMENT_2 criterion 5; J*: about 55 ×), and one more `find` of X walks the base (os.scandir of
+    the root, audit hook) at most 3 times (J*: N + 11)"""
+    if not c.allow_git:
+        raise Skip("needs --git (a git work tree with ignored files)")
+    if not shutil.which("git"):
+        raise Skip("no git on PATH")
+    med, walks = {}, None
+    for k in ("C", "X"):
+        F = c.tmp(f"k006{k}")
+        R, O = F / "r", F / "O"
+        (R / "docs").mkdir(parents=True)
+        O.mkdir()
+        (R / ".gitignore").write_text("vendor/\n.swarmer/\n", "utf-8")
+        for i in range(300):
+            p = R / "docs" / f"p{i}.md"
+            p.write_text(f"# page {i}\n\nshared words alpha {i}\n", "utf-8")
+            if k == "X":
+                os.link(p, O / f"p{i}.md")
+        for j in range(20000):
+            d = R / "vendor" / f"v{j // 400}"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"x{j}.js").touch()
+        git_repo(c, R, ["-A"])
+        st = R / ".swarmer"
+        rb = c.nav(R, st, "build")[0]
+        time.sleep(2.2)
+        c.nav(R, st, "find", "warm")
+        ts, rcs = [], []
+        for _ in range(5):
+            t = time.perf_counter()
+            rcs.append(c.nav(R, st, "find", "shared words")[0])
+            ts.append((time.perf_counter() - t) * 1000)
+        med[k] = (rb, rcs, round(sorted(ts)[2], 1))
+        if k == "X":
+            a = nav_audit(c, R, st, set(), "find", "shared words", walk=R)
+            walks = (a[0], a[4], "docs/p" in a[1])
+        shutil.rmtree(F, ignore_errors=True)
+    ratio = med["X"][2] / med["C"][2]
+    assert all(m[0] == 0 and m[1] == [0] * 5 for m in med.values()) and ratio <= 2 and walks[0] == 0 \
+        and 0 <= walks[1] <= 3 and walks[2], \
+        f"(build rc, find rcs, median ms) {med}; ratio {ratio:.2f} (want <= 2); X find (rc, base walks, rows) {walks}"
+    return f"median find C {med['C'][2]} ms, X {med['X'][2]} ms, ratio {ratio:.2f}; X base walks {walks[1]}"
+
+# ------------------------------------------------------------------------------------------------------------ runner
+def multi(exes, rest, work):
+    """--python: one child run per interpreter (`EXE -I -B run.py REST --json F`), then one table per interpreter. A child
+    below 3.10 must exit 6 with one stderr line (FLOOR-OK); the floor interpreters go to the others' K6 as --floor."""
+    vers = {}
+    for e in exes:
+        try:
+            r = subprocess.run([e, "-I", "-B", "-c", "import sys; print('%d.%d.%d' % sys.version_info[:3])"],
+                               capture_output=True, timeout=60)
+            vers[e] = r.stdout.decode().strip() if r.returncode == 0 else None
+        except (OSError, subprocess.TimeoutExpired):
+            vers[e] = None
+    floor = [e for e, v in vers.items() if v and tuple(map(int, v.split("."))) < (3, 10)]
+    tmpd = Path(tempfile.mkdtemp(prefix="propolis_multi_", dir=work))
+    table, ok = [], True
+    try:
+        for i, e in enumerate(exes):
+            v = vers[e]
+            if v is None:
+                table.append((e, "?", "MISSING", {}))
+                ok = False
+                continue
+            jf = tmpd / f"{i}.json"
+            cmd = [e, "-I", "-B", str(Path(__file__).resolve()), *rest, "--json", str(jf)]
+            if e not in floor and floor:
+                cmd += ["--floor", ",".join(floor)]
+            t = time.monotonic()
+            r = subprocess.run(cmd, capture_output=True, timeout=1800)
+            dt = time.monotonic() - t
+            if e in floor:
+                lines = r.stderr.decode("utf-8", "replace").strip().split("\n")
+                good = r.returncode == 6 and len(lines) == 1 and not r.stdout.strip()
+                table.append((e, v, "FLOOR-OK" if good else f"FLOOR-BAD rc {r.returncode}", {"lines": len(lines)}))
+                ok &= good
+                continue
+            sys.stdout.write(f"## {e} (python {v}), rc {r.returncode}, {dt:.1f} s\n" + r.stdout.decode("utf-8", "replace"))
+            n = json.loads(jf.read_text("utf-8"))["counts"] if jf.is_file() else {}
+            good = r.returncode == 0 and n.get("FAIL", 1) == 0 and n.get("XFAIL", 1) == 0
+            table.append((e, v, "OK" if good else f"NOT-OK rc {r.returncode}", n))
+            ok &= good
+    finally:
+        shutil.rmtree(tmpd, ignore_errors=True)
+    print("# per interpreter")
+    for e, v, verdict, n in table:
+        print(f"{verdict:12} python {v:8} {e}  {json.dumps(n)}")
+    return 0 if ok else 1
+
+
+def main(argv):
+    a = list(argv)
+
+    def opt(name):
+        if name in a:
+            i = a.index(name)
+            if i + 1 >= len(a):
+                raise SystemExit(2)
+            v = a[i + 1]
+            del a[i:i + 2]
+            return v
+        return None
+    try:
+        ext, work, swarm, only, jout, pys, floor = (opt(n) for n in ("--ext", "--work", "--swarm", "--only", "--json",
+                                                                        "--python", "--floor"))
+    except SystemExit:
+        print("USAGE an option without its value", file=sys.stderr)
+        return 2
+    lst, allow_git = "--list" in a, "--git" in a
+    a = [x for x in a if x not in ("--list", "--git")]
+    if a:
+        print(f"USAGE unknown arguments {a}; " + next(l for l in __doc__.splitlines() if l.startswith("usage:")), file=sys.stderr)
+        return 2
+    ext = Path(ext).resolve() if ext else HERE.parent
+    swarm = Path(swarm).resolve() if swarm else (ext.parent.parent if ext.parent.name == "extensions" else None)
+    groups = set(only.split(",")) if only else None
+    if groups and groups - set(SLICE):
+        print(f"USAGE unknown group {sorted(groups - set(SLICE))}", file=sys.stderr)
+        return 2
+    if pys:
+        if jout:
+            print("USAGE --json is per interpreter: not with --python", file=sys.stderr)
+            return 2
+        rest = [x for n, v in (("--ext", ext), ("--work", work), ("--swarm", swarm), ("--only", only)) if v for x in (n, v)]
+        rest += ["--git"] if allow_git else []
+        base = Path(work).resolve() if work else None
+        if base:
+            base.mkdir(parents=True, exist_ok=True)
+        return multi([x for x in pys.split(",") if x], rest, str(base) if base else None)
+    if lst:
+        for k in CASES:
+            print(f"{k['group']}\t{k['id']}\t{SLICE[k['group']]}\t{','.join(k['needs']) or '-'}\t{k['doc']}")
+        return 0
+    base = Path(work).resolve() if work else None
+    if base:
+        base.mkdir(parents=True, exist_ok=True)
+    w = Path(tempfile.mkdtemp(prefix="propolis_tests_", dir=str(base) if base else None))
+    c = Ctx(ext, w, swarm, [x for x in (floor or "").split(",") if x], allow_git)
+    os.environ.update({k: v for k, v in c.env.items() if k.startswith("GIT_")})
+    res, t0 = [], time.monotonic()
+    print(f"# propolis tests: ext {ext}; python {sys.version.split()[0]}; SF_XVER {SF_XVER}")
+    try:
+        for k in CASES:
+            if groups and k["group"] not in groups:
+                continue
+            miss = [n for n in k["needs"] if not (ext / n).exists()]
+            t = time.monotonic()
+            if miss:
+                st, det = "SKIP", f"needs {SLICE[k['group']]}: {', '.join(miss)}"
+            else:
+                try:
+                    st, det = "PASS", k["f"](c) or ""
+                except Skip as e:
+                    st, det = "SKIP", str(e)
+                except AssertionError as e:
+                    st, det = ("XFAIL", f"[{k['known']}] {e}") if k["known"] else ("FAIL", str(e))
+                except subprocess.TimeoutExpired as e:
+                    st, det = "FAIL", f"timeout {e.timeout} s"
+                except Exception as e:
+                    st, det = "FAIL", f"{type(e).__name__}: {e} | {traceback.format_exc().strip().splitlines()[-2][:160]}"
+            res.append({"group": k["group"], "id": k["id"], "slice": SLICE[k["group"]], "status": st, "detail": str(det)[:600],
+                        "s": round(time.monotonic() - t, 2)})
+            print(f"{st:5} {k['group']:8} {k['id']:24} {str(det)[:300]}", flush=True)
+    finally:
+        if not work:
+            shutil.rmtree(w, ignore_errors=True)
+    n = {s: sum(r["status"] == s for r in res) for s in ("PASS", "FAIL", "XFAIL", "SKIP")}
+    print(f"# summary {json.dumps(n)} in {time.monotonic() - t0:.1f} s")
+    if jout:
+        Path(jout).write_text(json.dumps({"python": sys.version.split()[0], "ext": str(ext), "counts": n, "cases": res},
+                                         indent=1, ensure_ascii=False) + "\n", "utf-8")
+    return 1 if n["FAIL"] else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(7)
+    except Exception as e:                                       # one line, never a traceback
+        print(f"INTERNAL {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
+        sys.exit(7)
 #==== swarmer.sh: file UPSTREAM ====
 GritHat/swarmer
 #==== swarmer.sh: end of files ====

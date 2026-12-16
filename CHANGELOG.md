@@ -2,6 +2,19 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.3.6
+
+A release that ships swarmer-propolis 1.0. Backward compatible: no gate, manifest or file format change for the core;
+the engine's version stays 5.3, crossroads stays 1.0 and swarmer-ecc stays 1.0.1.
+
+- **swarmer-propolis 1.0** (`extensions/propolis`, optional: `bash swarmer/swarmer.sh extensions --add propolis`):
+  navigation over unchanged files (`propolis find|show|map|check`) so a coordinator reads the bytes it needs and not
+  whole documents, plus the L-id chooser. Requires crossroads 1.0. Denied files (keys, `.env` and the like) are listed
+  by name and size only and never read; a hard link of a denied file is denied too. No provider or network call.
+  Python 3.10 or later (below that the entry file exits 6 with one line). Adopted at «supported by data» after the
+  convenings propolis-p1-merge, -p1-fixes and -p1-verify; its limits are declared in `PROPOLIS.md`.
+- The README lists propolis among the extensions.
+
 ## 5.3.5
 
 A release that detaches the Agensi edition. Backward compatible: no engine, gate, manifest or file format change; the

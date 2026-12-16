@@ -2,6 +2,20 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.3.6
+
+Una versione che porta swarmer-propolis 1.0. Compatibile all'indietro: nessun cambiamento dei cancelli, dei manifesti o
+dei formati del nucleo; la versione del motore resta 5.3, incroci resta 1.0 e swarmer-ecc resta 1.0.1.
+
+- **swarmer-propolis 1.0** (`extensions/propolis`, opzionale: `bash sciame/sciame.sh estensioni --aggiungi propoli`):
+  navigazione sui file invariati (`propoli trova|mostra|mappa|controlla`), così un coordinatore legge i byte che gli
+  servono e non documenti interi, più il selettore degli L-id. Richiede incroci 1.0. I file negati (chiavi, `.env` e
+  simili) sono elencati solo per nome e dimensione e mai letti; anche un collegamento fisico di un file negato è negato.
+  Nessuna chiamata a fornitori o alla rete. Python 3.10 o successivo (sotto, il file d'ingresso esce con 6 e una riga).
+  Adottata a «supportata dai dati» dopo le convocazioni propolis-p1-merge, -p1-fixes e -p1-verify; i suoi limiti sono
+  dichiarati in `PROPOLIS.md`.
+- Il README elenca propolis tra le estensioni.
+
 ## 5.3.5
 
 Una versione che stacca l'edizione Agensi. Compatibile all'indietro: nessun cambiamento del motore, dei cancelli, dei
