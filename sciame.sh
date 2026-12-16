@@ -23259,8 +23259,8 @@ def e8(swarms: dict, base: Path):
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.5",
-          plugin.get("version") == "5.3.5", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.6",
+          plugin.get("version") == "5.3.6", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -23281,8 +23281,8 @@ def e8(swarms: dict, base: Path):
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
-        check(f"{L}: {name} has a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
-              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (5, 4, 3, 2, 1, 0)), t[:200])
+        check(f"{L}: {name} has a 5.3.6, a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
+              all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (6, 5, 4, 3, 2, 1, 0)), t[:200])
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -24566,13 +24566,13 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.5)", plugin.get("version") == "5.3.5",
+    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.6)", plugin.get("version") == "5.3.6",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.5, then 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:6] == ["5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:6])
+        check(f"{L}: {name} opens with 5.3.6, then 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:7] == ["5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:7])
     import generate as G
     check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
@@ -25613,10 +25613,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.5", plugin.get("version") == "5.3.5", plugin.get("version"))
+    check("version: plugin.json is 5.3.6", plugin.get("version") == "5.3.6", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.5, then 5.3.4", heads[:2] == ["5.3.5", "5.3.4"], heads[:3])
+        check(f"version: {name} opens with 5.3.6, then 5.3.5", heads[:2] == ["5.3.6", "5.3.5"], heads[:3])
 
 
 def main():

@@ -59,6 +59,7 @@ to every strategy skill.
 | extension | skill | for |
 |---|---|---|
 | crossroads | `/swarmer-crossroads` | the decisions of the user, the swarm and the juries as a graph, with their discarded options and reasons; commits by concern; when the project is stuck, the upstream decision, its brief in bounded pages and its reversal on a new branch (`bash swarmer/swarmer.sh crossroads …`) |
+| propolis | `/propolis` | navigation over unchanged files: find, show, map and check the bytes a coordinator needs instead of reading whole documents; denied files are never read (`bash swarmer/swarmer.sh propolis …`, requires crossroads) |
 
 ## Works with
 
@@ -160,7 +161,7 @@ languages are optional, and an installation translates a missing one at its firs
 | `i18n/<lang>.json` | generator and command texts, and the localized names of commands, options, values and files |
 | `engine/` | the engine: `swarmer.py` (CLI), `generate.py` (the generators of every target), `professionals.py`, `convene.py`, `jury.py`, `compat.py` (the Italian names and the 4.0 formats), `head.sh` |
 | `wrappers/` | `convene.py` and `jury.py`, copied to the root of an installation |
-| `extensions/` | the extensions, one folder each (`extension.json`, `engine/`, `docs/<lang>/`, `i18n/<lang>.json`): `crossroads` |
+| `extensions/` | the extensions, one folder each (`extension.json`, `engine/`, `docs/<lang>/`, `i18n/<lang>.json`): `crossroads`, `ecc`, `propolis` |
 | `tests/` | the test batteries |
 | `swarmer.sh` | the single-file build: `python3 -I -B engine/swarmer.py --swarm . build --output swarmer.sh` |
 | `sciame.sh` | a byte-for-byte copy of `swarmer.sh`, so the 4.0 download URL keeps working |
