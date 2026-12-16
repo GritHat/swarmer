@@ -167,8 +167,10 @@ def migration(base: Path):
     rc, out = update5(r)
     update_out = out
     check("M1: swarmer.sh update of an Italian 4.0", rc == 0, out)
-    check("M1: the names in .claude/agents are the same", names(r / ".claude" / "agents") == before_agents,
-          names(r / ".claude" / "agents") ^ before_agents)
+    # 5.4 (C-1) adds one card, the generalist; every 4.0 name stays
+    check("M1: the names in .claude/agents are the same, plus the 5.4 generalist card",
+          names(r / ".claude" / "agents") == before_agents | {"sciame-generalist.md"},
+          names(r / ".claude" / "agents") ^ (before_agents | {"sciame-generalist.md"}))
     check("M1: the names in .claude/skills are the same", names(r / ".claude" / "skills") == before_skills,
           names(r / ".claude" / "skills") ^ before_skills)
     changed = [k for k in keep if (r / k).read_bytes() != before_bytes[k]]
@@ -567,6 +569,12 @@ def convening(base: Path, lang: str, sa: Path, sb: Path, same):
               x[0] == y[0] == expect, (x, y))
     both("gate --notes", ["gate", ca, "f0", "--notes", "ok"], ["cancello", cb, "f0", "--note", "ok"])
     both("status", ["status", ca], ["stato", cb])
+    # 5.4 (C-1, C-2): the two new commands and their Italian aliases (criteri, corsia; INTERFACES §8)
+    both("criteria", ["criteria", ca], ["criteri", cb])
+    lane_diff = base / f"m3_lane_{lang}.diff"
+    lane_diff.write_text("diff --git a/docs/en/GUIDE.md b/docs/en/GUIDE.md\n--- a/docs/en/GUIDE.md\n"
+                         "+++ b/docs/en/GUIDE.md\n@@ -1,1 +1,1 @@\n-a\n+b\n", encoding="utf-8")
+    both("lane check", ["lane", "check", lane_diff], ["corsia", "check", lane_diff])
     for d in (da, db):
         lanes = next(p for p in d.iterdir() if p.name.startswith("."))
         mp = json.loads(next(lanes.glob("*.json")).read_text())
@@ -628,6 +636,12 @@ def convening(base: Path, lang: str, sa: Path, sb: Path, same):
           (x, y))
 
 
+def without_54(db: dict) -> dict:
+    """The loaded database without what 5.4 adds to it (R-1: «former» per entry and core; C-1: the generalist)."""
+    strip = lambda xs: [{k: v for k, v in x.items() if k != "former"} for x in xs]
+    return dict(db, entries=strip(e for e in db["entries"] if e["id"] != "generalist"), cores=strip(db["cores"]))
+
+
 def dialects_m6():
     """M6: the 4.0 database (format 1, from the 4.0 sciame.sh) and the tables of compat."""
     if not OLD_SH.is_file():
@@ -641,8 +655,9 @@ def dialects_m6():
         with tempfile.TemporaryDirectory() as t:
             for name, d in found.items():
                 (Path(t) / name).write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-            check("M6: load of the 4.0 database = db/professionals.json and db/cores.json of 5.0",
-                  P.load(t) == P.load(SOURCE / "db"))
+            check("M6: load of the 4.0 database = db/professionals.json and db/cores.json of 5.0 (without the 5.4 "
+                  "additions: the «former» key and the generalist entry)",
+                  P.load(t) == without_54(P.load(SOURCE / "db")))
         for name, d in found.items():
             check(f"M6: db_to_v1(db_from_v1(x)) == x for the 4.0 {name}", C.db_to_v1(C.db_from_v1(d)) == d)
     for name, tab in C.VALUES.items():

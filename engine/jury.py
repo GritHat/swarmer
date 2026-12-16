@@ -10,6 +10,12 @@ limit, and writes OUTCOME_round_<r>.json. It exits with 0 if every check passes,
 nothing). An outcome already written must coincide with the recomputed one: a re-vote on the same round or a
 retouched outcome are an error. It launches no agent.
 
+Identifiers (5.4, the reader): the juror roles of the root file, the rapporteur, the clerk, the recusals and the
+RELEVANT/PROXY lines are compared by their canonical id (resolver.canon), never rewritten: the files and the outcome keep
+the ids as written. A `giuria.json` carrying the marker key of the identifier generation 2 (`ids`, Italian `sigle`) is
+refused before any write; every other unknown key of a `giuria.json` is kept as the 4.0 keeps it. A `jury.json` reads
+the marker through resolver.ids_marker (absent or 2).
+
 Dialects (C.5): a jury with `jury.json` is English (round_<r>/, PROPOSAL.md, VOTE_<role>.md, SEALS.md,
 OUTCOME_round_<r>.json …); a jury with the 4.0 root file keeps the 4.0 names (compat.JURY_FILES). The outcome is computed in canonical form
 and written in the dialect of the jury, with the 4.0 serialization. Lexicons: fixed by the sealed root file, never by
@@ -35,6 +41,7 @@ if not hasattr(sys.modules.get("compat"), "engine_path"):
     sys.modules["compat"] = _c
 sys.modules["compat"].engine_path(HERE)
 import compat as C  # noqa: E402
+import resolver as RS  # noqa: E402
 
 BASE = HERE.parent if HERE.name in ("engine", C.OLD_TREE["engine"]) else HERE  # the swarm folder
 
@@ -50,10 +57,23 @@ LEXICON = 5
 W = C.LINE_WORDS
 PROPOSAL_WORDS = ("OPTION", "OPTIONS", "OPERATIVE", "DEPENDS", "INCOMPATIBLE", "TEST", "TEST-OUTCOME")
 VOTE_WORDS = ("VOTE", "REVISION", "CONDITION", "CLASS", "CHANGE", "PREFER")
+# 5.4 (R-6, ACT D3 of jury-english-ids): a giuria.json refuses only the marker key of the identifier generation 2, in
+# either spelling (`ids`, Italian `sigle`); any other unknown key is kept as the 4.0 keeps it (E9)
+GIURIA_MARKER_KEYS = (RS.MARKER_KEY, "sigle")
 
 
 class Error(C.Error):
     pass
+
+
+def _role_id(token: str) -> str:
+    """The canonical id of a role token (R-2): compared, never written. A token of no kind (a provisional or local role,
+    a typo) and a token of another kind stay as they are, so they fail or pass exactly as in 5.3.6; a broken table
+    (resolver.ResolveError) is an error."""
+    try:
+        return RS.canon("role", token, swarm=BASE)
+    except RS.WrongKind:
+        return token
 
 
 # --- where things are ---
@@ -231,6 +251,18 @@ class Jury:
             raise Error(f"{p.name} is not json: {x}")
         if not isinstance(raw, dict):
             raise Error(f"{p.name}: an object is needed")
+        if self.lang == "it":   # R-6: the marker key only, before anything is read or written
+            marked = [k for k in GIURIA_MARKER_KEYS if k in raw]
+            if marked:
+                raise Error(msg("jury_marker_giuria", "{file}: the key «{marker}» marks a container of the identifier "
+                                "generation 2, which this swarmer does not read in a {file}; nothing was written",
+                                file=p.name, marker="», «".join(marked)))
+        else:
+            try:
+                RS.ids_marker(raw, p.name)
+            except RS.MarkerError as x:
+                raise Error(str(x))
+            raw = {k: v for k, v in raw.items() if k != RS.MARKER_KEY}
         # a giuria.json keeps the keys the 4.0 accepted; jury.json exists only from 5.0 and is strict
         self.unknown = [] if self.lang == "it" else None
         self.g = C.to_canonical(raw, C.JURY_SCHEMA, p.name, self.unknown)
@@ -319,8 +351,8 @@ def check_composition(j: Jury):
     light = g.get("form") == "light"
     if g.get("round_limit", limit(g)) != limit(g):
         errors.append(f"round_limit: the protocol fixes it at {limit(g)}")
-    known = known_roles()
-    roles = []
+    known = {_role_id(k) for k in known_roles()}
+    roles = []   # as written in the root file: the vote files and the outcome use them
     for x in g["jurors"]:
         if not isinstance(x, dict) or not isinstance(x.get("role"), str):
             errors.append("a juror without «role»")
@@ -334,25 +366,26 @@ def check_composition(j: Jury):
                 sealed(j.file(f"CARD_{r}.md"), j.lexicon)
             except Error as e:
                 errors.append(f"provisional expert «{r}» without a sealed card: {e}")
-        elif r not in known:
+        elif _role_id(r) not in known:
             errors.append(f"role «{r}» is not among the agents of the swarm and is not marked provisional")
     n = len(roles)
-    if len(set(roles)) != n:
+    cset = {_role_id(r) for r in roles}   # the canonical ids, for every comparison below
+    if len(cset) != n:
         errors.append("a role appears twice among the jurors")
     plenary = g["classification"] == "plenary"
     for who in ("rapporteur", "clerk"):
-        if g[who] in roles:
+        if _role_id(g[who]) in cset:
             errors.append(f"the {who} ({g[who]}) cannot vote")
     if light and plenary:
         errors.append("the light jury does not apply to a plenary")
     if plenary and g2(g) and j.file("RELEVANCE.md").is_file():
         expected = relevant(j)
-        if set(roles) != expected:
+        if cset != expected:
             errors.append("plenary: the voters are the relevant roles of the relevance file: missing "
-                          + (", ".join(sorted(expected - set(roles))) or "none") + "; extra "
-                          + (", ".join(sorted(set(roles) - expected)) or "none"))
+                          + (", ".join(sorted(expected - cset)) or "none") + "; extra "
+                          + (", ".join(sorted(cset - expected)) or "none"))
     elif plenary:
-        missing = sorted(known - set(roles) - {g["rapporteur"], g["clerk"]})
+        missing = sorted(known - cset - {_role_id(g["rapporteur"]), _role_id(g["clerk"])})
         if missing:
             errors.append("plenary: missing the roles " + ", ".join(missing))
         if not all(x.get("fresh_on_subject") for x in g["jurors"] if isinstance(x, dict)):
@@ -362,9 +395,9 @@ def check_composition(j: Jury):
             errors.append("the light jury does not apply to a plenary")
         if n != 3:
             errors.append(f"light jury: {n} jurors, 3 are needed (competent, critic, guarantor)")
-        if not CRITICS & set(roles):
+        if not CRITICS & cset:
             errors.append("light jury: a critic is missing (an adversary, an inverter or the debugger)")
-        if not set(roles) - CRITICS - {C.ROLES["guarantor"]}:
+        if not cset - CRITICS - {C.ROLES["guarantor"]}:
             errors.append("light jury: the role competent for the function is missing")
     else:
         if not 5 <= n <= 9 or n % 2 == 0:
@@ -375,19 +408,19 @@ def check_composition(j: Jury):
         prov = sum(1 for x in g["jurors"] if isinstance(x, dict) and x.get("provisional"))
         if 3 * prov > n:
             errors.append(f"provisional experts {prov} of {n}: at most a third")
-    if C.ROLES["guarantor"] not in roles:
+    if C.ROLES["guarantor"] not in cset:
         errors.append("the guarantor of the goal is missing")
     if not light:
-        if not ADVERSARIES & set(roles):
+        if not ADVERSARIES & cset:
             errors.append("an adversary is missing (adversary or inverter)")
-        if g["touches_code"] and C.ROLES["debugger"] not in roles:
+        if g["touches_code"] and C.ROLES["debugger"] not in cset:
             errors.append("the decision touches code and the debugger is missing")
-        if g["touches_numbers"] and C.ROLES["statistician"] not in roles:
+        if g["touches_numbers"] and C.ROLES["statistician"] not in cset:
             errors.append("the decision touches thresholds or figures and the statistician is missing")
-        if g["authority"] == "binding" and not PASS <= set(roles):
+        if g["authority"] == "binding" and not PASS <= cset:
             errors.append("binding decision: the logician, the debugger and an adversary are needed")
     for fname, who in recusals(j):
-        if who in roles:
+        if _role_id(who) in cset:
             errors.append(f"{fname}: whoever recuses cannot be a juror")
     if errors:
         raise Error("composition: " + "; ".join(errors))
@@ -582,8 +615,8 @@ def delegated(j: Jury):
 
 
 def relevant(j: Jury):
-    """The voters of a G2 plenary: the RELEVANT roles, with the proxies of the sub-professionals (PROXY <sub>
-    <parent>: the sub-professional votes in place of the parent, never together)."""
+    """The voters of a G2 plenary, as canonical ids: the RELEVANT roles, with the proxies of the sub-professionals
+    (PROXY <sub> <parent>: the sub-professional votes in place of the parent, never together)."""
     p = j.file("RELEVANCE.md")
     text = p.read_text(encoding="utf-8")
     if j.lexicon.number == 4:
@@ -593,11 +626,12 @@ def relevant(j: Jury):
         lines = _protocol_lines(text, p.name, RELEVANT_L5, RELEVANT_NEAR)
         rel = {gr[0] for c, gr in lines if c == "RELEVANT"}
         proxies = [gr for c, gr in lines if c == "PROXY"]
+    rel = {_role_id(x) for x in rel}
     for sub, parent in proxies:
-        if parent in rel:
-            rel.discard(parent)
-            rel.add(sub)
-    return rel - {j.g.get("rapporteur"), j.g.get("clerk")}
+        if _role_id(parent) in rel:
+            rel.discard(_role_id(parent))
+            rel.add(_role_id(sub))
+    return rel - {_role_id(x) for x in (j.g.get("rapporteur"), j.g.get("clerk")) if isinstance(x, str)}
 
 
 def declared_seal(j: Jury, canonical: str, seals: Seals, r=None, lex: Lexicon | None = None):

@@ -95,6 +95,7 @@
  "build_not_up_to_date": "{path}: NOT up to date: build",
  "jury_line": "{decision}: {state}{extra} — yes {yes}/{n} — {option}",
  "jury_regressive": " (regressive revision discarded: yes in the round {yes}/{n})",
+ "jury_marker_giuria": "{file}: the key «{marker}» marks a container of the identifier generation 2, which this swarmer does not read in a {file}; nothing was written",
  "requests_line": "{role}: {requests} requests, {convenings} convenings, {requesters} requesters — {verdict}",
  "requests_to_create": "TO CREATE",
  "requests_below": "below the threshold",
@@ -165,7 +166,9 @@
   "contradiction": [],
   "status": [],
   "targets": [],
-  "extensions": []
+  "extensions": [],
+  "criteria": [],
+  "lane": []
  },
  "options": {
   "--from": [],

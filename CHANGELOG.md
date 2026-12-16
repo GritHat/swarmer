@@ -2,6 +2,48 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.4.0
+
+The reader release of the English identifiers, and crossroads 1.1. It reads both spellings of every role and core
+(the Italian 5.x id and its English `former`) and writes exactly what 5.3 writes: no id written by an installation
+changes. Built and verified in the lab convenings swarmer-54-baseline, -build, -merge, -verify (closed) and -finish.
+
+### New
+- **A resolver** (`engine/resolver.py`): every role and core token is read through one function with a kind guard;
+  each db entry carries `former`, the English id that 6.0 will write. Gates, juries, countersigns, sentinels and
+  crossroads `who:` compare canonical ids, so a container written with either spelling reads the same.
+- **Refusals before any write**: `install`, `update` and `regenerate` refuse a source whose `requires.swarmer` is newer
+  than the running engine, an enabled extension whose requirement fails, and a container marked `"ids": 2` (written by
+  6.0). A local card named by a `former` id is refused; a same-id override regenerates as in 5.3.
+- **The fast lane** (`convene.py lane check|record`) for small fixes, with a pre-filter, a user record naming the exact
+  diff, at most 40 lines, a rollback pin and a debt ledger; it never writes a verdict, a gate or a seal.
+- **`convene.py criteria`**: one criteria snapshot per branch with `Supersedes:` lines (correctness only).
+- **Cost discipline in the gates**: a replay round's PREDICTIONS.md must fix its metric, weights and a same-rule control
+  before any run; `seal` refuses a REVISION.md sealed before the round's counterchecks.
+- **The `generalist` card**: a plain role with no persona, for quick tasks and the fast lane.
+- **crossroads 1.1**: `who:` read through the resolver; marker keys refused instead of collected; `BY user` renders
+  once (no more `who:who:user`). Requires swarmer 5.4.
+- **Faster dispatch**: `swarmer.sh` adds about 0.05 s before an engine command instead of about 0.2 s.
+
+### Fixed
+- Python 3.8: a dict union in `conditions` crashed `gate --verify` on convenings with an amendment (K-007 of 5.3).
+- The retire path no longer loses a journal when two retirements share a second (K-006); the db is written with a final
+  newline, so a bundle install equals a source install (K-008).
+
+### Changed, declared
+- The `generalist` joins the sentinel draws and the f1 team of `full` convenings: with the same seed a convening may draw
+  a different sentinel than 5.3 did (19 of the lab's fixtures per language).
+- Unicode in the new patterns: the cost lines and the lane digest are stricter; the resolver's word split reads Unicode
+  spaces; `Countersigns:` accepts only an ASCII space or tab.
+
+### Known limits
+- `propolis find` through `swarmer.sh` after an edit at 20 000 files: p90 0.51-0.55 s (load 1.0-2.8); the rest is
+  propolis's own engine, to be cut in propolis 1.1.
+- `tests` counts a skipped suite as passed (test_engine531_diff without git history, test_open54 without its fixtures,
+  test_engine532's Python 3.8 limb when python3.8 is not on PATH): a third state comes in 5.5.
+- `gate --verify` checks only the latest round of a branch; earlier-round gates are not re-verified (5.5).
+- The repair command printed for two arbiter folders (P04) is for sh and does nothing if the target exists (5.5).
+
 ## 5.3.6
 
 A release that ships swarmer-propolis 1.0. Backward compatible: no gate, manifest or file format change for the core;

@@ -1,6 +1,6 @@
 # Le convocazioni dello sciame: otto strategie
 
-**Stato.** Versione 5.3 (swarmer): le regole 3 dei cancelli, che leggono l'ordine di f4 dai sigilli, e i giri di un
+**Stato.** La versione 5.4 (swarmer) aggiunge le voci di costo di cost-policy-design come requisiti, non come risparmi dimostrati: la corsia rapida, l'istantanea dei criteri, le righe di costo di un giro di replica e la revisione dopo le sue controprove (§«La corsia rapida, l'istantanea dei criteri e le righe di costo»). Versione 5.3: le regole 3 dei cancelli, che leggono l'ordine di f4 dai sigilli, e i giri di un
 ramo e della chiusura (§«Le regole dei cancelli», §«I rami, gli spazi di lavoro e la chiusura»); le sentinelle di f2,
 f3 e f4 con la consegna scritta dal motore (§«La sentinella»), un registro solo delle K# di una convocazione, e un
 canarino per braccio di una gara. Versione 5.2: le
@@ -592,6 +592,38 @@ contratto che cambia. Il coordinatore lo sigilla (`sigilla C EMENDAMENTO_1.md`) 
 `cancello C A1`, che lega solo l'emendamento: il contratto e il G0 restano validi. Con le regole 2 nessun cancello
 successivo passa finché un emendamento non ha un cancello valido, o finché un cancello lega un emendamento il cui file
 non c'è più; le consegne scritte dopo leggono gli emendamenti approvati.
+
+### La corsia rapida, l'istantanea dei criteri e le righe di costo
+
+La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nessuno è un risparmio dimostrato.
+
+- **La corsia rapida** (`convene.py lane check|record DIFF`, alias `corsia`) è un prefiltro, mai un giudice. Mette in
+  corsia da sola (`auto`) solo modifiche di spazi e di impaginazione della prosa Markdown, date come diff con il
+  contesto intero (`git diff -U100000`), fuori da ogni titolo chiamato Limiti, Garanzie o un enunciato sigillato, e mai
+  sotto il motore, il db, i registri (`.sciame/`), le schede degli agenti, le regole, PREAMBOLO, CLAUDE.md o AGENTI.md.
+  Una modifica di al più 40 righe fuori da quei percorsi è `user`: entra in corsia solo con il sì esplicito
+  dell'utente, un record U (KIND user, BY user) che nomina lo sha256 del diff. Tutto il resto, e tutto ciò che il
+  prefiltro non sa leggere (un cambio di nome, un binario, un cambio di modo, un percorso fuori dal progetto), è
+  `convene`. `lane record DIFF --pin COMMIT [--user U-…]` aggiunge una riga a `LANE_LEDGER.jsonl` nella cartella di
+  stato, con il pin di ritorno e un debito aperto, pagato poi da un non-autore fresco con le previsioni sigillate
+  prima. La corsia non scrive mai un verdetto, un cancello o un sigillo: un diff che tocca un cancello, SIGILLI.jsonl,
+  un VERDETTO.md o una CHIUSURA.md è rifiutato, e ogni rifiuto cambia 0 file.
+- **L'istantanea dei criteri** (`convene.py criteria C [RAMO] [--marks TSV]`, `criteria C --check ISTANTANEA`, alias
+  `criteri`) stampa il testo vincolante di un ramo: il contratto e ogni emendamento, ciascuno sigillato con il suo
+  sha256 attuale, alla lettera. Un emendamento esce dal testo solo con un emendamento successivo sigillato che porta
+  la riga «Supersedes: AMENDMENT_<k>.md <prefisso sha256, 12+ hex>» (o «Sostituisce:»); un bersaglio ignoto,
+  successivo o se stesso, o un hash sbagliato, è rifiutato con file:riga. Il coordinatore ridirige l'uscita in
+  `CRITERIA_<ramo>.md` e la sigilla; `--check` la ricava di nuovo e fallisce a ogni differenza. È solo uno strumento
+  di correttezza; `--as-of` non fa parte della 5.4.
+- **Le righe di costo di un giro di replica.** Un giro la cui consegna (un TASK.md della sua cartella) ha la riga
+  `Replica: sì` (o `Replay: yes`) rigioca lavoro registrato per misurare un costo. Con le regole 3 il suo cancello è
+  rifiutato se un PREVISIONI.md del giro non ha le tre righe `Metrica:`, `Pesi:` e `Controllo a pari regola:`, o non
+  è sigillato per primo rispetto a ogni altro file sigillato della sua cartella: la metrica, i pesi e il controllo si
+  fissano prima della prova, mai dopo.
+- **La revisione dopo le controprove.** Con le regole 3 `seal` rifiuta una REVISIONE.md di `f4[_k]/H-xxx/` finché
+  la cartella delle controprove del giro non ha una CONTROPROVE.md sigillata: l'ordine delle regole 3 si legge dal
+  primo sigillo, e una revisione sigillata troppo presto non si ripara più (cost-policy f4_2/H-028). Una consegna non
+  può ordinarlo diversamente.
 
 ### I rami, gli spazi di lavoro e la chiusura
 

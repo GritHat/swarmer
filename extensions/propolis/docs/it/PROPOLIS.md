@@ -34,7 +34,8 @@ Limiti della 1.0, dichiarati:
 - **Python < 3.10**: non supportato; il file d'ingresso esce con 6 e una riga.
 - **Latenza dopo una modifica**: il primo `find` dopo una modifica rifà l'hash dei file cambiati; a 20 000 file il
   motore (nav.py) ha impiegato 0,46 s (p90 di 27 prove, una macchina Linux). Con `bash swarmer/swarmer.sh propolis find`
-  l'avvio del nucleo aggiunge circa 0,2 s (p90 0,67 s); il nucleo lo ridurrà nella 5.4.
+  l'avvio del nucleo aggiungeva circa 0,2 s nella 5.3.6 (p90 0,65 s); dalla swarmer 5.4 aggiunge circa 0,05 s
+  (p90 0,51-0,55 s misurato da un non autore, carico 1,0-2,8, stessi 20 000 file); il resto è nav.py stesso, da ridurre in propolis 1.1.
 - **ECC 1.0.1**: il suo registro nomina `ecc find` come ripiego E09 quando `propolis find` fallisce, ma ECC 1.0.1 non
   ha `ecc find`: non c'è ripiego, e i codici di uscita di propolis restano quelli sopra.
 - **File negati per nome**: l'elenco dei negati confronta i nomi; una copia di un file negato con un altro nome, o un

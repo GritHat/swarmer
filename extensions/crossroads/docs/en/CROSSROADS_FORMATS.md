@@ -1,10 +1,11 @@
-# CROSSROADS_FORMATS: the shared formats of swarmer-crossroads 1.0
+# CROSSROADS_FORMATS: the shared formats of swarmer-crossroads 1.1
 
 This document is the contract between crossroads and every consumer of it (the next extension included). §1–§6 are the
 sealed text of the formats of the convening crossroads-r2 (slice 1), verbatim: the paths they cite (`f4/…`, `work/…`)
 are the design record of those convenings, kept as they were written. §7 is the consumer interface, §8 the glossary,
 §9 the bodies of the three records, §10 amendment F, which changes §3 where it says so and is the only text that does.
-Where §1–§6 and §10 disagree, §10 applies. The store is `<state>/crossroads/` (Italian `<state>/incroci/`), where
+Where §1–§6 and §10 disagree, §10 applies. §11 (1.1) changes the `who:` value nodes of §2 and the reading of the
+sources, and nothing else. The store is `<state>/crossroads/` (Italian `<state>/incroci/`), where
 `<state>` is the project's `.swarmer/` (Italian `.sciame/`); the names inside it are canonical in every language.
 
 ## 1. Format (a): the dependency line [=, Δ B adopted]
@@ -230,3 +231,15 @@ The verdict of crossroads-r2 named seven missing items. Amendment F settles the 
 - **F-7, smaller items.** `stage` refuses any path with a `.git` component, besides the root, the state folder and
   paths outside the root. A convening or a jury found below the read depth (down to three levels) gives the report
   SOURCE-SKIPPED, never silence. Tests: `B4 stage`, `F-7 SOURCE-SKIPPED`.
+
+## 11. crossroads 1.1 (swarmer >=5.4)
+- **X-1, `who:` through R.** A `who:<role>` value node carries the canonical role id: `<role>` goes through the engine's
+  `resolver.canon("role", …)` (swarmer 5.4), so a former id gives the id the database writes (`who:arbiter` and
+  `who:arbitro` are one node, `who:arbitro`). A token R does not know (`user`, `coordinator`, a local role) and a core
+  id used as a role stay as written. This holds for every `by` (triage, selection, jury, U and N records) and for every
+  `who:` token of evidence. Records are never rewritten: the canonical id exists only in the view.
+- **X-2, one prefix.** A `BY` written `who:<role>` is not prefixed again: `BY user` and `BY who:user` both give
+  `who:user`, never `who:who:user`.
+- **X-1, the marker key.** A MANIFEST(O).json, jury.json/giuria.json or OUTCOME/ESITO json whose top level carries the
+  marker key of a 6.0 container (`ids`, Italian `sigle`) is refused, never collected as an unknown key: SOURCE-ERROR
+  (hard) on that source, which gives no node. Other unknown keys are collected as in 1.0.

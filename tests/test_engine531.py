@@ -663,15 +663,15 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.6)", plugin.get("version") == "5.3.6",
+    check(f"{L}: plugin.json is 5.4.0 (5.3.1, the patches 5.3.2 to 5.3.6, then 5.4)", plugin.get("version") == "5.4.0",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.6, then 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:7] == ["5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:7])
+        check(f"{L}: {name} has 5.4.0 first, then 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:8] == ["5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:8])
     import generate as G
-    check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
+    check(f"{L}: the engine version is 5.4 (5.4 adds the ids marker and the gate cost lines)", G.VERSION == "5.4", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
     check(f"{L}: build --check: swarmer.sh is up to date", rc == 0, out)
 

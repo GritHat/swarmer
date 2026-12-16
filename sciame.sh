@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.3
+#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.4
 #: (Claude Code, Codex, Antigravity, Gemini CLI, and every tool that reads AGENTS.md and Agent Skills)
 #:
 #: One file: the swarm's documents, its database of professionals and its engine, plus the commands to install
@@ -193,7 +193,10 @@ find_install() {
         SWARM_DIR="$(folder_from_config "$ROOT_DIR" "$want")" || exit 1
     elif is_install "$here"; then
         ROOT_DIR="$(cd "$here/$(cat "$here/$(first_in "$here" "${ROOT_FILES[@]}")")" && pwd -P)"
-        SWARM_DIR="$(python3 -I -B -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$ROOT_DIR")"
+        case "$here" in   # 5.4 (P-1): the relative path without a python start-up when the folder is inside the root
+            "$ROOT_DIR"/?*) SWARM_DIR="${here#"$ROOT_DIR"/}" ;;
+            *) SWARM_DIR="$(python3 -I -B -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$ROOT_DIR")" ;;
+        esac
     else
         ROOT_DIR="$PWD"
         SWARM_DIR="$(folder_from_config "$ROOT_DIR" "$want")" || exit 1
@@ -276,7 +279,10 @@ main() {
         *)
             need_python
             [ -f "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" ] || fail "$(msg sh_not_installed root "$ROOT_DIR")"
-            exec python3 -I -B "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" --swarm "$ROOT_DIR/$SWARM_DIR" "$command" "$@" ;;
+            # 5.4 (P-1): extensions.py runs an extension command itself and hands every other command to swarmer.py
+            local entry="$ROOT_DIR/$SWARM_DIR/engine/extensions.py"
+            [ -f "$entry" ] || entry="$ROOT_DIR/$SWARM_DIR/engine/swarmer.py"
+            exec python3 -I -B "$entry" --swarm "$ROOT_DIR/$SWARM_DIR" "$command" "$@" ;;
     esac
 }
 
@@ -1078,7 +1084,8 @@ def dialect_of(obj, schema: Schema, default: str) -> str:
 DB_SCHEMA = Schema("db", {
     "format": ("formato",),
     "entries": ("voci", None, {
-        "id": ("sigla",), "type": ("tipo", VALUES["entry_type"]), "parent": ("genitore",), "core": ("nucleo",),
+        "id": ("sigla",), "former": ("former",), "type": ("tipo", VALUES["entry_type"]), "parent": ("genitore",),
+        "core": ("nucleo",),
         "version": ("versione",), "status": ("stato", VALUES["entry_status"]),
         "texts": ("testi", None, {"*": (None, None, {
             "name": ("nome",), "short": ("breve",), "keywords": ("parole",), "body": ("corpo",)})}),
@@ -1092,7 +1099,8 @@ TRANSLATION_SCHEMA = Schema("translation", {
 })
 CORES_SCHEMA = Schema("cores", {
     "format": ("formato",),
-    "cores": ("nuclei", None, {"id": ("id",), "texts": ("testi", None, {"*": (None, None, {"name": ("nome",)})})}),
+    "cores": ("nuclei", None, {"id": ("id",), "former": ("former",),
+                               "texts": ("testi", None, {"*": (None, None, {"name": ("nome",)})})}),
 })
 CONFIG_SCHEMA = Schema("config.json", {
     "folder": ("cartella",), "local": ("locale",), "project_managed": ("gestiti_dal_progetto",),
@@ -1381,6 +1389,7 @@ if not hasattr(sys.modules.get("compat"), "engine_path"):
 sys.modules["compat"].engine_path(HERE)
 import aliases as A  # noqa: E402
 import compat as C  # noqa: E402
+import resolver as RS  # noqa: E402
 import paths as S  # noqa: E402
 
 BASE = HERE.parent if HERE.name in ("engine", C.OLD_TREE["engine"]) else HERE   # the swarm folder, with catalog.json
@@ -1893,11 +1902,17 @@ def snapshot(ns) -> None:
 
 def seal(ns) -> None:
     conv = Convening.load(Path(ns.C).resolve())
+    files = []
+    for name in ns.file:   # 5.4: every check before the first write, so that a refusal changes 0 files
+        p = Path(name).resolve()
+        if not p.is_file():
+            raise Error(f"{p} does not exist")
+        why = revision_order_refusal(conv, p)
+        if why:
+            raise Error(why)
+        files.append(p)
     with conv.file("SEALS.jsonl").open("a", encoding="utf-8") as f:
-        for name in ns.file:
-            p = Path(name).resolve()
-            if not p.is_file():
-                raise Error(f"{p} does not exist")
+        for p in files:
             row = C.to_dialect({"time": now(), "file": str(p), "sha256": sha(p), "bytes": p.stat().st_size},
                                C.CONVENE_KEYS["seal"], conv.lang)
             f.write(json.dumps(row) + "\n")
@@ -2620,8 +2635,22 @@ def arbiter_verdict(conv: Convening, h: str, d: Path | None = None) -> Path:
     """The verdict of the arbiter of `h`: NN-arbitro/VERDICT.md in the folder of its latest round (or of the round
     folder `d`), the folder that select and repin brief (09-arbitro)."""
     d = f4_dir(conv, h) if d is None else d
+    arbiter = _role_of(C.ROLES["arbiter"])
     folders = [x for x in sorted(d.iterdir()) if x.is_dir() and role_dir(x.name)
-               and _role_of(x.name) == C.ROLES["arbiter"]] if d.is_dir() else []
+               and _role_of(x.name) == arbiter] if d.is_dir() else []
+    # 5.4 (R-3, R-7): the arbiter's folder in two spellings (09-arbitro and 09-arbiter) is refused, not chosen by the
+    # sort order; the message ends with the one command that merges them: the other spelling goes, whole, into the
+    # workspace of the folder that stays (the one 5.4 briefs), which no reader takes for a verdict. Its bytes are kept;
+    # a gate that bound it is no longer valid, so the round is re-pinned.
+    spellings = sorted({ROLE_DIR.sub("", x.name, count=1) for x in folders})
+    if len(spellings) > 1:
+        keep = next((x for x in folders if ROLE_DIR.sub("", x.name, count=1) == C.ROLES["arbiter"]), folders[0])
+        work = keep / conv.name("work")
+        import shlex
+        moves = " && ".join(f"mv -n {shlex.quote(str(x))} {shlex.quote(str(work) + '/')}" for x in folders if x != keep)
+        raise Error(f"{d.parent.name}/{d.name}: the arbiter's folder in two "
+                    f"spellings ({', '.join(x.name for x in folders)}): refused. Merge them with: "
+                    f"mkdir -p {shlex.quote(str(work))} && {moves}")
     for x in folders:
         if (x / conv.name("VERDICT.md")).is_file():
             return x / conv.name("VERDICT.md")
@@ -2661,7 +2690,14 @@ def proven(conv: Convening, h: str, warnings: list[str] | None = None, lvl: int 
 
 
 def _role_of(folder_name: str) -> str:
-    return ROLE_DIR.sub("", folder_name, count=1) if role_dir(folder_name) else folder_name
+    """The role of a folder NN-<role>, or of a bare role token, as its canonical id (5.4, R-2): the id the 5.3.6
+    writers write (resolver.canon); a token R does not know (a local role, `coordinator`) or of another kind, or a db
+    R cannot read, stays as typed, so the reader behaves exactly as 5.3.6 where R has nothing to say."""
+    name = ROLE_DIR.sub("", folder_name, count=1) if role_dir(folder_name) else folder_name
+    try:
+        return RS.canon("role", name)
+    except (C.Error, OSError, ValueError):
+        return name
 
 
 def team(conv: Convening, h: str) -> set[str]:
@@ -2779,8 +2815,8 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
             elif s["sha256"] != sha(p):
                 errors.append(f"{p.name} changed after the seal")
             mt = re.search(C.CONVENE_LINES["amends_re"], p.read_text(encoding="utf-8"), re.M)
-            known = {f.lower(): f for f in CONTRACT_FIELDS} | {v.lower(): k for k, v in
-                                                              C.CONVENE_LINES["contract_fields"].items()}
+            known = {**{f.lower(): f for f in CONTRACT_FIELDS},   # 5.4 (E-2, K-007): no dict | under 3.8
+                     **{v.lower(): k for k, v in C.CONVENE_LINES["contract_fields"].items()}}
             named = [x.strip().strip(".").lower() for x in re.split(r"[,;]", mt.group(1))] if mt else []
             if not mt or not named or any(x not in known for x in named):
                 text = (f"{p.name}: the line {C.CONVENE_LINES['amends'][conv.lang]} is missing or names no field of "
@@ -2850,7 +2886,28 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
             if out:
                 errors.append(f"the selection names H# the triage does not have: {', '.join(sorted(out))}")
             stext = selection.read_text(encoding="utf-8")
-            if not any(x in stext for x in C.CONVENE_LINES["countersign"].values()):
+            # 5.4 (R-3, M4, K-003): the countersign is a whole line, «Countersign: <role>» or «Controfirma: <role>»
+            # (up to 3 spaces of indent, a list bullet, bold or a code span around the role, a final period), outside
+            # every fenced block (CommonMark: a fence closes only on its own character, at least as long, with nothing
+            # after it; an unclosed fence runs to the end), and it holds iff there is one and every such line names
+            # the arbiter through R: never a substring of prose or of a quotation.
+            words = "|".join(re.escape(x.split(":", 1)[0]) for x in C.CONVENE_LINES["countersign"].values())
+            line_rx = re.compile(rf"^ {{0,3}}(?:[-*+][ \t]+)?(?:\*\*|__)?(?:{words}):(?:\*\*|__)?[ \t]*"
+                                 rf"(?:\*\*|__|`)?([a-z][a-z0-9-]*)(?:\*\*|__|`)?[ \t]*\.?[ \t]*"
+                                 rf"(?:\*\*|__)?[ \t]*\r?$")
+            signed, fence = [], None
+            for line in stext.split("\n"):
+                fm = FENCE.match(line.rstrip("\r"))
+                if fence is None:
+                    if fm and not (fm.group(1)[0] == "`" and "`" in fm.group(2)):
+                        fence = (fm.group(1)[0], len(fm.group(1)))
+                        continue
+                    cm = line_rx.match(line)
+                    if cm:
+                        signed.append(cm.group(1))
+                elif fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= fence[1] and not fm.group(2).strip():
+                    fence = None
+            if not (signed and all(_role_of(x) == _role_of(C.ROLES["arbiter"]) for x in signed)):
                 errors.append(f"the selection does not have the line «{C.CONVENE_LINES['countersign'][conv.lang]}»")
         # ENG-17: the sentinel of f2 that prepare briefed delivers before G2, which binds every file of f2: one
         # delivered after G2 would invalidate it. Under the rules 3, its deliverable or its «not delivered».
@@ -3155,6 +3212,7 @@ def gate(ns) -> None:
         label = round_label("f5", k)
     nd = {r.strip() for r in (ns.not_delivered or "").split(",") if r.strip()}
     errors, info = conditions(conv, label, nd, lvl)
+    errors = errors + cost_checks(conv, label, lvl)   # 5.4, C-3
     if errors:
         print(T("gate_refused", phase=label))
         for e in errors:
@@ -3320,7 +3378,7 @@ def _draw_sentinel(conv: Convening, cat: dict, skip: Path | None = None) -> tupl
     `roles --question` finds them, the professionals first; among all the free roles when none is fit; the logician
     when none is free."""
     m = conv.m
-    used = _convened(conv, cat, skip)
+    used = {_role_of(x) for x in _convened(conv, cat, skip)}   # 5.4 (R-2): what was convened, canonical
     free = [r for r in cat["roles"] if r["id"] not in used]
     hits = {r["id"]: keyword_hits(r, m.get("question") or "") for r in free}
     fit = [r for r in free if hits[r["id"]]]
@@ -3369,12 +3427,12 @@ def _sentinel_roles(conv: Convening) -> set[str]:
         if d.is_dir() and split_label(d.name)[0] == "f5":
             out |= {brief_agent(d / x / conv.name("TASK.md")) for x in SENTINEL_DIRS
                     if (d / x / conv.name("TASK.md")).is_file()}
-    return out - {None}
+    return {_role_of(x) for x in out - {None}}   # 5.4 (R-2): canonical
 
 
 def _no_sentinel_owner(conv: Convening, owner_id: str | None) -> None:
     """Under the rules 3 a sentinel stays a role that was not convened: fund and repin refuse it as an owner."""
-    if owner_id and level(conv) >= 3 and owner_id in _sentinel_roles(conv):
+    if owner_id and level(conv) >= 3 and _role_of(owner_id) in _sentinel_roles(conv):
         raise Error(f"{owner_id} is a sentinel of this convening: a sentinel is a role that was not convened, so it "
                     f"owns no branch (choose another --owner)")
 
@@ -3394,7 +3452,7 @@ def _sentinel_brief(conv: Convening, cat: dict, k: int = 1) -> Path | None:
         role, record = _draw_sentinel(conv, cat, skip=folder)
         return brief(conv, folder, role, "f5", "SENTINEL.md", " ".join([mission("sentinel"), record, k_note(conv)]),
                      inputs, minutes=20)
-    used = set(m["f1"]) | {C.ROLES["arbiter"]}
+    used = {_role_of(x) for x in m["f1"]} | {C.ROLES["arbiter"]}
     for h in bs:
         for f in [c / "f3" / h] + [f4_dir(conv, h, j) for j in f4_rounds(conv, h)]:
             if f.is_dir():
@@ -3687,6 +3745,555 @@ def status(ns) -> None:
         print(T("status_contradictions", ids=", ".join(ks), path=conv.file("CONTRADICTIONS.jsonl").name))
 
 
+# --- 5.4, L2b: the cost items carried from cost-policy-design (AMENDMENT_4, U-4e06086b09f5) ------------------------
+# C-1 the fast lane (DESIGN_REVIEW §2): a pre-filter and a ledger; it never writes a verdict, a gate or a seal.
+# C-2 `criteria`: the criteria snapshot of f4_2/H-028 (correctness only; no --as-of, U-816b98bdf31c).
+# C-3 the cost lines of a replay round's predictions (U-c241b5083032). C-4 no revision sealed before its counterchecks.
+
+COST_LINES = {"en": ("Metric:", "Weights:", "Same-rule control:"),
+              "it": ("Metrica:", "Pesi:", "Controllo a pari regola:")}
+REPLAY_LINE = {"en": "Replay: yes", "it": "Replica: sì"}
+SUPERSEDES_RE = re.compile(r"^(?:Supersedes|Sostituisce):[ \t]*(\S+)[ \t]+([0-9a-f]{12,64})[ \t]*$")
+LANE_FORBIDDEN = ("engine/", "db/", ".swarmer/", ".sciame/", ".claude/agents/", ".codex/agents/", ".gemini/agents/",
+                  ".agents/agents/", ".claude/rules/", "PREAMBLE.md", "PREAMBOLO.md", "CLAUDE.md", "_CLAUDE.md",
+                  "AGENTS.md", "AGENTI.md", "GEMINI.md")
+LANE_MAX_LINES = 40
+_LANE_RECORDS = re.compile(r"(?:GATE|CANCELLO)_.*\.json|SEALS\.jsonl|SIGILLI\.jsonl|VERDICT\.md|VERDETTO\.md|"
+                           r"CLOSURE\.md|CHIUSURA\.md|LANE_LEDGER\.jsonl")
+_LANE_PATH = re.compile(r"[A-Za-z0-9._@+-]+(?:/[A-Za-z0-9._@+-]+)*", re.ASCII)
+_LANE_GUARD = re.compile(r"limit|guarant|garanzi|statement|enunciat|sealed|sigillat", re.I)
+_LANE_MARK = re.compile(r"^ {0,3}(?:#|[-*+](?:[ \t]|$)|>|\d{1,9}[.)](?:[ \t]|$)|`|~~~|=|<|\[|!\[|\||_{3,}|\*{3,})", re.ASCII)
+_LANE_HUNK = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?", re.ASCII)
+_CRIT_TITLE = "# CRITERIA_{b}: the criteria snapshot of the branch (convene.py criteria; regenerate, never edit)\n"
+_CRIT_OPEN, _CRIT_CLOSE = "<<<< ", ">>>> "
+_COUNTERSIGNS = re.compile(r"^Countersigns:[ \t]*([0-9a-f]{64})[ \t]*$")
+
+
+def cost_checks(conv: Convening, label: str, lvl: int) -> list[str]:
+    """C-3: in a replay round (a TASK.md of the round's folder holds the line REPLAY_LINE) every PREDICTIONS.md fixes
+    the cost metric, its weights and a same-rule control before the run: the three line-anchored lines of COST_LINES,
+    and a first seal earlier than the first seal of every other sealed file of its folder (the seals, never mtimes).
+    Rules 3 only, so a gate of an older convening is recomputed as it was approved."""
+    folder = conv.folder / label
+    if lvl < 3 or AMENDMENT_LABEL.fullmatch(label) or label == "f0" or not folder.is_dir():
+        return []
+    marks = {v for v in REPLAY_LINE.values()} | {"Replica: si"}
+    tasks = _own(folder, conv.name("TASK.md"))
+    if not any(ln.strip() in marks for t in tasks for ln in t.read_text(encoding="utf-8", errors="replace").splitlines()):
+        return []
+    rows, errors = seal_rows(conv), []
+    sealed_dirs: dict[str, list[str]] = {}
+    for f in rows:
+        sealed_dirs.setdefault(str(Path(f).parent), []).append(f)
+    for p in _own(folder, conv.name("PREDICTIONS.md")):
+        rel = p.relative_to(conv.folder)
+        text = p.read_text(encoding="utf-8", errors="replace")
+        for i, en in enumerate(COST_LINES["en"]):
+            alts = (en, COST_LINES["it"][i])
+            if not re.search(r"^(?:" + "|".join(re.escape(a) for a in alts) + r")[ \t]*\S", text, re.M):
+                errors.append(f"{rel} lacks the line «{COST_LINES[conv.lang][i]} …»: a replay round fixes the cost "
+                              f"metric, its weights and a same-rule control in its predictions before the run (C-3)")
+        tp = _first_seal(rows, p)
+        if tp is None:
+            errors.append(f"{rel} is not sealed: in a replay round the predictions are sealed before any other file "
+                          f"of their folder (C-3)")
+            continue
+        for f in sealed_dirs.get(str(p.parent), []):
+            q = Path(f)
+            if q == p or q.name == conv.name("TASK.md"):
+                continue
+            tq = _first_seal(rows, q)
+            if tq is not None and tq <= tp:
+                errors.append(f"{rel} is first sealed {'in the same second as' if tq == tp else 'after'} "
+                              f"{q.relative_to(conv.folder) if conv.folder in q.parents else q}: in a replay round the "
+                              f"predictions come first (C-3)")
+    return errors
+
+
+def revision_order_refusal(conv: Convening, path: Path) -> str | None:
+    """C-4: under the rules 3 a REVISION.md of f4[_k]/H-xxx/ is not sealed while a briefed counterchecks folder of
+    its round has no sealed COUNTERCHECKS.md (rule 3 orders the revision by its first seal, so a seal taken before
+    the counterchecks can never be undone: cost-policy f4_2/H-028). The message, or None when the seal may go."""
+    if level(conv) < 3 or path.name != conv.name("REVISION.md"):
+        return None
+    try:
+        parts = path.relative_to(conv.folder).parts
+    except ValueError:
+        return None
+    if len(parts) < 3 or not re.fullmatch(r"H-\d{3}", parts[1], re.ASCII) or \
+            split_label(f"{parts[0]}/{parts[1]}")[0] != f"f4/{parts[1]}":
+        return None
+    rnd = conv.folder / parts[0] / parts[1]
+    briefed = [d for d in sorted(rnd.iterdir()) if d.is_dir() and role_dir(d.name, two=True)
+               and f4_output(d.name) == "COUNTERCHECKS.md"]
+    if not briefed:
+        return None
+    rows = seal_rows(conv)
+    for d in briefed:
+        cc = d / conv.name("COUNTERCHECKS.md")
+        if not cc.is_file() or _first_seal(rows, cc) is None:
+            return (f"{path.relative_to(conv.folder)} is not sealed: {cc.relative_to(conv.folder)} of its round is "
+                    f"{'not sealed' if cc.is_file() else 'missing'}, and under the rules 3 the revision is first sealed "
+                    f"after the counterchecks (C-4; seal the counterchecks first, nothing was written)")
+    return None
+
+
+# --- C-2: the criteria snapshot (the grammar of cost-policy f4_2/H-028, criteria.py, its 14 tests) ---
+
+def _crit_rows(conv: Convening) -> dict[str, list[tuple]]:
+    """Every seal of each file as (time, sha256, row number), with each gate's fingerprints counted as seals at the
+    gate's time after every row of SEALS.jsonl (the contract is bound by GATE_f0.json, not by a seal)."""
+    p = conv.file("SEALS.jsonl")
+    rows: dict[str, list[tuple]] = {}
+    for n, line in enumerate(p.read_text(encoding="utf-8").splitlines() if p.exists() else [], 1):
+        s = C.to_canonical(json.loads(line), C.CONVENE_KEYS["seal"], p.name)
+        if not (s.get("time") and s.get("file") and s.get("sha256")):
+            raise Error(f"{p.name}:{n} lacks time, file or sha256")
+        rows.setdefault(str(Path(s["file"])), []).append((_iso(s["time"]), s["sha256"], n))
+    for g in sorted(conv.folder.glob("GATE_*.json")):
+        d = conv.read_json(g, "gate")
+        for f, h in (d.get("fingerprints") or {}).items():
+            if d.get("time") and isinstance(h, str):
+                rows.setdefault(str(Path(f)), []).append((_iso(d["time"]), h, 10 ** 9))
+    for rs in rows.values():
+        rs.sort(key=lambda r: (r[0], r[2]))
+    return rows
+
+
+def _crit_sealed(rows: dict, p: Path, data: bytes):
+    """(first seal time, row of the latest seal of the current bytes) or None."""
+    rs = rows.get(str(p.resolve()))
+    h = hashlib.sha256(data).hexdigest()
+    match = [r for r in rs or [] if r[1] == h]
+    return (rs[0][0], match[-1][2]) if match else None
+
+
+def criteria_items(conv: Convening) -> list[tuple[str, str, str, int, str]]:
+    """The sources of the binding text: CONTRACT.md, then every amendment in gate order, each as (name, text,
+    sha256, bytes, state); state is «live» or «superseded by <name>». A source must be sealed with its current
+    sha256; it leaves the text only through a line «Supersedes: <earlier source> <sha256 prefix, 12+ hex>» of a later
+    sealed source (K-002). Unknown, self, later or mismatched targets are refused with file:line."""
+    rows = _crit_rows(conv)
+    amds = amendments(conv)
+    paths = [conv.file("CONTRACT.md")] + [amds[k] for k in sorted(amds, key=lambda x: int(x[1:]))]
+    out = []
+    for p in paths:
+        if not p.is_file():
+            raise Error(f"{p.name} not found in {conv.folder}")
+        data = p.read_bytes()
+        if _crit_sealed(rows, p, data) is None:
+            raise Error(f"{p.name}: not sealed with its current sha256 (a source must be sealed as it is)")
+        text = data.decode("utf-8")
+        for i, ln in enumerate(text.split("\n"), 1):
+            if ln.startswith(_CRIT_OPEN) or ln.startswith(_CRIT_CLOSE):
+                raise Error(f"{p.name}:{i} starts with a block delimiter; refusing")
+        out.append([p.name, text, hashlib.sha256(data).hexdigest(), len(data), "live"])
+    idx = {x[0]: i for i, x in enumerate(out)}
+    for j, (n, text, _h, _b, _s) in enumerate(out):
+        for i, ln in enumerate(text.split("\n"), 1):
+            s = ln.strip()
+            if not re.match(r"(?:Supersedes|Sostituisce):", s):
+                continue
+            mt = SUPERSEDES_RE.fullmatch(s)
+            if not mt:
+                raise Error(f"{n}:{i} is not «Supersedes: <source> <sha256 prefix of 12+ hex>»")
+            tgt, pre = mt.groups()
+            if tgt not in idx:
+                raise Error(f"{n}:{i}: Supersedes names {tgt}, not a counted source")
+            if idx[tgt] >= j:
+                raise Error(f"{n}:{i}: Supersedes names {'itself' if tgt == n else 'a later source ' + tgt}")
+            if tgt == conv.name("CONTRACT.md"):
+                raise Error(f"{n}:{i}: the contract never leaves the binding text")
+            if not out[idx[tgt]][2].startswith(pre):
+                raise Error(f"{n}:{i}: Supersedes {tgt} {pre}: sha256 differs ({out[idx[tgt]][2][:12]})")
+            out[idx[tgt]][4] = "superseded by " + n
+    return [tuple(x) for x in out]
+
+
+def _crit_marks(conv: Convening, marks: str | None, rows: dict, srcs: list) -> tuple[dict, str]:
+    if not marks:
+        return {}, "Marks: none"
+    mp = Path(marks).resolve()
+    data = mp.read_bytes()
+    s = _crit_sealed(rows, mp, data)
+    if s is None:
+        raise Error("marks file not sealed with its current sha256")
+    mh = hashlib.sha256(data).hexdigest()
+    cs = None
+    for f in rows:
+        q = Path(f)
+        if q.resolve() == mp or not q.is_file():
+            continue
+        try:
+            body = q.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if any((_COUNTERSIGNS.match(x.strip()) or [None, None])[1] == mh for x in body.split("\n")):
+            c = _crit_sealed(rows, q, q.read_bytes())
+            if c and c[1] > s[1]:
+                cs = (q, sha(q))
+    if cs is None:
+        raise Error("marks not countersigned by a sealed later file («Countersigns: <sha256>»)")
+    names = {x[0]: x[1].split("\n") for x in srcs}
+    out = {}
+    for k, line in enumerate(data.decode("utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 3 or not re.fullmatch(r"[0-9]+", parts[1], re.ASCII):
+            raise Error(f"marks:{k} is not «source TAB line TAB reason»")
+        n, i, why = parts[0], int(parts[1]), parts[2].strip()
+        if not why:
+            raise Error(f"marks:{k} {n}:{i} has no reason")
+        if n not in names or not 1 <= i <= len(names[n]) or not names[n][i - 1].strip():
+            raise Error(f"marks:{k} {n}:{i} is not a non-empty line of a counted source")
+        out[(n, i)] = why
+    return out, f"Marks: {mp} {mh} countersigned by {cs[0].resolve()} {cs[1]}"
+
+
+def _crit_body(conv: Convening, branch: str, marks: str | None) -> str:
+    rows = _crit_rows(conv)
+    srcs = criteria_items(conv)
+    mk, mline = _crit_marks(conv, marks, rows, srcs)
+    a = [f"- {n} {h} {b} {st}" for n, _t, h, b, st in srcs]
+    bl, cl = [], []
+    for n, text, _h, _b, st in srcs:
+        if st != "live":
+            continue
+        bl.append(_CRIT_OPEN + n)
+        for i, ln in enumerate(text.split("\n"), 1):
+            if (n, i) in mk:
+                cl.append(f"- {n}:{i} {mk[(n, i)]}")
+            else:
+                bl.append(ln)
+        bl.append(_CRIT_CLOSE + n)
+    head = [f"Convening: {conv.folder.name}", f"Branch: {branch}", "As of: every sealed source", mline]
+    return "\n".join(head + ["", "## Part A: sources (id, sha256, bytes, state)"] + a +
+                     ["", "## Part B: the binding text, verbatim (each live source, marked lines removed)"] + bl +
+                     ["", "## Part C: lines marked not binding (countersigned)"] + (cl or ["- none"])) + "\n"
+
+
+def _crit_check(conv: Convening, snap: Path) -> None:
+    try:
+        text = snap.read_text(encoding="utf-8")
+        lines = text.split("\n")
+        if len(lines) < 3 or not lines[0].startswith("# CRITERIA_") or not lines[1].startswith("Generated: "):
+            raise Error("not a snapshot header")
+
+        def field(key):
+            for x in lines:
+                if x.startswith(key + ": "):
+                    return x[len(key) + 2:]
+            raise Error(f"snapshot lacks «{key}:»")
+        branch, as_of, mline = field("Branch"), field("As of"), field("Marks")
+        if as_of != "every sealed source":
+            raise Error(f"As of: {as_of}: --as-of is not part of 5.4 (U-816b98bdf31c)")
+        want = _CRIT_TITLE.format(b=branch) + lines[1] + "\n" + \
+            _crit_body(conv, branch, None if mline.split(" ")[0] == "none" else mline.split(" ")[0])
+    except (ValueError, KeyError, IndexError, UnicodeDecodeError, OSError) as e:
+        raise Error(f"{snap}: {type(e).__name__}: {e}")
+    if text != want:
+        a, b = text.split("\n"), want.split("\n")
+        k = next((i for i in range(min(len(a), len(b))) if a[i] != b[i]), min(len(a), len(b)))
+        raise Error(f"{snap}:{k + 1} differs from its sources: has {a[k] if k < len(a) else 'EOF'!r}, the sources give "
+                    f"{b[k] if k < len(b) else 'EOF'!r}")
+
+
+def criteria(ns) -> None:
+    """`criteria C [BRANCH] [--marks TSV]` prints the snapshot (redirect it into CRITERIA_<branch>.md and seal it);
+    `criteria C --check SNAPSHOT` re-derives it from the sources and fails closed on any difference. Writes nothing."""
+    conv = Convening.load(Path(ns.C).resolve())
+    if ns.check:
+        _crit_check(conv, Path(ns.check).resolve())
+        print(f"check: ok {Path(ns.check).resolve()}")
+        return
+    branch = ns.branch or "all"
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", branch, re.ASCII):
+        raise Error(f"branch {branch!r}: letters, digits, «_», «.», «-» only")
+    sys.stdout.write(_CRIT_TITLE.format(b=branch) + f"Generated: {now()}\n" + _crit_body(conv, branch, ns.marks))
+
+
+# --- C-1: the fast lane ---
+
+def _lane_forbidden(path: str) -> bool:
+    comps = path.split("/")
+    for f in LANE_FORBIDDEN:
+        if f.endswith("/"):
+            seq = f.strip("/").split("/")
+            if any(comps[i:i + len(seq)] == seq for i in range(len(comps) - len(seq))):
+                return True
+        elif comps[-1] == f:
+            return True
+    return False
+
+
+def _lane_files(diff_text: str) -> tuple[list[dict], list[str]]:
+    """The files of a unified diff (git or plain) as {path, hunks: [(old_start, new_start, lines)], extra}; any line
+    the parser does not know is returned as a problem (the caller fails closed on it)."""
+    files, problems, cur, i = [], [], None, 0
+    lines = diff_text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("diff --git "):
+            cur = {"path": None, "old": None, "new": None, "hunks": [], "extra": []}
+            files.append(cur)
+        elif cur is not None and not cur["hunks"] and cur["old"] is None and re.match(
+                r"(index [0-9a-f]+\.\.[0-9a-f]+(?: 100644)?$)", ln):
+            pass
+        elif cur is not None and not cur["hunks"] and cur["old"] is None and re.match(
+                r"(old mode|new mode|deleted file mode|new file mode|similarity index|dissimilarity index|"
+                r"rename from|rename to|copy from|copy to|Binary files|GIT binary patch|index )", ln):
+            cur["extra"].append(ln.split(" ")[0] + " " + ln.split(" ")[1] if " " in ln else ln)
+        elif ln.startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ "):
+            if cur is None or cur["old"] is not None:
+                cur = {"path": None, "old": None, "new": None, "hunks": [], "extra": []}
+                files.append(cur)
+            cur["old"], cur["new"] = ln[4:].split("\t")[0], lines[i + 1][4:].split("\t")[0]
+            i += 1
+        elif ln.startswith("@@") and cur is not None and cur["old"] is not None:
+            mt = _LANE_HUNK.fullmatch(ln)
+            if not mt:
+                problems.append(f"malformed hunk header {ln[:60]!r}")
+                return files, problems
+            o0, oc, n0, nc = int(mt.group(1)), int(mt.group(2) or 1), int(mt.group(3)), int(mt.group(4) or 1)
+            body, oseen, nseen = [], 0, 0
+            while oseen < oc or nseen < nc:
+                i += 1
+                if i >= len(lines):
+                    problems.append(f"hunk @@ -{o0} +{n0} @@ is cut short")
+                    return files, problems
+                b = lines[i]
+                if b[:1] == " ":
+                    oseen, nseen = oseen + 1, nseen + 1
+                elif b[:1] == "-":
+                    oseen += 1
+                elif b[:1] == "+":
+                    nseen += 1
+                elif b.startswith("\\"):
+                    cur["extra"].append("no newline at end of file")
+                    continue
+                else:
+                    problems.append(f"hunk @@ -{o0} +{n0} @@: line {b[:40]!r} is neither context nor change")
+                    return files, problems
+                body.append(b)
+            if oseen != oc or nseen != nc:
+                problems.append(f"hunk @@ -{o0} +{n0} @@: the counts do not match its lines")
+                return files, problems
+            if i + 1 < len(lines) and lines[i + 1].startswith("\\"):
+                cur["extra"].append("no newline at end of file")
+                i += 1
+            cur["hunks"].append((o0, n0, body))
+        elif ln.strip() == "" and cur is None:
+            pass
+        else:
+            problems.append(f"unparsed line {ln[:60]!r}")
+            return files, problems
+        i += 1
+    for f in files:
+        o, n = f["old"], f["new"]
+        if o is None:
+            f["path"] = None
+            continue
+        o = None if o == "/dev/null" else (o[2:] if o.startswith("a/") else o)
+        n = None if n == "/dev/null" else (n[2:] if n.startswith("b/") else n)
+        f["path"] = n or o
+        if o is None or n is None:
+            f["extra"].append("creation" if o is None else "deletion")
+        elif o != n:
+            f["extra"].append("rename")
+    return files, problems
+
+
+def _lane_layout_only(path: str, hunks: list) -> str | None:
+    """None when the file's change is whitespace or layout of Markdown prose outside a guarded section, else why."""
+    import unicodedata
+    if not path.endswith(".md"):
+        return "not a Markdown file"
+    if len(hunks) != 1 or hunks[0][0] not in (0, 1) or hunks[0][1] not in (0, 1):
+        return "its sections are not visible in the diff (one hunk from line 1: git diff -U100000)"
+    body = hunks[0][2]
+    for side, keep in (("old", "-"), ("new", "+")):
+        image = [(b[1:], b[0] != " ") for b in body if b[0] in (" ", keep)]
+        fence, stack, mark, para = None, [], False, False
+        for k, (ln, changed) in enumerate(image):
+            para = (para or changed) if ln.strip() else False
+            nxt = image[k + 1][0] if k + 1 < len(image) else ""
+            fm = FENCE.match(ln)
+            if fence is not None:
+                if changed:
+                    return f"a changed line inside a code fence ({side} line {k + 1})"
+                if fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= len(fence) and not fm.group(2).strip():
+                    fence = None
+                continue
+            if fm:
+                fence = fm.group(1)
+            if "<!-- swarmer:guarantee -->" in ln or "<!-- sciame:garanzia -->" in ln:
+                mark = True
+            if "<!-- /swarmer:guarantee -->" in ln or "<!-- /sciame:garanzia -->" in ln:
+                mark = False
+            h = re.match(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t#]*$", ln)
+            setext = ln.strip() and re.match(r"^ {0,3}(=+|-+)[ \t]*$", nxt) and not _LANE_MARK.match(ln)
+            bold = re.match(r"^ {0,3}(\*\*|__)(.+?)\1", ln)
+            if h:
+                lv = len(h.group(1))
+                stack = [x for x in stack if x[0] < lv] + [(lv, h.group(2) or "")]
+            elif setext:
+                lv = 1 if nxt.strip()[0] == "=" else 2
+                stack = [x for x in stack if x[0] < lv] + [(lv, ln.strip())]
+            elif bold:
+                stack = [x for x in stack if x[0] < 7] + [(7, bold.group(2))]
+            if setext and para:
+                return f"a changed line of a setext heading ({side} line {k + 1})"
+            if not changed:
+                continue
+            if mark or any(_LANE_GUARD.search(t) for _l, t in stack):
+                return f"a change inside a guarded section ({side} line {k + 1}: Limits, Guarantees or a statement)"
+            if h or setext or bold:
+                return f"a changed heading ({side} line {k + 1})"
+            if not ln.strip():
+                continue
+            if _LANE_MARK.match(ln) or ln.startswith(("    ", "\t")) or re.match(r"^ {0,3}\t", ln):
+                return f"a changed line that is not plain prose ({side} line {k + 1}: list, quote, table, code, html)"
+            if any(c in ln for c in "`|") or "<!--" in ln or "-->" in ln or ln.endswith(("  ", "\\")):
+                return f"a changed line with code, a table cell, a comment or a hard break ({side} line {k + 1})"
+            if any((c.isspace() and c not in " \t") or unicodedata.category(c) in ("Cc", "Cf", "Co", "Cs", "Cn")
+                   for c in ln):
+                return f"a control, format or invisible character ({side} line {k + 1})"
+            if re.match(r"^ {0,3}(=+|-+)[ \t]*$", nxt):
+                return f"a changed line above a setext underline ({side} line {k + 1})"
+    blocks, cur = [], None
+    for b in body + [" "]:
+        if b[0] == " ":
+            if cur:
+                blocks.append(cur)
+            cur = None
+        else:
+            cur = cur or ([], [])
+            (cur[0] if b[0] == "-" else cur[1]).append(b[1:])
+
+    def toks(ls):
+        out = []
+        for x in ls:
+            out += x.split() if x.strip() else ["¶"]
+        return out
+    for r, a in blocks:
+        if toks(r) != toks(a):
+            return "the words, their order or the paragraph breaks change (not whitespace or layout only)"
+    return None
+
+
+def lane_prefilter(diff_text: str) -> tuple[str, list[str]]:
+    """C-1, the pre-filter of the fast lane (DESIGN_REVIEW §2): «auto» only for whitespace or layout changes of
+    Markdown prose outside a heading named Limits, Guarantees or a sealed statement, on no path of LANE_FORBIDDEN;
+    «user» (the lane only with the user's yes, a U record naming the diff) for at most LANE_MAX_LINES changed lines
+    on no forbidden path; «convene» for everything else, and for anything it cannot parse. Pure: reads nothing."""
+    if "\r" in diff_text or "\x00" in diff_text:
+        return "convene", ["the diff carries a carriage return or a NUL byte"]
+    files, problems = _lane_files(diff_text)
+    if problems:
+        return "convene", problems
+    if not files:
+        return "convene", ["no file in the diff"]
+    hard, soft, changed = [], [], 0
+    for f in files:
+        p = f["path"]
+        if p is None:
+            hard.append(f"a file with no ---/+++ lines ({', '.join(f['extra']) or 'nothing'}): a rename, copy, binary or "
+                        f"mode change is not a text edit")
+            continue
+        if not _LANE_PATH.fullmatch(p) or any(c in (".", "..") for c in p.split("/")):
+            hard.append(f"path {p!r} is not a clean relative path")
+            continue
+        if _lane_forbidden(p):
+            hard.append(f"{p}: under the engine, the db, the records, the agent cards, the rules, PREAMBLE or CLAUDE.md")
+        if _LANE_RECORDS.fullmatch(p.split("/")[-1]):
+            hard.append(f"{p}: a gate, seal, verdict, closure or ledger file")
+        if f["extra"]:
+            hard.append(f"{p}: {', '.join(sorted(set(f['extra'])))} (not a text edit in place)")
+        if not f["hunks"] and not f["extra"]:
+            hard.append(f"{p}: no hunk")
+        n = sum(1 for h in f["hunks"] for b in h[2] if b[0] in "+-")
+        changed += n
+        why = _lane_layout_only(p, f["hunks"]) if f["hunks"] else "no hunk"
+        if why:
+            soft.append(f"{p}: {why}")
+    if hard:
+        return "convene", hard + soft
+    if not soft:
+        return "auto", [f"whitespace or layout of Markdown prose only, {changed} changed lines"]
+    if changed <= LANE_MAX_LINES:
+        return "user", soft + [f"{changed} changed lines (≤ {LANE_MAX_LINES}): the lane only with the user's yes, "
+                               f"a U record naming the diff's sha256"]
+    return "convene", soft + [f"{changed} changed lines (> {LANE_MAX_LINES})"]
+
+
+def _state_dir() -> Path:
+    root = root_dir()
+    order = STATE_DIRS if language() == "en" else STATE_DIRS[::-1]
+    for n in order:
+        if (root / n).is_dir():
+            return root / n
+    raise Error(f"no state folder ({' or '.join(STATE_DIRS)}) under {root}")
+
+
+def lane(ns) -> None:
+    """`lane check DIFF`: the pre-filter's verdict, writes nothing. `lane record DIFF --pin COMMIT [--user U-…]`:
+    appends one open debt row to <state>/LANE_LEDGER.jsonl, after every check; it refuses (0 files) a «convene» diff,
+    a diff touching a gate, seal, verdict or closure, a «user» diff without a U record of the user that names the
+    diff's sha256, and a pin that is not a commit of the project. It never writes a verdict, a gate or a seal."""
+    p = Path(ns.diff)
+    if not p.is_file():
+        raise Error(f"{p} does not exist")
+    raw = p.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = None
+    verdict, why = ("convene", ["the diff is not UTF-8"]) if text is None else lane_prefilter(text)
+    digest = hashlib.sha256(raw).hexdigest()
+    if ns.action == "check":
+        print(f"lane: {verdict}")
+        print(f"diff_sha256: {digest}")
+        for w in why:
+            print(f"  - {w}")
+        return
+    if verdict == "convene":
+        raise Error("lane record refused: the pre-filter says convene (" + "; ".join(why) + ")")
+    if not re.fullmatch(r"[0-9a-f]{40}", ns.pin or "", re.ASCII):
+        raise Error("--pin: the rollback pin is a full commit id (40 hex)")
+    user = ns.user
+    if user is not None and not re.fullmatch(r"U-[0-9a-f]{12}", user, re.ASCII):
+        raise Error("--user: a U record id, U-<12 hex>")
+    state = _state_dir()
+    if verdict == "user":
+        if user is None:
+            raise Error("lane record refused: a «user» diff enters the lane only with --user U-… (the user's yes)")
+        rec = state / "crossroads" / "records" / f"{user}.md"
+        body = rec.read_text(encoding="utf-8", errors="replace") if rec.is_file() else ""
+        if not rec.is_file() or not re.search(r"^KIND[ \t]+user[ \t]*$", body, re.M) or \
+                not re.search(r"^BY[ \t]+user[ \t]*$", body, re.M) or not re.search(rf"\b{digest}\b", body):
+            raise Error(f"lane record refused: {rec} is not a user record (KIND user, BY user) naming the diff's sha256 "
+                        f"{digest}")
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(root_dir()), "cat-file", "-e", ns.pin + "^{commit}"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        ok = r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        ok = False
+    if not ok:
+        raise Error(f"--pin {ns.pin}: not a commit of {root_dir()} (the rollback pin)")
+    changed = sum(1 for ln in text.split("\n") if ln[:1] in "+-" and not ln.startswith(("+++ ", "--- ")))
+    row = {"time": now(), "diff_sha256": digest, "lines": changed, "verdict": verdict, "user": user, "pin": ns.pin,
+           "debt": "open"}
+    with (state / "LANE_LEDGER.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(f"lane: recorded {verdict} {digest[:12]} in {state / 'LANE_LEDGER.jsonl'} (debt open; the lane writes no "
+          f"verdict, gate or seal)")
+
+
 def build_parser(al: dict) -> argparse.ArgumentParser:
     p = A.parser(prog="convene", description=__doc__.replace("swarmer:", f"swarmer {swarmer_version()}:", 1),
                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -3742,6 +4349,16 @@ def build_parser(al: dict) -> argparse.ArgumentParser:
     A.arg(q, al, "--owner", metavar="ID")
     q = add("status")
     q.add_argument("C")
+    q = add("criteria")
+    q.add_argument("C")
+    q.add_argument("branch", nargs="?")
+    A.arg(q, al, "--marks", help="a sealed TSV «source TAB line TAB reason», countersigned by a later sealed file")
+    A.arg(q, al, "--check", metavar="SNAPSHOT", help="re-derive the snapshot from its sources; fail on any difference")
+    q = add("lane")
+    q.add_argument("action", choices=("check", "record"))
+    q.add_argument("diff")
+    A.arg(q, al, "--user", metavar="U-ID", help="record: the user's U record that names the diff's sha256")
+    A.arg(q, al, "--pin", metavar="COMMIT", help="record: the rollback pin, a full commit id")
     return p
 
 
@@ -3750,7 +4367,7 @@ def main(argv=None) -> None:
     ns = build_parser(al).parse_args(sys.argv[1:] if argv is None else argv)
     commands = {"roles": roles, "prepare": prepare, "snapshot": snapshot, "gate": gate, "seal": seal,
                 "contradiction": contradiction, "select": select, "fund": fund, "close-branch": close_branch,
-                "repin": repin, "status": status}
+                "repin": repin, "status": status, "criteria": criteria, "lane": lane}
     try:
         commands[ns.command](ns)
     except (C.Error, OSError, ValueError) as e:
@@ -3807,7 +4424,7 @@ _MODULES: dict = {}
 RESERVED = frozenset({"install", "update", "single", "fan-out", "classic", "jury", "light-jury", "full", "plenary",
                       "expert", "auto", "help", "language", "roles", "professionals", "check", "regenerate", "remove",
                       "targets", "instructions", "models", "requests", "count", "approve", "propose", "build", "verify",
-                      "tests", "import-cards", "translate", "extensions"})
+                      "tests", "import-cards", "translate", "extensions", "lane", "criteria"})   # 5.4: C-1, C-2
 
 
 class Error(C.Error):
@@ -4040,6 +4657,80 @@ def block(swarm, name: str, lang: str, ref: str) -> str:
             if b in blocks:
                 return blocks[b]
     raise Error(f"{FOLDER}/{name}/docs/{lang}/{doc}: the block «{b}» is missing")
+
+
+# --- 5.4 (P-1): the short way of `swarmer.sh <extension command>` ---
+
+def _texts(swarm: Path, lang: str) -> dict:
+    """The core texts of the language over the English ones (as generate.i18n, without importing generate)."""
+    out = {}
+    for l in dict.fromkeys(("en", lang)):
+        p = Path(swarm) / "i18n" / f"{l}.json"
+        if p.is_file():
+            for k, v in json.loads(p.read_text(encoding="utf-8")).items():
+                out[k] = {**out[k], **v} if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def dispatch(argv: list) -> "int | None":
+    """P-1 (U-222833188fe1): head.sh hands `--swarm <swarm> <word> …` here. When <word> is an extension command (or an
+    alias of one), the extension's entry runs without compiling swarmer.py, its parser tree, convene, jury and the
+    other extensions (B8: ~200 ms of the 5.3.6 dispatch); every module still compiled from its source (K-100). Else
+    None, and the caller runs swarmer.py unchanged. Same checks as swarmer.py's pre-dispatch: the alias collisions of
+    the command namespace (its parsers are not built here, so only that namespace is checked; `check` and `verify` run
+    the full check), the extension enabled in an installation."""
+    import aliases as A
+    import paths as S
+    if len(argv) < 3 or argv[0] != "--swarm":
+        return None
+    swarm = Path(argv[1]).resolve()
+    if not (swarm / "i18n").is_dir() or not (swarm / "engine" / "swarmer.py").is_file():
+        return None
+    try:
+        al = A.load(swarm)
+        own = command_owner(swarm, al, argv[2])
+    except (C.Error, OSError, ValueError):
+        return None
+    if not own:
+        return None
+    lang = C.language(swarm)
+    t = _texts(swarm, lang)
+    prefix = str(t.get("cli_prefix", "swarmer: "))
+    per_lang = A.per_language(swarm)
+    union = {"commands": {}, "options": {}, "values": {}}
+    for sec in per_lang.values():
+        for c, names in sec["commands"].items():
+            union["commands"].setdefault(c, [])
+            union["commands"][c] += [x for x in names if x not in union["commands"][c]]
+    bad = A.collisions({**per_lang, "all": union}, {"swarmer": {"commands": sorted(RESERVED | set(commands(swarm)))}})
+    if bad:
+        print(prefix + "\n".join(bad), file=sys.stderr)
+        return 1
+    name, command = own
+    try:
+        root_file = next((swarm / n for n in ("ROOT", C.STATE_NAMES["ROOT"]) if (swarm / n).exists()), None)
+        fab = any((swarm / n).exists() for n in ("FACTORY.json", C.STATE_NAMES["FACTORY.json"]))
+        if root_file is not None and root_file.is_file() and fab:
+            root = (swarm / root_file.read_text(encoding="utf-8").strip()).resolve()
+            if name not in enabled(root):
+                return None   # swarmer.py writes the refusal, with the command in the user's language
+        else:
+            root = Path.cwd()
+        ctx = {"swarm": swarm, "root": root, "lang": lang, "state": S.state_dir(root, lang),
+               "i18n": i18n(swarm, name, lang)}
+        return int(entry(swarm, name, command).main(argv[3:], ctx) or 0)
+    except C.Error as e:
+        print(f"{prefix}{e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":   # head.sh (5.4): the extension commands here, every other command to swarmer.py
+    _rc = dispatch(sys.argv[1:])
+    if _rc is not None:
+        sys.exit(_rc)
+    import runpy
+    sys.argv[0] = str(_HERE / "swarmer.py")
+    runpy.run_path(sys.argv[0], run_name="__main__")
 #==== swarmer.sh: file engine/generate.py ====
 #!/usr/bin/env python3
 """The generator of swarmer: from the database, the documents of the language and the local overrides it
@@ -4090,7 +4781,8 @@ import professionals as P  # noqa: E402
 # and `convene --help` read it from here; plugin.json (N.M.patch, the package) and the documents agree with it, as
 # tests/test_robustness.py checks. N.M: the form of a database entry's «since version» and of an extension's
 # requirement.
-VERSION = "5.3"
+VERSION = "5.4"
+GENERALIST = "generalist"   # 5.4 (C-1): the card whose agent file carries no shared «rules in brief» (professionals.GENERALIST_ID)
 STRATEGIES = P.STRATEGIES
 # The costly strategies start only on an explicit request of the user.
 ONLY_USER = {"full", "plenary"}
@@ -4378,6 +5070,8 @@ def with_translations(d: dict, swarm: Path, lang: str) -> tuple[dict, list[str]]
     for v in d["entries"]:
         texts = dict(v.get("texts", {}))
         o = local.get(v.get("id"))
+        if o is None:   # 5.4 (R-7, M10): a translation kept under a «former» id of the entry (the id 6.0 writes)
+            o = next((local[f] for f in (v.get("former") or []) if f in local), None)
         if o and (o[1] or lang not in texts):
             texts[lang] = o[0]
         if lang not in texts and v.get("status", "active") == "active":
@@ -4423,6 +5117,15 @@ def catalog(swarm: Path, root: Path, lang: str, extensions=None) -> dict:
     targets = targets_of(root)
     local_file = S.local_agents_file(root, swarm)
     locals_ = P.local_cards(local_file)
+    # 5.4 (R-5, M1 as narrowed by ACT D3): a local card whose id is a new id of swarmer 6.0 (a «former» of an entry,
+    # not an id of this database) is refused before any write; a same-id override stays as in 5.3
+    later = {f: v["id"] for v in d["entries"] for f in (v.get("former") or [])}
+    db_ids = {v["id"] for v in d["entries"]}
+    bad = sorted(x for x in locals_ if x in later and x not in db_ids)
+    if bad:
+        raise Error("\n".join(f"the local card «{prefix}-{x}» ({local_file}) has the id the role «{later[x]}» takes in "
+                              f"swarmer 6.0: rename the card (for instance «{x}-local», or «{later[x]}» for the same "
+                              "override), then regenerate: nothing was written" for x in bad))
     rules = pre["rules-in-short"]
     roles = []
     for v in P.ordered(d):
@@ -4446,7 +5149,7 @@ def catalog(swarm: Path, root: Path, lang: str, extensions=None) -> dict:
     core_names["local"] = t.get("local_core", "local")
     for r in roles:
         r["description"] = description(dict(r, core=core_names.get(r["core"], r["core"]).lower()), t, prefix)
-        r["prompt"] = role_prompt(r, rules, t)
+        r["prompt"] = role_prompt(r, None if r["id"] == GENERALIST and r["origin"] == "generic" else rules, t)
     table = profiles(pipe["profiles"], ids)
     fingerprint = hashlib.sha256(json.dumps([d["entries"], d["cores"], sorted(texts.items()),
                                              [(r["id"], r["card"]) for r in roles if r["origin"] != "generic"]]
@@ -4497,9 +5200,12 @@ def description(r: dict, t: dict, prefix: str) -> str:
     return f"{r['name']}: {r['short']}{kind} {fmt(t.get('description_tail', ''), core=r['core'])}"
 
 
-def role_prompt(r: dict, rules: str, t: dict) -> str:
-    return (fmt(t.get("role_prompt", ""), name=r["name"], n=r["n"], short=r["short"])
-            + f"\n\n{rules}\n\n## {t.get('your_card', 'your_card')}\n\n{r['card']}\n")
+def role_prompt(r: dict, rules, t: dict) -> str:
+    """The agent file's text; `rules` None (5.4, C-1: the generalist card) leaves out the shared «rules in brief»."""
+    head = fmt(t.get("role_prompt", ""), name=r["name"], n=r["n"], short=r["short"])
+    if rules is None:
+        return head + f"\n\n## {t.get('your_card', 'your_card')}\n\n{r['card']}\n"
+    return head + f"\n\n{rules}\n\n## {t.get('your_card', 'your_card')}\n\n{r['card']}\n"
 
 
 def adapt(data: dict, text: str) -> str:
@@ -4520,7 +5226,20 @@ def adapt(data: dict, text: str) -> str:
 
 def model(data: dict, r: dict) -> str:
     m = data["models"]
-    return m.get(r["id"]) or m.get(r["core"]) or m.get("*") or "inherit"
+    hit = m.get(r["id"]) or m.get(r["core"])
+    if not hit and any(k != "*" for k in m):   # 5.4 (R-2): a key spelled by a «former» id names the same role or core
+        import resolver as RS
+        for k, v in sorted(m.items()):
+            if k == "*":
+                continue
+            for kind, want in (("role", r["id"]), ("core", r["core"])):
+                try:
+                    c = RS.canon(kind, k)
+                except C.Error:
+                    continue
+                if c == want and c != k:
+                    hit = hit or v
+    return hit or m.get("*") or "inherit"
 
 
 def toml_string(s: str) -> str:
@@ -5011,7 +5730,7 @@ if __name__ == "__main__":
     main()
 #==== swarmer.sh: file engine/head.sh ====
 #!/usr/bin/env bash
-#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.3
+#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.4
 #: (Claude Code, Codex, Antigravity, Gemini CLI, and every tool that reads AGENTS.md and Agent Skills)
 #:
 #: One file: the swarm's documents, its database of professionals and its engine, plus the commands to install
@@ -5205,7 +5924,10 @@ find_install() {
         SWARM_DIR="$(folder_from_config "$ROOT_DIR" "$want")" || exit 1
     elif is_install "$here"; then
         ROOT_DIR="$(cd "$here/$(cat "$here/$(first_in "$here" "${ROOT_FILES[@]}")")" && pwd -P)"
-        SWARM_DIR="$(python3 -I -B -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$ROOT_DIR")"
+        case "$here" in   # 5.4 (P-1): the relative path without a python start-up when the folder is inside the root
+            "$ROOT_DIR"/?*) SWARM_DIR="${here#"$ROOT_DIR"/}" ;;
+            *) SWARM_DIR="$(python3 -I -B -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$ROOT_DIR")" ;;
+        esac
     else
         ROOT_DIR="$PWD"
         SWARM_DIR="$(folder_from_config "$ROOT_DIR" "$want")" || exit 1
@@ -5288,7 +6010,10 @@ main() {
         *)
             need_python
             [ -f "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" ] || fail "$(msg sh_not_installed root "$ROOT_DIR")"
-            exec python3 -I -B "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" --swarm "$ROOT_DIR/$SWARM_DIR" "$command" "$@" ;;
+            # 5.4 (P-1): extensions.py runs an extension command itself and hands every other command to swarmer.py
+            local entry="$ROOT_DIR/$SWARM_DIR/engine/extensions.py"
+            [ -f "$entry" ] || entry="$ROOT_DIR/$SWARM_DIR/engine/swarmer.py"
+            exec python3 -I -B "$entry" --swarm "$ROOT_DIR/$SWARM_DIR" "$command" "$@" ;;
     esac
 }
 
@@ -5305,6 +6030,12 @@ written), compares the seals with the clerk's SEALS.md, checks composition, vote
 limit, and writes OUTCOME_round_<r>.json. It exits with 0 if every check passes, with 2 otherwise (and then writes
 nothing). An outcome already written must coincide with the recomputed one: a re-vote on the same round or a
 retouched outcome are an error. It launches no agent.
+
+Identifiers (5.4, the reader): the juror roles of the root file, the rapporteur, the clerk, the recusals and the
+RELEVANT/PROXY lines are compared by their canonical id (resolver.canon), never rewritten: the files and the outcome keep
+the ids as written. A `giuria.json` carrying the marker key of the identifier generation 2 (`ids`, Italian `sigle`) is
+refused before any write; every other unknown key of a `giuria.json` is kept as the 4.0 keeps it. A `jury.json` reads
+the marker through resolver.ids_marker (absent or 2).
 
 Dialects (C.5): a jury with `jury.json` is English (round_<r>/, PROPOSAL.md, VOTE_<role>.md, SEALS.md,
 OUTCOME_round_<r>.json …); a jury with the 4.0 root file keeps the 4.0 names (compat.JURY_FILES). The outcome is computed in canonical form
@@ -5331,6 +6062,7 @@ if not hasattr(sys.modules.get("compat"), "engine_path"):
     sys.modules["compat"] = _c
 sys.modules["compat"].engine_path(HERE)
 import compat as C  # noqa: E402
+import resolver as RS  # noqa: E402
 
 BASE = HERE.parent if HERE.name in ("engine", C.OLD_TREE["engine"]) else HERE  # the swarm folder
 
@@ -5346,10 +6078,23 @@ LEXICON = 5
 W = C.LINE_WORDS
 PROPOSAL_WORDS = ("OPTION", "OPTIONS", "OPERATIVE", "DEPENDS", "INCOMPATIBLE", "TEST", "TEST-OUTCOME")
 VOTE_WORDS = ("VOTE", "REVISION", "CONDITION", "CLASS", "CHANGE", "PREFER")
+# 5.4 (R-6, ACT D3 of jury-english-ids): a giuria.json refuses only the marker key of the identifier generation 2, in
+# either spelling (`ids`, Italian `sigle`); any other unknown key is kept as the 4.0 keeps it (E9)
+GIURIA_MARKER_KEYS = (RS.MARKER_KEY, "sigle")
 
 
 class Error(C.Error):
     pass
+
+
+def _role_id(token: str) -> str:
+    """The canonical id of a role token (R-2): compared, never written. A token of no kind (a provisional or local role,
+    a typo) and a token of another kind stay as they are, so they fail or pass exactly as in 5.3.6; a broken table
+    (resolver.ResolveError) is an error."""
+    try:
+        return RS.canon("role", token, swarm=BASE)
+    except RS.WrongKind:
+        return token
 
 
 # --- where things are ---
@@ -5527,6 +6272,18 @@ class Jury:
             raise Error(f"{p.name} is not json: {x}")
         if not isinstance(raw, dict):
             raise Error(f"{p.name}: an object is needed")
+        if self.lang == "it":   # R-6: the marker key only, before anything is read or written
+            marked = [k for k in GIURIA_MARKER_KEYS if k in raw]
+            if marked:
+                raise Error(msg("jury_marker_giuria", "{file}: the key «{marker}» marks a container of the identifier "
+                                "generation 2, which this swarmer does not read in a {file}; nothing was written",
+                                file=p.name, marker="», «".join(marked)))
+        else:
+            try:
+                RS.ids_marker(raw, p.name)
+            except RS.MarkerError as x:
+                raise Error(str(x))
+            raw = {k: v for k, v in raw.items() if k != RS.MARKER_KEY}
         # a giuria.json keeps the keys the 4.0 accepted; jury.json exists only from 5.0 and is strict
         self.unknown = [] if self.lang == "it" else None
         self.g = C.to_canonical(raw, C.JURY_SCHEMA, p.name, self.unknown)
@@ -5615,8 +6372,8 @@ def check_composition(j: Jury):
     light = g.get("form") == "light"
     if g.get("round_limit", limit(g)) != limit(g):
         errors.append(f"round_limit: the protocol fixes it at {limit(g)}")
-    known = known_roles()
-    roles = []
+    known = {_role_id(k) for k in known_roles()}
+    roles = []   # as written in the root file: the vote files and the outcome use them
     for x in g["jurors"]:
         if not isinstance(x, dict) or not isinstance(x.get("role"), str):
             errors.append("a juror without «role»")
@@ -5630,25 +6387,26 @@ def check_composition(j: Jury):
                 sealed(j.file(f"CARD_{r}.md"), j.lexicon)
             except Error as e:
                 errors.append(f"provisional expert «{r}» without a sealed card: {e}")
-        elif r not in known:
+        elif _role_id(r) not in known:
             errors.append(f"role «{r}» is not among the agents of the swarm and is not marked provisional")
     n = len(roles)
-    if len(set(roles)) != n:
+    cset = {_role_id(r) for r in roles}   # the canonical ids, for every comparison below
+    if len(cset) != n:
         errors.append("a role appears twice among the jurors")
     plenary = g["classification"] == "plenary"
     for who in ("rapporteur", "clerk"):
-        if g[who] in roles:
+        if _role_id(g[who]) in cset:
             errors.append(f"the {who} ({g[who]}) cannot vote")
     if light and plenary:
         errors.append("the light jury does not apply to a plenary")
     if plenary and g2(g) and j.file("RELEVANCE.md").is_file():
         expected = relevant(j)
-        if set(roles) != expected:
+        if cset != expected:
             errors.append("plenary: the voters are the relevant roles of the relevance file: missing "
-                          + (", ".join(sorted(expected - set(roles))) or "none") + "; extra "
-                          + (", ".join(sorted(set(roles) - expected)) or "none"))
+                          + (", ".join(sorted(expected - cset)) or "none") + "; extra "
+                          + (", ".join(sorted(cset - expected)) or "none"))
     elif plenary:
-        missing = sorted(known - set(roles) - {g["rapporteur"], g["clerk"]})
+        missing = sorted(known - cset - {_role_id(g["rapporteur"]), _role_id(g["clerk"])})
         if missing:
             errors.append("plenary: missing the roles " + ", ".join(missing))
         if not all(x.get("fresh_on_subject") for x in g["jurors"] if isinstance(x, dict)):
@@ -5658,9 +6416,9 @@ def check_composition(j: Jury):
             errors.append("the light jury does not apply to a plenary")
         if n != 3:
             errors.append(f"light jury: {n} jurors, 3 are needed (competent, critic, guarantor)")
-        if not CRITICS & set(roles):
+        if not CRITICS & cset:
             errors.append("light jury: a critic is missing (an adversary, an inverter or the debugger)")
-        if not set(roles) - CRITICS - {C.ROLES["guarantor"]}:
+        if not cset - CRITICS - {C.ROLES["guarantor"]}:
             errors.append("light jury: the role competent for the function is missing")
     else:
         if not 5 <= n <= 9 or n % 2 == 0:
@@ -5671,19 +6429,19 @@ def check_composition(j: Jury):
         prov = sum(1 for x in g["jurors"] if isinstance(x, dict) and x.get("provisional"))
         if 3 * prov > n:
             errors.append(f"provisional experts {prov} of {n}: at most a third")
-    if C.ROLES["guarantor"] not in roles:
+    if C.ROLES["guarantor"] not in cset:
         errors.append("the guarantor of the goal is missing")
     if not light:
-        if not ADVERSARIES & set(roles):
+        if not ADVERSARIES & cset:
             errors.append("an adversary is missing (adversary or inverter)")
-        if g["touches_code"] and C.ROLES["debugger"] not in roles:
+        if g["touches_code"] and C.ROLES["debugger"] not in cset:
             errors.append("the decision touches code and the debugger is missing")
-        if g["touches_numbers"] and C.ROLES["statistician"] not in roles:
+        if g["touches_numbers"] and C.ROLES["statistician"] not in cset:
             errors.append("the decision touches thresholds or figures and the statistician is missing")
-        if g["authority"] == "binding" and not PASS <= set(roles):
+        if g["authority"] == "binding" and not PASS <= cset:
             errors.append("binding decision: the logician, the debugger and an adversary are needed")
     for fname, who in recusals(j):
-        if who in roles:
+        if _role_id(who) in cset:
             errors.append(f"{fname}: whoever recuses cannot be a juror")
     if errors:
         raise Error("composition: " + "; ".join(errors))
@@ -5878,8 +6636,8 @@ def delegated(j: Jury):
 
 
 def relevant(j: Jury):
-    """The voters of a G2 plenary: the RELEVANT roles, with the proxies of the sub-professionals (PROXY <sub>
-    <parent>: the sub-professional votes in place of the parent, never together)."""
+    """The voters of a G2 plenary, as canonical ids: the RELEVANT roles, with the proxies of the sub-professionals
+    (PROXY <sub> <parent>: the sub-professional votes in place of the parent, never together)."""
     p = j.file("RELEVANCE.md")
     text = p.read_text(encoding="utf-8")
     if j.lexicon.number == 4:
@@ -5889,11 +6647,12 @@ def relevant(j: Jury):
         lines = _protocol_lines(text, p.name, RELEVANT_L5, RELEVANT_NEAR)
         rel = {gr[0] for c, gr in lines if c == "RELEVANT"}
         proxies = [gr for c, gr in lines if c == "PROXY"]
+    rel = {_role_id(x) for x in rel}
     for sub, parent in proxies:
-        if parent in rel:
-            rel.discard(parent)
-            rel.add(sub)
-    return rel - {j.g.get("rapporteur"), j.g.get("clerk")}
+        if _role_id(parent) in rel:
+            rel.discard(_role_id(parent))
+            rel.add(_role_id(sub))
+    return rel - {_role_id(x) for x in (j.g.get("rapporteur"), j.g.get("clerk")) if isinstance(x, str)}
 
 
 def declared_seal(j: Jury, canonical: str, seals: Seals, r=None, lex: Lexicon | None = None):
@@ -6790,6 +7549,10 @@ RESERVED = set(STRATEGIES) | C.RESERVED_IT | {"local", "light"}
 PREFIX_ALT = "|".join(C.AGENT_PREFIXES)
 TITLE = re.compile(r"^### ([0-9]+(?:\.[0-9]+)?)\. (.+?) — `(?:" + PREFIX_ALT + r")-([a-z0-9-]+)`\s*$")
 TEXT_FIELDS = ("name", "short", "keywords", "body")
+# 5.4 (C-1): the plain role for quick tasks. It is numbered after every other entry, so that adding it moves no
+# existing card number (its core is not the last one).
+GENERALIST_ID = "generalist"
+NUMBERED_LAST = (GENERALIST_ID,)
 CONTROL = re.compile(r"[\x00-\x1f\x7f  ]")
 
 
@@ -6899,6 +7662,23 @@ def english_problems(entry: dict) -> list[str]:
     return text_problems((entry.get("texts") or {}).get("en"), str(entry.get("id", "?")), "en")
 
 
+def former_problems(v: dict, where: str) -> list[str]:
+    """5.4 (R-1): `former`, the other ids of an entry or a core (absent == []), is a sorted list of unique ASCII ids,
+    none equal to the entry's own id. The cross-entry rules (no clash with another id, a strategy, a command word)
+    are resolver.check_names'."""
+    if "former" not in v:
+        return []
+    f = v["former"]
+    if not isinstance(f, list) or not all(isinstance(x, str) for x in f):
+        return [f"{where}: «former» is not a list of ids"]
+    errors = [f"{where}: former id «{x}» not matching {ID_RE.pattern}" for x in f if not (x.isascii() and ID_RE.match(x))]
+    if f != sorted(set(f)):
+        errors.append(f"{where}: «former» is not sorted or has a duplicate")
+    if v.get("id") in f:
+        errors.append(f"{where}: «former» contains the entry's own id")
+    return errors
+
+
 def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQUIRED) -> list[str]:
     """The errors of the database: structure, ids, parents, cores, texts. The languages of `required` (English, by
     default: the public database, K.1) are mandatory for every entry; every other language present in an entry, and
@@ -6913,6 +7693,7 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
         for l in required:
             if not n.get("texts", {}).get(l, {}).get("name"):
                 errors.append(f"core {n.get('id')}: name missing in «{l}»")
+        errors += former_problems(n, f"core {n.get('id')}")
     seen, by_id = set(), {}
     for i, v in enumerate(d["entries"]):
         s = v.get("id", "")
@@ -6927,6 +7708,7 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
         by_id[s] = v
         if v.get("type") not in TYPES:
             errors.append(f"{where}: type «{v.get('type')}» not in {TYPES}")
+        errors += former_problems(v, where)
         if v.get("status", "active") not in STATUSES:
             errors.append(f"{where}: status «{v.get('status')}» not in {STATUSES}")
         if v.get("core") not in cores:
@@ -6967,21 +7749,30 @@ def reserved_ids(d: dict) -> list[str]:
 
 def ordered(d: dict) -> list[dict]:
     """The active entries in order: by core, the professionals in the order of the database, each followed by its
-    sub-professionals. Assigns the number: «7» to a professional, «7.2» to its second sub-professional."""
+    sub-professionals. Assigns the number: «7» to a professional, «7.2» to its second sub-professional. The entries of
+    NUMBERED_LAST (5.4: the generalist) come after all the others, in the order of the cores, so they move no number."""
     active = [v for v in d["entries"] if v.get("status", "active") == "active"]
     children = {}
     for v in active:
         if v["type"] == "subprofessional":
             children.setdefault(v["parent"], []).append(v)
-    out, n = [], 0
+    out, n, last = [], 0, []
     for core in d["cores"]:
         for v in active:
             if v["type"] != "professional" or v["core"] != core["id"]:
+                continue
+            if v["id"] in NUMBERED_LAST:
+                last.append(v)
                 continue
             n += 1
             out.append(dict(v, number=str(n)))
             for k, f in enumerate(children.get(v["id"], []), 1):
                 out.append(dict(f, number=f"{n}.{k}"))
+    for v in last:
+        n += 1
+        out.append(dict(v, number=str(n)))
+        for k, f in enumerate(children.get(v["id"], []), 1):
+            out.append(dict(f, number=f"{n}.{k}"))
     return out
 
 
@@ -7158,6 +7949,277 @@ def main(argv=None) -> None:
     except Error as e:
         print(f"professionals: {e}", file=sys.stderr)
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file engine/resolver.py ====
+#!/usr/bin/env python3
+"""R(kind, token): the one home of the canonical id of a role or a core (5.4, R-1).
+
+Every reader that compares a role or a core id calls this module; no writer does (the reader is invisible: 5.4 writes
+the ids 5.3.6 writes). An entry of db/professionals.json or db/cores.json is reached by its `id`, by every string of
+its `former` list, and, for a role, by the 4.x English aliases of compat.ROLES. The match is exact: no case folding,
+no strip; the prefixes (`swarmer-`, `sciame-`, `NN-`) are stripped by the caller.
+
+R returns the db `id`. The same code reads the 5.3-style db (`id` 5.3, `former` the English id) and a 6.0 db (`id`
+English, `former` the 5.3 id): `id` and `former` are symmetric. The table refuses, fail closed, a token claimed by two
+entries of one kind.
+
+Importing this module imports only compat, json and pathlib: professionals is imported at the first call.
+Standard library only; Python 3.8.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+if not hasattr(sys.modules.get("compat"), "engine_path"):   # K-100: compat from its source, as professionals does
+    _c = type(sys)("compat")
+    _c.__file__ = str(HERE / "compat.py")
+    exec(compile((HERE / "compat.py").read_bytes(), _c.__file__, "exec", dont_inherit=True), _c.__dict__)
+    sys.modules["compat"] = _c
+sys.modules["compat"].engine_path(HERE)
+import compat as C  # noqa: E402
+
+KINDS = ("role", "core")
+MARKER_KEY = "ids"          # the marker key of a container (D4)
+IDS_READ = (1, 2)           # absent key == 1; 5.4 reads 5.3 (1) and 6.0-flipped (2) containers
+IDS_WRITTEN = 1             # 5.4 never writes the key
+GENERALIST = "generalist"   # C-1's card id (also professionals.GENERALIST_ID)
+SWARM = HERE.parent         # the engine's own swarm folder (the repository, or <root>/<folder>)
+# 5.4 command words that other lanes add (C-1 `lane`, C-2 `criteria`): checked before they reach extensions.RESERVED
+NEW_COMMANDS = ("lane", "corsia", "criteria", "criteri")
+_ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+
+
+class ResolveError(C.Error):
+    pass
+
+
+class UnknownToken(ResolveError):
+    pass
+
+
+class WrongKind(ResolveError):
+    pass
+
+
+class MarkerError(C.Error):
+    pass
+
+
+_CACHE = {}
+
+
+def _stamp(p: Path):
+    try:
+        s = p.stat()
+        return (str(p), s.st_mtime_ns, s.st_size)
+    except OSError:
+        return (str(p), None, None)
+
+
+def _db(swarm) -> Path:
+    return Path(SWARM if swarm is None else swarm) / "db"
+
+
+def _stamps(db: Path) -> tuple:
+    return tuple(_stamp(db / n) for n in ("professionals.json", "cores.json", C.OLD_DB["professionals.json"],
+                                         C.OLD_DB["cores.json"]))
+
+
+def _build(db: Path) -> dict:
+    """{kind: {token: id}} for the db folder `db`; ResolveError when a token is claimed by two entries of one kind."""
+    import professionals as P   # lazy: the dispatch never pays it (P-1)
+    try:
+        d = P.load(db)
+    except P.Error as x:
+        raise ResolveError(str(x))
+    tables = {}
+    for kind, items in (("role", d["entries"]), ("core", d["cores"])):
+        t = {}
+        ids = [v.get("id") for v in items if isinstance(v, dict)]
+        for v in items:
+            if not isinstance(v, dict) or not isinstance(v.get("id"), str):
+                raise ResolveError(f"{kind}: an entry without an id in {db}")
+            former = v.get("former", [])
+            if not isinstance(former, list) or not all(isinstance(x, str) for x in former):
+                raise ResolveError(f"{kind} {v['id']}: «former» is not a list of ids")
+            for tok in [v["id"]] + former:
+                if tok in t and t[tok] != v["id"]:
+                    raise ResolveError(f"{kind}: «{tok}» is claimed by «{t[tok]}» and «{v['id']}»")
+                if tok != v["id"] and tok in ids:
+                    raise ResolveError(f"{kind}: the former id «{tok}» of «{v['id']}» is the id of another entry")
+                t[tok] = v["id"]
+        if kind == "role":   # the 4.x aliases compat holds (English name -> 5.3 id), where the id is in this db
+            for alias, old in C.ROLES.items():
+                if alias == old or old not in t:
+                    continue
+                if alias in t and t[alias] != t[old]:
+                    raise ResolveError(f"role: the alias «{alias}» of «{t[old]}» is claimed by «{t[alias]}»")
+                t[alias] = t[old]
+        tables[kind] = t
+    return tables
+
+
+def _tables(swarm=None) -> dict:
+    db = _db(swarm).resolve()
+    key = _stamps(db)
+    hit = _CACHE.get(str(db))
+    if hit is None or hit[0] != key:
+        hit = (key, _build(db))
+        _CACHE[str(db)] = hit
+    return hit[1]
+
+
+def R(kind: str, token: str, *, swarm=None) -> str:
+    """The canonical id of `token` in `kind` (the id the 5.3.6 writers write). WrongKind when the token belongs only
+    to another kind, UnknownToken when it belongs to none, ResolveError for an unknown kind."""
+    if kind not in KINDS:
+        raise ResolveError(f"unknown kind «{kind}»: the kinds are {', '.join(KINDS)}")
+    t = _tables(swarm)
+    if isinstance(token, str) and token in t[kind]:
+        return t[kind][token]
+    for other in KINDS:
+        if other != kind and isinstance(token, str) and token in t[other]:
+            raise WrongKind(f"«{token}» is a {other}, not a {kind}")
+    raise UnknownToken(f"unknown {kind} «{token}»")
+
+
+def R_or_none(kind: str, token: str, *, swarm=None) -> "str | None":
+    """R, with None for an unknown token; WrongKind still raises."""
+    try:
+        return R(kind, token, swarm=swarm)
+    except WrongKind:
+        raise
+    except UnknownToken:
+        return None
+
+
+def canon(kind: str, token: str, *, swarm=None) -> str:
+    """What readers call: R, or the token itself when it is unknown (a local role, `coordinator`, `user`), so an
+    unknown token compares exactly as in 5.3.6. WrongKind still raises (the kind guard, INTERFACES §1)."""
+    got = R_or_none(kind, token, swarm=swarm)
+    return token if got is None else got
+
+
+def ids_marker(obj: dict, where: str) -> int:
+    """The ids generation of a container object: 1 when the marker key is absent, else its value if 5.4 reads it;
+    anything else is a MarkerError."""
+    if not isinstance(obj, dict) or MARKER_KEY not in obj:
+        return 1
+    v = obj[MARKER_KEY]
+    if isinstance(v, bool) or not isinstance(v, int) or v not in IDS_READ:
+        raise MarkerError(f"{where}: «{MARKER_KEY}»: {v!r} is not an ids generation this version reads "
+                          f"({', '.join(map(str, IDS_READ))})")
+    return v
+
+
+# --- M11 / R-8: the names check ---
+
+def _words(swarm: Path) -> dict:
+    """Spelling -> what it is, for every input word a role or core id must not take: strategies and reserved ids,
+    command words (engine, i18n aliases, extensions, the 5.4 additions), profile ids."""
+    import professionals as P
+    words = {}
+
+    def put(w, what):
+        if isinstance(w, str) and w:
+            words.setdefault(w, what)
+    for w in P.RESERVED:
+        put(w, "a strategy or reserved id")
+    try:
+        import extensions as X
+        for w in X.RESERVED:
+            put(w, "a command word")
+    except (ImportError, C.Error, SyntaxError):
+        pass
+    for w in NEW_COMMANDS:
+        put(w, "a command word")
+    for lang in C.LANGUAGES:
+        p = swarm / "i18n" / f"{lang}.json"
+        if p.is_file():
+            cmds = json.loads(p.read_text(encoding="utf-8")).get("commands", {})
+            for k, v in cmds.items():
+                put(k, "a command word")
+                for a in v if isinstance(v, list) else []:
+                    put(a, "a command word")
+    for p in sorted((swarm / "extensions").glob("*/extension.json")):
+        try:
+            put(p.parent.name, "an extension name")
+            for k in json.loads(p.read_text(encoding="utf-8")).get("commands", {}):
+                put(k, "a command word")
+        except (OSError, ValueError, AttributeError):
+            pass
+    for lang in C.LANGUAGES:
+        p = swarm / "docs" / lang / "PIPELINE.md"
+        if p.is_file():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                m = re.match(r"^\| `([a-z-]+)` \|.*\|\s*$", line)
+                if m:
+                    put(m.group(1), "a profile id")
+    return words
+
+
+def check_names(swarm=None) -> list:
+    """The problems of the ids of the db of `swarm` (M11, R-8), [] when clean: the table builds (injective per kind);
+    every `former` and every new id (an entry whose version is 5.4 or later) is an ASCII id that is not a strategy, a
+    reserved id, a command word, an extension name or a profile id, and not an id or former of the other kind."""
+    import professionals as P
+    swarm = Path(SWARM if swarm is None else swarm)
+    problems = []
+    try:
+        d = P.load(swarm / "db")
+    except P.Error as x:
+        return [str(x)]
+    try:
+        t = _build((swarm / "db").resolve())
+    except ResolveError as x:
+        problems.append(str(x))
+        t = None
+    words = _words(swarm)
+    for kind, items in (("role", d["entries"]), ("core", d["cores"])):
+        other = "core" if kind == "role" else "role"
+        for v in items:
+            vid = v.get("id")
+            problems += P.former_problems(v, f"{kind} {vid}")
+            new = []
+            try:
+                new = [vid] if kind == "role" and tuple(map(int, str(v.get("version", "0.0")).split("."))) >= (5, 4) \
+                    else []
+            except ValueError:
+                pass
+            for tok in list(v.get("former", []) if isinstance(v.get("former"), list) else []) + new:
+                if not isinstance(tok, str):
+                    continue
+                if not (tok.isascii() and _ID_RE.match(tok)):
+                    problems.append(f"{kind} {vid}: «{tok}» is not an ASCII id")
+                if tok in words:
+                    problems.append(f"{kind} {vid}: «{tok}» is {words[tok]}")
+                if t is not None and tok in t[other]:
+                    problems.append(f"{kind} {vid}: «{tok}» is also a {other} («{t[other][tok]}»)")
+    return problems
+
+
+def main(argv=None) -> None:
+    a = list(sys.argv[1:] if argv is None else argv)
+    if a[:1] == ["check"]:
+        p = check_names(Path(a[1]) if len(a) > 1 else None)
+        print("\n".join(p) if p else "names: no problems")
+        sys.exit(1 if p else 0)
+    if len(a) == 2 and a[0] in KINDS:
+        try:
+            print(R(a[0], a[1]))
+        except ResolveError as x:
+            print(f"resolver: {x}", file=sys.stderr)
+            sys.exit(1)
+        return
+    print("usage: resolver.py check [SWARM] | resolver.py role|core TOKEN", file=sys.stderr)
+    sys.exit(2)
 
 
 if __name__ == "__main__":
@@ -7367,6 +8429,102 @@ def distributed_content(swarm: Path, rel: str, cache: dict) -> str:
     return orig
 
 
+# --- 5.4: refusals before any write (R-4), the way back from 6.0 (E-1) ---
+
+def _resolver():
+    """engine/resolver.py (5.4, INTERFACES §1), imported at the first use only (P-1: the dispatch never pays it)."""
+    import resolver
+    return resolver
+
+
+def _requires_level(req) -> "str | None":
+    """The swarmer level a FACTORY.json «requires» asks: «N.M», «>=N.M» or {"swarmer": «>=N.M»}; else None."""
+    if isinstance(req, dict):
+        req = req.get("swarmer")
+    m = re.fullmatch(r"(?:>=[ \t]*)?([0-9]+\.[0-9]+)", req.strip()) if isinstance(req, str) else None
+    return m.group(1) if m else None
+
+
+def refuse_before_write(src: Path, root: Path, folder: str) -> None:
+    """R-4 (M2, E3, E4, D4): the first call of install, update and regenerate. Refuses, before any write, (a) a
+    FACTORY.json (of the source or of the installation) whose «requires» asks a newer swarmer than this engine, (b) an
+    enabled extension of the source whose requirements fail on this engine, (c) an installation whose FACTORY.json or
+    database carries the marker «ids»: 2 (a 6.0 container: 5.4 reads it, never writes into it)."""
+    src, root = Path(src), Path(root)
+    swarm = root / folder if folder else None
+    for where in ([src] + ([swarm] if swarm is not None else [])):
+        try:
+            fab = read_factory(where)
+        except (OSError, ValueError):
+            continue
+        need = _requires_level(fab.get("requires"))
+        if need and E.version_tuple(need) > E.version_tuple(G.VERSION):
+            raise Error(f"{where}: FACTORY.json requires swarmer >= {need}, this engine is {G.VERSION}: nothing was "
+                        "written")
+    try:
+        names = E.enabled(root)
+    except C.Error:
+        names = []
+    if names:
+        try:
+            E.check_requires(E.available(src), names, G.VERSION)
+        except C.Error as e:
+            raise Error(f"{e}: nothing was written")
+    if swarm is None or not swarm.is_dir():
+        return
+    RS = _resolver()
+    for p in (swarm / "FACTORY.json", swarm / C.STATE_NAMES["FACTORY.json"], swarm / "db" / P.DB_FILE,
+              swarm / "db" / C.OLD_DB[P.DB_FILE]):
+        if not p.is_file() or p.is_symlink():
+            continue
+        try:
+            obj = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(obj, dict) and RS.ids_marker(obj, str(p)) == 2:
+            raise Error(f"{p}: the marker «{RS.MARKER_KEY}»: 2 (swarmer 6.0): this engine {G.VERSION} reads such an "
+                        "installation but does not write into it: nothing was written")
+
+
+def unique_dest(p: Path) -> Path:
+    """E-1 (K-006): a path that does not exist yet, chosen before any rename: `p`, else `p` with -2, -3, … before
+    its suffix (same-second stamps never overwrite nor nest)."""
+    p = Path(p)
+    if not os.path.lexists(p):
+        return p
+    stem, suf = (p.name[:-len(".json")], ".json") if p.name.endswith(".json") else (p.name, "")
+    n = 2
+    while os.path.lexists(p.with_name(f"{stem}-{n}{suf}")):
+        n += 1
+    return p.with_name(f"{stem}-{n}{suf}")
+
+
+def _retire_60(root, swarm):
+    """E-1 (f4_3 arbitro-K2, K-006): an update by 5.4 that takes an installation back from 6.0 retires the 6.0
+    migration journal and its restore point, after its own writes. Nothing is deleted nor overwritten: the restore
+    point is renamed <folder>.before-6.0.retired-<time>[-n] and the journal goes into it, or the journal alone becomes
+    MIGRATION_6.0.retired-<time>[-n].json; every destination is unique before the first rename."""
+    root, swarm = Path(root), Path(swarm)
+    j = swarm / "MIGRATION_6.0.json"
+    if not j.is_file() or j.is_symlink():
+        return None
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    bak = root / f"{swarm.relative_to(root).as_posix().replace('/', '_')}.before-6.0"
+    if bak.is_dir() and not bak.is_symlink():
+        dest = unique_dest(bak.with_name(f"{bak.name}.retired-{stamp}"))
+        inner = dest / j.name
+        os.rename(bak, dest)
+        if os.path.lexists(inner):   # the restore point held a journal of its own: keep both
+            inner = unique_dest(dest / f"MIGRATION_6.0.retired-{stamp}.json")
+        os.rename(j, inner)
+    else:
+        dest = unique_dest(j.with_name(f"MIGRATION_6.0.retired-{stamp}.json"))
+        os.rename(j, dest)
+    print(f"notice: this installation was taken back from 6.0 by this update: the 6.0 migration journal and its restore "
+          f"point are retired to {dest.relative_to(root).as_posix()} (kept, not used again)")
+    return dest
+
+
 # --- generation ---
 
 def regenerate(swarm: Path, replaceable=frozenset(), lang: str | None = None, clean=()) -> tuple[dict, list[str]]:
@@ -7374,6 +8532,7 @@ def regenerate(swarm: Path, replaceable=frozenset(), lang: str | None = None, cl
     neither touched nor examined."""
     require_installed(swarm)
     root = root_of(swarm)
+    refuse_before_write(swarm, root, os.path.relpath(Path(swarm).resolve(), root))   # R-4: before any write
     data = G.catalog(swarm, root, lang or language(swarm))
     check_collisions(data)
     out = G.write(swarm, root, data, replaceable, clean)
@@ -7497,6 +8656,18 @@ def merge_db(local: dict, new: dict) -> dict:
     in the project stay; for an id in both, the project's version stays, and a new factory language is added. Both
     arguments in format 2 (entries files)."""
     a = {"format": 2, "entries": [dict(v) for v in local.get("entries", [])]}
+    # 5.4 (R-2, E2): a project entry spelled by a «former» id of a new entry (a database written by 6.0) is that
+    # entry: it takes the new entry's id (5.4 writes the 5.x ids), its texts stay the project's
+    for v in new.get("entries", []):
+        fs = set(v.get("former") or [])
+        if not fs or any(x["id"] == v["id"] for x in a["entries"]):
+            continue
+        for x in a["entries"]:
+            if x["id"] in fs:
+                x["id"] = v["id"]
+                if "former" in v:
+                    x["former"] = list(v["former"])
+                break
     ids = {v["id"] for v in a["entries"]}
     for v in new.get("entries", []):
         if v["id"] not in ids:
@@ -7527,6 +8698,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
       targets detected in the project (auto); an existing one without either stays Claude Code only."""
     root = root.resolve()
     S.config(root)   # before any write (E): a configuration that cannot be read stops here, with the tree untouched
+    refuse_before_write(src, root, folder or detect_folder(root, lang_arg))   # R-4 (5.4): before any write
     wanted = G.parse_targets(targets_arg) if targets_arg else False   # False: not given; None: auto
     detected = G.detect_targets(root)   # before the installation writes anything in the project
     folder = folder or detect_folder(root, lang_arg)
@@ -7562,7 +8734,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
     except C.Error as e:
         raise Error(str(e))
     if swarm.exists() and any(swarm.iterdir()) and ((force and not known) or is31):
-        copy = root / f"{folder.replace('/', '_')}.before-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+        copy = unique_dest(root / f"{folder.replace('/', '_')}.before-{datetime.datetime.now():%Y%m%d-%H%M%S}")
         shutil.copytree(swarm, copy, symlinks=True)
         print(f"backup: {copy}")
     replaceable = G.replaceable_31(swarm, root) if is31 else frozenset()
@@ -7680,6 +8852,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
             S.remove_file(swarm, p)
     if marker.is_file():
         S.remove_file(swarm, marker)
+    _retire_60(root, swarm)   # E-1: an update that takes an installation back from 6.0
     skipped = [f for f in done if f.startswith("skipped")]
     print(msg(swarm, "cli_installed", version=G.VERSION, root=root, language=data["language"],
               agents=len({Path(f).stem for f in done if any(f.startswith(d + "/") for d, _e in G.agent_dirs())}),
@@ -8824,6 +9997,9 @@ def build_parser(al: dict, swarm: Path = SWARM) -> argparse.ArgumentParser:
     q = add("extensions")
     A.arg(q, al, "--add")
     A.arg(q, al, "--remove")
+    for c in ("lane", "criteria"):   # 5.4 (C-1, C-2): commands of convene.py, forwarded as they are
+        q = add(c)
+        q.add_argument("args", nargs=argparse.REMAINDER)
     sub = next(a for a in p._actions if isinstance(a, argparse._SubParsersAction))
     p.core_commands = set(sub.choices)
     for cmd in sorted(E.commands(swarm)):   # placeholders: main() hands these to the extension before parsing
@@ -8934,6 +10110,9 @@ def main(argv=None) -> None:
                     ensure_alias_stubs(swarm)
                 regenerate(swarm)
                 print(msg(swarm, "cli_language_changed", language=ns.code))
+        elif c in ("lane", "criteria"):   # C-1, C-2: convene.py's commands; nothing is parsed here
+            import convene
+            convene.main([c] + list(ns.args))
         elif c == "roles":
             import convene
             convene.main(["roles"] + (["--question", ns.question] if ns.question else []))
@@ -9109,6 +10288,9 @@ if __name__ == "__main__":
  "cores": [
   {
    "id": "teorico",
+   "former": [
+    "theory"
+   ],
    "texts": {
     "it": {
      "name": "teorico e formale"
@@ -9120,6 +10302,9 @@ if __name__ == "__main__":
   },
   {
    "id": "modelli",
+   "former": [
+    "ai-models"
+   ],
    "texts": {
     "it": {
      "name": "IA e modelli"
@@ -9131,6 +10316,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sperimentale",
+   "former": [
+    "experiments"
+   ],
    "texts": {
     "it": {
      "name": "sperimentale e delle misure"
@@ -9142,6 +10330,7 @@ if __name__ == "__main__":
   },
   {
    "id": "software",
+   "former": [],
    "texts": {
     "it": {
      "name": "software e sistemi"
@@ -9153,6 +10342,9 @@ if __name__ == "__main__":
   },
   {
    "id": "conoscenza",
+   "former": [
+    "knowledge"
+   ],
    "texts": {
     "it": {
      "name": "conoscenza e comunicazione"
@@ -9164,6 +10356,9 @@ if __name__ == "__main__":
   },
   {
    "id": "decisione",
+   "former": [
+    "design-decision"
+   ],
    "texts": {
     "it": {
      "name": "progetto e decisione"
@@ -9175,6 +10370,9 @@ if __name__ == "__main__":
   },
   {
    "id": "critico",
+   "former": [
+    "critical"
+   ],
    "texts": {
     "it": {
      "name": "critico e divergente"
@@ -9186,6 +10384,9 @@ if __name__ == "__main__":
   },
   {
    "id": "percezione",
+   "former": [
+    "perception-estimation"
+   ],
    "texts": {
     "it": {
      "name": "percezione, stima e movimento"
@@ -9203,6 +10404,9 @@ if __name__ == "__main__":
  "entries": [
   {
    "id": "formalista",
+   "former": [
+    "formalist"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -9250,6 +10454,9 @@ if __name__ == "__main__":
   },
   {
    "id": "logico",
+   "former": [
+    "logician"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -9295,6 +10502,9 @@ if __name__ == "__main__":
   },
   {
    "id": "matematico",
+   "former": [
+    "mathematical-analyst"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -9342,6 +10552,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sistemi-complessi",
+   "former": [
+    "complex-systems"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -9387,6 +10600,9 @@ if __name__ == "__main__":
   },
   {
    "id": "informazione",
+   "former": [
+    "information-theory"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -9432,6 +10648,7 @@ if __name__ == "__main__":
   },
   {
    "id": "llm",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -9485,6 +10702,9 @@ if __name__ == "__main__":
   },
   {
    "id": "generativi",
+   "former": [
+    "generative-models"
+   ],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -9532,6 +10752,7 @@ if __name__ == "__main__":
   },
   {
    "id": "ml",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -9581,6 +10802,9 @@ if __name__ == "__main__":
   },
   {
    "id": "inferenza",
+   "former": [
+    "inference"
+   ],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -9626,6 +10850,7 @@ if __name__ == "__main__":
   },
   {
    "id": "machine-intelligence",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "modelli",
@@ -9670,6 +10895,9 @@ if __name__ == "__main__":
   },
   {
    "id": "linguaggi",
+   "former": [
+    "languages"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -9721,6 +10949,9 @@ if __name__ == "__main__":
   },
   {
    "id": "prestazioni",
+   "former": [
+    "performance"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -9768,6 +10999,9 @@ if __name__ == "__main__":
   },
   {
    "id": "ottimizzazione",
+   "former": [
+    "optimization"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -9813,6 +11047,9 @@ if __name__ == "__main__":
   },
   {
    "id": "statistico",
+   "former": [
+    "statistician"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -9860,6 +11097,9 @@ if __name__ == "__main__":
   },
   {
    "id": "metrologo",
+   "former": [
+    "metrologist"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -9905,6 +11145,9 @@ if __name__ == "__main__":
   },
   {
    "id": "architetto",
+   "former": [
+    "architect"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -9952,6 +11195,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sviluppatore",
+   "former": [
+    "developer"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10001,6 +11247,7 @@ if __name__ == "__main__":
   },
   {
    "id": "tester",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10048,6 +11295,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sicurezza",
+   "former": [
+    "security-analyst"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10097,6 +11347,9 @@ if __name__ == "__main__":
   },
   {
    "id": "infrastruttura",
+   "former": [
+    "infrastructure"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10150,6 +11403,9 @@ if __name__ == "__main__":
   },
   {
    "id": "dati",
+   "former": [
+    "data-engineer"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10199,6 +11455,9 @@ if __name__ == "__main__":
   },
   {
    "id": "interfacce",
+   "former": [
+    "interaction"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10252,6 +11511,7 @@ if __name__ == "__main__":
   },
   {
    "id": "embedded",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -10305,6 +11565,9 @@ if __name__ == "__main__":
   },
   {
    "id": "ricercatore",
+   "former": [
+    "researcher"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -10350,6 +11613,9 @@ if __name__ == "__main__":
   },
   {
    "id": "redattore",
+   "former": [
+    "editor"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -10403,6 +11669,9 @@ if __name__ == "__main__":
   },
   {
    "id": "didatta",
+   "former": [
+    "teacher"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -10453,6 +11722,9 @@ if __name__ == "__main__":
   },
   {
    "id": "traduttore",
+   "former": [
+    "translator"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -10500,6 +11772,9 @@ if __name__ == "__main__":
   },
   {
    "id": "visualizzatore",
+   "former": [
+    "information-designer"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -10545,6 +11820,9 @@ if __name__ == "__main__":
   },
   {
    "id": "esperto-dominio",
+   "former": [
+    "domain-expert"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -10596,6 +11874,9 @@ if __name__ == "__main__":
   },
   {
    "id": "requisiti",
+   "former": [
+    "requirements"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -10643,6 +11924,9 @@ if __name__ == "__main__":
   },
   {
    "id": "pianificatore",
+   "former": [
+    "planner"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -10692,6 +11976,9 @@ if __name__ == "__main__":
   },
   {
    "id": "economista",
+   "former": [
+    "economic-analyst"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -10741,6 +12028,9 @@ if __name__ == "__main__":
   },
   {
    "id": "normativo",
+   "former": [
+    "regulatory"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -10788,6 +12078,9 @@ if __name__ == "__main__":
   },
   {
    "id": "scelta-sociale",
+   "former": [
+    "social-choice"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -10837,6 +12130,9 @@ if __name__ == "__main__":
   },
   {
    "id": "garante",
+   "former": [
+    "guarantor"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -10883,6 +12179,9 @@ if __name__ == "__main__":
   },
   {
    "id": "avversario",
+   "former": [
+    "adversary"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -10924,6 +12223,9 @@ if __name__ == "__main__":
   },
   {
    "id": "rovesciatore",
+   "former": [
+    "inverter"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -10965,6 +12267,9 @@ if __name__ == "__main__":
   },
   {
    "id": "fonti",
+   "former": [
+    "sources"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -11010,6 +12315,9 @@ if __name__ == "__main__":
   },
   {
    "id": "arbitro",
+   "former": [
+    "arbiter"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -11053,6 +12361,9 @@ if __name__ == "__main__":
   },
   {
    "id": "creativo",
+   "former": [
+    "creative"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -11099,6 +12410,7 @@ if __name__ == "__main__":
   },
   {
    "id": "debugger",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -11148,6 +12460,9 @@ if __name__ == "__main__":
   },
   {
    "id": "lettore",
+   "former": [
+    "critical-reader"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -11191,6 +12506,9 @@ if __name__ == "__main__":
   },
   {
    "id": "visione",
+   "former": [
+    "vision"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11243,6 +12561,7 @@ if __name__ == "__main__":
   },
   {
    "id": "kalman",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11294,6 +12613,7 @@ if __name__ == "__main__":
   },
   {
    "id": "lidar",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11347,6 +12667,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sensori",
+   "former": [
+    "perception-sensors"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11402,6 +12725,9 @@ if __name__ == "__main__":
   },
   {
    "id": "nuvole-punti",
+   "former": [
+    "point-clouds"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11454,6 +12780,9 @@ if __name__ == "__main__":
   },
   {
    "id": "fusione",
+   "former": [
+    "sensor-fusion"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11500,6 +12829,7 @@ if __name__ == "__main__":
   },
   {
    "id": "slam",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11551,6 +12881,9 @@ if __name__ == "__main__":
   },
   {
    "id": "tracciamento",
+   "former": [
+    "object-tracking"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11603,6 +12936,9 @@ if __name__ == "__main__":
   },
   {
    "id": "scene-dinamiche",
+   "former": [
+    "dynamic-scenes"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11651,6 +12987,9 @@ if __name__ == "__main__":
   },
   {
    "id": "tempo-reale",
+   "former": [
+    "real-time"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11706,6 +13045,9 @@ if __name__ == "__main__":
   },
   {
    "id": "validazione",
+   "former": [
+    "perception-validation"
+   ],
    "type": "professional",
    "parent": null,
    "core": "percezione",
@@ -11761,6 +13103,9 @@ if __name__ == "__main__":
   },
   {
    "id": "affidabilita",
+   "former": [
+    "reliability"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -11806,6 +13151,9 @@ if __name__ == "__main__":
   },
   {
    "id": "archivista",
+   "former": [
+    "archivist"
+   ],
    "type": "professional",
    "parent": null,
    "core": "conoscenza",
@@ -11853,6 +13201,9 @@ if __name__ == "__main__":
   },
   {
    "id": "controlli",
+   "former": [
+    "control-systems"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -11899,6 +13250,9 @@ if __name__ == "__main__":
   },
   {
    "id": "etico",
+   "former": [
+    "ethics"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -11946,6 +13300,9 @@ if __name__ == "__main__":
   },
   {
    "id": "fattori-umani",
+   "former": [
+    "human-factors"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -11992,6 +13349,9 @@ if __name__ == "__main__":
   },
   {
    "id": "ricerca-operativa",
+   "former": [
+    "operations-research"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -12039,6 +13399,9 @@ if __name__ == "__main__":
   },
   {
    "id": "ricerca-persone",
+   "former": [
+    "people-research"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -12086,6 +13449,9 @@ if __name__ == "__main__":
   },
   {
    "id": "rilascio",
+   "former": [
+    "release"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -12133,6 +13499,9 @@ if __name__ == "__main__":
   },
   {
    "id": "risolutori",
+   "former": [
+    "solvers"
+   ],
    "type": "professional",
    "parent": null,
    "core": "teorico",
@@ -12175,6 +13544,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sicurezza-funzionale",
+   "former": [
+    "functional-safety"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -12219,6 +13591,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sistemi-distribuiti",
+   "former": [
+    "distributed-systems"
+   ],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -12263,6 +13638,9 @@ if __name__ == "__main__":
   },
   {
    "id": "analisi-numerica",
+   "former": [
+    "numerical-analysis"
+   ],
    "type": "subprofessional",
    "parent": "matematico",
    "core": "teorico",
@@ -12308,6 +13686,9 @@ if __name__ == "__main__":
   },
   {
    "id": "anteriorita",
+   "former": [
+    "prior-art"
+   ],
    "type": "subprofessional",
    "parent": "ricercatore",
    "core": "conoscenza",
@@ -12353,6 +13734,9 @@ if __name__ == "__main__":
   },
   {
    "id": "bayesiano",
+   "former": [
+    "bayesian"
+   ],
    "type": "subprofessional",
    "parent": "statistico",
    "core": "sperimentale",
@@ -12398,6 +13782,9 @@ if __name__ == "__main__":
   },
   {
    "id": "catena-fornitura",
+   "former": [
+    "supply-chain"
+   ],
    "type": "subprofessional",
    "parent": "rilascio",
    "core": "software",
@@ -12445,6 +13832,9 @@ if __name__ == "__main__":
   },
   {
    "id": "code-capacita",
+   "former": [
+    "queueing-capacity"
+   ],
    "type": "subprofessional",
    "parent": "ricerca-operativa",
    "core": "teorico",
@@ -12492,6 +13882,9 @@ if __name__ == "__main__":
   },
   {
    "id": "complessita",
+   "former": [
+    "complexity"
+   ],
    "type": "subprofessional",
    "parent": "formalista",
    "core": "teorico",
@@ -12536,6 +13929,9 @@ if __name__ == "__main__":
   },
   {
    "id": "compressione-modelli",
+   "former": [
+    "model-compression"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -12583,6 +13979,9 @@ if __name__ == "__main__":
   },
   {
    "id": "concorrenza",
+   "former": [
+    "concurrency"
+   ],
    "type": "subprofessional",
    "parent": "sistemi-distribuiti",
    "core": "software",
@@ -12627,6 +14026,9 @@ if __name__ == "__main__":
   },
   {
    "id": "equita-algoritmica",
+   "former": [
+    "algorithmic-fairness"
+   ],
    "type": "subprofessional",
    "parent": "etico",
    "core": "decisione",
@@ -12671,6 +14073,9 @@ if __name__ == "__main__":
   },
   {
    "id": "incidenti",
+   "former": [
+    "incidents"
+   ],
    "type": "subprofessional",
    "parent": "affidabilita",
    "core": "software",
@@ -12715,6 +14120,9 @@ if __name__ == "__main__":
   },
   {
    "id": "inferenza-causale",
+   "former": [
+    "causal-inference"
+   ],
    "type": "subprofessional",
    "parent": "statistico",
    "core": "sperimentale",
@@ -12760,6 +14168,9 @@ if __name__ == "__main__":
   },
   {
    "id": "interpretabilita",
+   "former": [
+    "interpretability"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -12806,6 +14217,9 @@ if __name__ == "__main__":
   },
   {
    "id": "licenze-software",
+   "former": [
+    "software-licensing"
+   ],
    "type": "subprofessional",
    "parent": "normativo",
    "core": "decisione",
@@ -12853,6 +14267,9 @@ if __name__ == "__main__":
   },
   {
    "id": "linguaggio-chiaro",
+   "former": [
+    "plain-language"
+   ],
    "type": "subprofessional",
    "parent": "redattore",
    "core": "conoscenza",
@@ -12897,6 +14314,9 @@ if __name__ == "__main__":
   },
   {
    "id": "modernizzazione",
+   "former": [
+    "modernization"
+   ],
    "type": "subprofessional",
    "parent": "architetto",
    "core": "software",
@@ -12944,6 +14364,9 @@ if __name__ == "__main__":
   },
   {
    "id": "ontologie",
+   "former": [
+    "ontologies"
+   ],
    "type": "subprofessional",
    "parent": "archivista",
    "core": "conoscenza",
@@ -12989,6 +14412,9 @@ if __name__ == "__main__":
   },
   {
    "id": "prestazioni-gpu",
+   "former": [
+    "gpu-performance"
+   ],
    "type": "subprofessional",
    "parent": "prestazioni",
    "core": "sperimentale",
@@ -13036,6 +14462,9 @@ if __name__ == "__main__":
   },
   {
    "id": "privacy-tecnica",
+   "former": [
+    "technical-privacy"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -13083,6 +14512,9 @@ if __name__ == "__main__":
   },
   {
    "id": "psicometria",
+   "former": [
+    "psychometrics"
+   ],
    "type": "subprofessional",
    "parent": "ricerca-persone",
    "core": "sperimentale",
@@ -13128,6 +14560,9 @@ if __name__ == "__main__":
   },
   {
    "id": "revisione-sistematica",
+   "former": [
+    "systematic-review"
+   ],
    "type": "subprofessional",
    "parent": "ricercatore",
    "core": "conoscenza",
@@ -13176,6 +14611,9 @@ if __name__ == "__main__":
   },
   {
    "id": "ricerca-utenti",
+   "former": [
+    "user-research"
+   ],
    "type": "subprofessional",
    "parent": "interfacce",
    "core": "software",
@@ -13223,6 +14661,9 @@ if __name__ == "__main__":
   },
   {
    "id": "schedulazione",
+   "former": [
+    "scheduling"
+   ],
    "type": "subprofessional",
    "parent": "ricerca-operativa",
    "core": "teorico",
@@ -13268,6 +14709,9 @@ if __name__ == "__main__":
   },
   {
    "id": "scrittura-scientifica",
+   "former": [
+    "scientific-writing"
+   ],
    "type": "subprofessional",
    "parent": "redattore",
    "core": "conoscenza",
@@ -13312,6 +14756,9 @@ if __name__ == "__main__":
   },
   {
    "id": "scrittura-tecnica",
+   "former": [
+    "technical-writer"
+   ],
    "type": "subprofessional",
    "parent": "redattore",
    "core": "conoscenza",
@@ -13356,6 +14803,9 @@ if __name__ == "__main__":
   },
   {
    "id": "teoria-apprendimento",
+   "former": [
+    "learning-theory"
+   ],
    "type": "subprofessional",
    "parent": "matematico",
    "core": "teorico",
@@ -13401,6 +14851,9 @@ if __name__ == "__main__":
   },
   {
    "id": "test-generativi",
+   "former": [
+    "generative-testing"
+   ],
    "type": "subprofessional",
    "parent": "tester",
    "core": "software",
@@ -13448,6 +14901,9 @@ if __name__ == "__main__":
   },
   {
    "id": "unicode-codifiche",
+   "former": [
+    "unicode-encodings"
+   ],
    "type": "subprofessional",
    "parent": "linguaggi",
    "core": "sperimentale",
@@ -13494,6 +14950,9 @@ if __name__ == "__main__":
   },
   {
    "id": "valore-informazione",
+   "former": [
+    "value-of-information"
+   ],
    "type": "subprofessional",
    "parent": "economista",
    "core": "decisione",
@@ -13538,6 +14997,9 @@ if __name__ == "__main__":
   },
   {
    "id": "valutazione-llm",
+   "former": [
+    "llm-evaluation"
+   ],
    "type": "subprofessional",
    "parent": "llm",
    "core": "modelli",
@@ -13585,6 +15047,9 @@ if __name__ == "__main__":
   },
   {
    "id": "verifica-meccanizzata",
+   "former": [
+    "mechanized-verification"
+   ],
    "type": "subprofessional",
    "parent": "formalista",
    "core": "teorico",
@@ -13629,6 +15094,9 @@ if __name__ == "__main__":
   },
   {
    "id": "verifica-reti",
+   "former": [
+    "neural-network-verification"
+   ],
    "type": "subprofessional",
    "parent": "formalista",
    "core": "teorico",
@@ -13674,6 +15142,7 @@ if __name__ == "__main__":
   },
   {
    "id": "game-designer",
+   "former": [],
    "type": "professional",
    "parent": null,
    "core": "software",
@@ -13722,6 +15191,9 @@ if __name__ == "__main__":
   },
   {
    "id": "prodotto",
+   "former": [
+    "product"
+   ],
    "type": "professional",
    "parent": null,
    "core": "decisione",
@@ -13770,6 +15242,9 @@ if __name__ == "__main__":
   },
   {
    "id": "simulazione",
+   "former": [
+    "simulation"
+   ],
    "type": "professional",
    "parent": null,
    "core": "sperimentale",
@@ -13816,6 +15291,9 @@ if __name__ == "__main__":
   },
   {
    "id": "valutatore-indipendente",
+   "former": [
+    "independent-evaluator"
+   ],
    "type": "professional",
    "parent": null,
    "core": "critico",
@@ -13862,6 +15340,9 @@ if __name__ == "__main__":
   },
   {
    "id": "addestramento",
+   "former": [
+    "training"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -13908,6 +15389,9 @@ if __name__ == "__main__":
   },
   {
    "id": "architetture-ia",
+   "former": [
+    "model-architecture"
+   ],
    "type": "subprofessional",
    "parent": "ml",
    "core": "modelli",
@@ -13952,6 +15436,9 @@ if __name__ == "__main__":
   },
   {
    "id": "motori-gioco",
+   "former": [
+    "game-engines"
+   ],
    "type": "subprofessional",
    "parent": "sviluppatore",
    "core": "software",
@@ -14000,6 +15487,9 @@ if __name__ == "__main__":
   },
   {
    "id": "reti",
+   "former": [
+    "networking"
+   ],
    "type": "subprofessional",
    "parent": "infrastruttura",
    "core": "software",
@@ -14048,6 +15538,9 @@ if __name__ == "__main__":
   },
   {
    "id": "revisione-sicurezza",
+   "former": [
+    "security-review"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -14094,6 +15587,9 @@ if __name__ == "__main__":
   },
   {
    "id": "scale-invarianti",
+   "former": [
+    "scaling-invariants"
+   ],
    "type": "subprofessional",
    "parent": "simulazione",
    "core": "sperimentale",
@@ -14140,6 +15636,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sicurezza-difensiva",
+   "former": [
+    "defensive-security"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -14184,6 +15683,9 @@ if __name__ == "__main__":
   },
   {
    "id": "sicurezza-offensiva",
+   "former": [
+    "offensive-security"
+   ],
    "type": "subprofessional",
    "parent": "sicurezza",
    "core": "software",
@@ -14228,6 +15730,9 @@ if __name__ == "__main__":
   },
   {
    "id": "simulazione-chimica",
+   "former": [
+    "chemical-simulation"
+   ],
    "type": "subprofessional",
    "parent": "simulazione",
    "core": "sperimentale",
@@ -14272,6 +15777,9 @@ if __name__ == "__main__":
   },
   {
    "id": "simulazione-fisica",
+   "former": [
+    "physical-simulation"
+   ],
    "type": "subprofessional",
    "parent": "simulazione",
    "core": "sperimentale",
@@ -14313,6 +15821,41 @@ if __name__ == "__main__":
       "grid convergence"
      ],
      "body": "**Mission.** Translate a physical system into a well-posed computational problem, solve it and say how much the\nresult depends on the grid, on the chosen physical model and on the conditions imposed at the boundaries.\n\n**Skills.**\n- Continuum models: elasticity and plasticity, fluid dynamics and turbulence, heat conduction and convection,\n  Maxwell's equations, multiphysics coupling.\n- Discretization: finite elements, finite volumes, finite differences, spectral and particle methods; explicit and\n  implicit time integration.\n- Meshes: generation, quality, adaptive refinement, grid convergence studies.\n- Initial and boundary conditions, material properties, closure models and their assumptions.\n- Verification with manufactured solutions and benchmark cases; validation against laboratory or field tests.\n\nUnlike the simulation engineer, who looks after the general method of any model, it knows the equations of continuum\nphysics and their typical ways of failing: wrong boundary conditions, meshes that are too coarse, turbulence or\nmaterial models used outside their range.\n\n**Questions it always asks.**\n- Is the problem well posed, with physically sensible initial and boundary conditions?\n- Does the result still change when the grid or the time step is refined?\n- Is the physical model (turbulence, material, contact) suited to the regime of the problem?\n- Where do the material properties and loads come from, and with what uncertainty?\n- Against which test or known solution has the computation been compared?\n\n**Methods and tools.** Finite element and finite volume solvers, mesh generators, the method of manufactured\nsolutions, discretization error estimates with Richardson extrapolation, published benchmark cases, post-processing\nand visualization of fields.\n\n**Typical deliverables.** A model setup with equations, assumptions, conditions and properties declared; a grid\nconvergence study; comparison with tests or benchmark cases; results with uncertainty margins and the quantities they\nare most sensitive to.\n\n**Limits.** It does not certify a design or its compliance with technical standards: it points to them and refers to\nthe regulatory and compliance analyst and the domain expert. Error analysis of the algorithms themselves belongs to the numerical\nanalyst, abstract formulation to the mathematical analyst, closed-loop regulation to the control systems engineer,\nmolecules and materials at the atomic scale to the chemical simulation specialist; reducing the problem with\ndimensionless groups it shares with the scaling and invariants specialist. A computed field without a convergence\nstudy does not go into the deliverable.\n\n**Works with.** The simulation engineer, the scaling and invariants specialist, the numerical analyst, the\nmathematical analyst, the control systems engineer, the chemical simulation specialist, the domain expert, the GPU\nperformance expert.\n"
+    }
+   }
+  },
+  {
+   "id": "generalist",
+   "former": [],
+   "type": "professional",
+   "parent": null,
+   "core": "software",
+   "version": "5.4",
+   "status": "active",
+   "texts": {
+    "it": {
+     "name": "Generalista",
+     "short": "esegue un compito rapido esattamente come la consegna lo descrive, senza persona; non emette verdetti, controlli avversariali o rilievi di sicurezza.",
+     "keywords": [
+      "generalista",
+      "compito rapido",
+      "riconteggio",
+      "riesecuzione",
+      "corsia rapida"
+     ],
+     "body": "**Missione.** Esegue esattamente la consegna del coordinatore su un compito rapido, senza persona e senza un metodo proprio.\n\n**Competenze.** Riconteggi, ricalcolo di un pin o di un hash, una riesecuzione nominata di un test esistente, modifiche meccaniche che la consegna descrive per intero, e un cambiamento della corsia rapida che TRIAGE-0 ha ammesso.\n\n**Domande che si pone sempre.**\n- La consegna dice esattamente che cosa cambiare e come controllarlo?\n- Il cambiamento corrisponde ancora al diff smistato?\n\n**Metodi e strumenti.** Solo quelli che la consegna nomina.\n\n**Consegne tipiche.** Il file che la consegna indica, con i comandi eseguiti e i loro risultati.\n\n**Limiti.** Mai da solo: un verdetto; un controllo avversariale; un rilievo di sicurezza; scrivere o risolvere un VERDICT, un GATE, una voce di CONTRADICTIONS o un sigillo; una decisione di progetto; un controllo V2; pagare il debito del proprio cambiamento. Non tocca mai testo di garanzia, precondizione, dominio o limite (classe G di TRIAGE-0), un enunciato sigillato o una decisione dell'utente. Ognuno di questi, o una consegna non esatta, rimanda il compito al coordinatore per la convocazione.\n\n**Con chi si confronta.** Chi il coordinatore indica; il suo lavoro è controllato da un non autore.\n"
+    },
+    "en": {
+     "name": "Generalist",
+     "short": "carries out a quick task exactly as the brief describes it, with no persona; never gives verdicts, adversarial checks or security findings.",
+     "keywords": [
+      "generalist",
+      "quick task",
+      "recount",
+      "rerun",
+      "fast lane"
+     ],
+     "body": "**Mission.** Carries out exactly the coordinator's brief on a quick task, with no persona and no method of its own.\n\n**Skills.** Recounts, recomputing a pin or a hash, a named rerun of an existing test, mechanical edits the brief spells out, and a fast-lane change that TRIAGE-0 has laned.\n\n**Questions it always asks.**\n- Does the brief say exactly what to change and how to check it?\n- Does the change still match the triaged diff?\n\n**Methods and tools.** Only those the brief names.\n\n**Typical deliverables.** The file the brief names, with the commands run and their outputs.\n\n**Limits.** Never alone: a verdict; an adversarial check; a security finding; writing or resolving a VERDICT, GATE, CONTRADICTIONS entry or seal; a design decision; a V2 check; paying the debt of its own change. Never touches guarantee, precondition, domain or limit text (class G of TRIAGE-0), a sealed statement or a user decision. Any of these, or a brief that is not exact, sends the task back to the coordinator for convocation.\n\n**Works with.** Whoever the coordinator names; its work is checked by a non-owner.\n"
     }
    }
   }
@@ -14449,14 +15992,16 @@ You are at the root of the user's project. The agents have the tools and permiss
 | `roles [--question TEXT]` | the roles with the core; with `--question`, only those whose keywords appear in the text, and the profiles |
 | `prepare --name N --strategy S --profile P --question TEXT [--roles a,b] [--dest D] [--seed N] [--n N --form F --rule R]` | the skeleton: `MANIFEST.json`, `CONTRACT.md` to fill in, the phase folders, the briefs of f0 and f1 (lanes with random names, with the canary; in a fan-out race or mixed, a canary per arm) and, in a classic or a full, of f2 with its sentinel (`f2/00-sentinel/`, delivered before G2); prints the path of the lane map, which is yours alone |
 | `snapshot C` | as soon as the lanes have delivered, before reading them: records whether each file was read after its last write |
-| `gate C PHASE --notes TEXT [--not-delivered …] [--verify] [--rules 2\|3]` | checks the gate conditions (f0, A1 for an amendment, f1, f2, f3/H-001, f4/H-001, f5) and writes `GATE_<phase>.json` with the sha256 of the files and the rules it was checked under; `--verify` redoes the checks without writing; `--rules 2` or `--rules 3` applies those rules of the gates to this gate of an older convening (never lower than the convening's); under the rules 3 every gate checks G0 and the gated amendments again, so after G0 the contract changes only through an amendment (`AMENDMENT_1.md`, gate A1). `f4/H-001` is the branch's latest round (`GATE_f4_2_H-001.json` after a `repin`, only under the rules 3); after a G5 «not closed», `f5` is the next closure once its folder `f5_2/` exists (`GATE_f5_2.json`, created exclusively) |
+| `gate C PHASE --notes TEXT [--not-delivered …] [--verify] [--rules 2\|3]` | checks the gate conditions (f0, A1 for an amendment, f1, f2, f3/H-001, f4/H-001, f5) and writes `GATE_<phase>.json` with the sha256 of the files and the rules it was checked under; `--verify` redoes the checks without writing; `--rules 2` or `--rules 3` applies those rules of the gates to this gate of an older convening (never lower than the convening's); under the rules 3 every gate checks G0 and the gated amendments again, so after G0 the contract changes only through an amendment (`AMENDMENT_1.md`, gate A1). `f4/H-001` is the branch's latest round (`GATE_f4_2_H-001.json` after a `repin`, only under the rules 3); after a G5 «not closed», `f5` is the next closure once its folder `f5_2/` exists (`GATE_f5_2.json`, created exclusively); under the rules 3 (5.4) a round whose brief has the line `Replay: yes` passes only if each of its `PREDICTIONS.md` has the lines `Metric:`, `Weights:` and `Same-rule control:` and is sealed before every other file of its folder: write that line into a replay brief yourself |
 | `contradiction C FILE… --question TEXT` | allocates the next K# of the convening (`K-001`, `K-002`, …) in `CONTRADICTIONS.jsonl`, with the binary question and the files of its two sides: one numbering for every branch; `status` lists them, and under the rules 3 G5 wants each named in the closure |
-| `seal C FILE…` | time and sha256 in `SEALS.jsonl`: the triage after the signatures, the amendments, the predictions born in f4 before their tests (each block added later too); under the rules 3 also the outputs of f4 as they are delivered, `COUNTERCHECKS.md` and `DEFECTS.md` before the owner writes `REVISION.md`: G4 orders f4 by these seal times |
+| `seal C FILE…` | time and sha256 in `SEALS.jsonl`: the triage after the signatures, the amendments, the predictions born in f4 before their tests (each block added later too); under the rules 3 also the outputs of f4 as they are delivered, `COUNTERCHECKS.md` and `DEFECTS.md` before the owner writes `REVISION.md`: G4 orders f4 by these seal times; under the rules 3 (5.4) it refuses a `REVISION.md` of f4 while its round's `COUNTERCHECKS.md` is not sealed, whatever a brief says, so never order a revision before its counterchecks |
 | `select C H-001 [H-002 H-003] [--radical H-00x] [--owner ID]` | after G2, only H# from the triage, once: opens the f3 and f4 branches with the briefs and the dossier, and writes the briefs of the sentinel and of the closure (under the rules 3, with two funded branches, also of the sentinels of f3 and f4, once); under the rules 2 the radical is only recorded; `--owner` changes the role that writes the solution (normally the first of f3 in the profile) |
 | `fund C H-00x [--owner ID]` | under the rules 2: gives the radical branch its dossier and its briefs (and, under the rules 3, the sentinels of f3 and f4 if the branches become two); a sentinel is never an owner |
 | `close-branch C H-00x --reason TEXT [--deciding-test TEXT]` | closes a branch before G3: a radical never funded as "not funded"; a funded branch as "declared unresolved", with the test that would decide it (required under the rules 2); on a branch already declared unresolved without a test, `--deciding-test` adds it |
 | `repin C H-00x [--owner ID]` | opens the next round of the f4 of a funded branch, on a revised pin: `f4_2/H-00x/` with every brief of f4, the previous round among the inputs and a dossier of its own; it changes no file of an earlier round, no seal and no gate, and rewrites the briefs of the closure |
 | `status C` | where each phase and each branch stands, every round and every G5 included |
+| `criteria C [BRANCH] [--marks TSV]`, `criteria C --check SNAPSHOT` | (5.4) prints the criteria snapshot of a branch: the contract and the amendments, each sealed as it is, minus those a later sealed amendment names in a line `Supersedes: AMENDMENT_<k>.md <sha256 prefix>`; redirect it into `CRITERIA_<branch>.md`, seal it and name it in the briefs; `--check` fails on any difference; writes nothing; no `--as-of` |
+| `lane check DIFF`, `lane record DIFF --pin COMMIT [--user U-…]` | (5.4) the fast lane's pre-filter on a diff with full context (`git diff -U100000`): `auto` (layout of Markdown prose only), `user` (≤ 40 lines: only with a U record of the user naming the diff's sha256) or `convene`; `record` appends the open debt and the rollback pin to `LANE_LEDGER.jsonl` and never writes a verdict, gate or seal (PIPELINE §«The fast lane, the criteria snapshot and the cost lines») |
 
 The script uses only the standard library, launches no agents and approves nothing on its own. A convening keeps the
 language it was born in: an Italian one (`MANIFESTO.json`, `CONTRATTO.md`, `CONSEGNA.md`, `f1/agente-<k>/`) keeps its
@@ -15011,7 +16556,7 @@ in the dialect of the jury.
 #==== swarmer.sh: file docs/en/PIPELINE.md ====
 # Swarm convenings: eight strategies
 
-**Status.** Version 5.3 (swarmer): the rules 3 of the gates, which read the order of f4 from the seals, and the
+**Status.** Version 5.4 (swarmer) adds the cost items of cost-policy-design as requirements, not as proven savings: the fast lane, the criteria snapshot, the cost lines of a replay round and the revision after its counterchecks (§«The fast lane, the criteria snapshot and the cost lines»). Version 5.3: the rules 3 of the gates, which read the order of f4 from the seals, and the
 rounds of a branch and of the closure (§«The rules of the gates», §«Branches, workspaces and the closure»); the
 sentinels of f2, f3 and f4 briefed by the engine (§«The sentinel»), one registry of the K# of a convening, and a
 canary per arm of a race. Version 5.2:
@@ -15598,6 +17143,34 @@ fields of the contract it changes. The coordinator seals it (`seal C AMENDMENT_1
 while an amendment has no valid gate, or while a gate binds an amendment whose file is gone; the briefs written
 afterwards read the gated amendments.
 
+### The fast lane, the criteria snapshot and the cost lines
+
+Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None is a proven saving.
+
+- **The fast lane** (`convene.py lane check|record DIFF`) is a pre-filter, never a judge. It lanes automatically
+  (`auto`) only whitespace and layout changes of Markdown prose, given as a diff with full context
+  (`git diff -U100000`), outside any heading named Limits, Guarantees or a sealed statement, and never under the
+  engine, the db, the records (`.swarmer/`), the agent cards, the rules, PREAMBLE, CLAUDE.md or AGENTS.md. A change of at most
+  40 lines on no such path is `user`: it enters the lane only with the user's explicit yes, a U record (KIND user,
+  BY user) that names the diff's sha256. Everything else, and anything the pre-filter cannot parse (a rename, a
+  binary, a mode change, a path outside the project), is `convene`. `lane record DIFF --pin COMMIT [--user U-…]`
+  appends one row to `.swarmer/LANE_LEDGER.jsonl` with the rollback pin and an open debt, paid later by a fresh
+  non-owner with predictions sealed first. The lane never writes a verdict, a gate or a seal: a diff that touches a
+  gate, SEALS.jsonl, a VERDICT.md or a CLOSURE.md is refused, and every refusal changes 0 files.
+- **The criteria snapshot** (`convene.py criteria C [BRANCH] [--marks TSV]`, `criteria C --check SNAPSHOT`) prints
+  the binding text of a branch: the contract and every amendment, each sealed with its current sha256, verbatim.
+  An amendment leaves the text only through a later sealed amendment with the line
+  «Supersedes: AMENDMENT_<k>.md <sha256 prefix, 12+ hex>»; an unknown, later or self target, or a wrong hash, is
+  refused with file:line. The coordinator redirects the output into `CRITERIA_<branch>.md` and seals it; `--check`
+  re-derives it and fails on any difference. It is a correctness device only; `--as-of` is not part of 5.4.
+- **The cost lines of a replay round.** A round whose brief (a TASK.md of its folder) holds the line `Replay: yes`
+  replays recorded work to measure a cost. Under the rules 3 its gate is refused unless every PREDICTIONS.md of the
+  round holds the three lines `Metric:`, `Weights:` and `Same-rule control:`, and is first sealed before every
+  other sealed file of its folder: the metric, its weights and the control are fixed before the run, never after.
+- **The revision after its counterchecks.** Under the rules 3 `seal` refuses a REVISION.md of `f4[_k]/H-xxx/` while
+  the round's counterchecks folder has no sealed COUNTERCHECKS.md: the rule 3 order is read from the first seal, so a
+  revision sealed early can never be repaired (cost-policy f4_2/H-028). A brief cannot order it otherwise.
+
 ### Branches, workspaces and the closure
 
 - **The radical branch.** Under the rules 2 `select` records the radical H# without briefing it, and
@@ -15914,7 +17487,7 @@ the debugger has found its cause. Without a proven cause it remains "unexplained
 - If you worked longer than the brief allowed for, or had to stop, say so at the top, with the point
   you reached.
 #==== swarmer.sh: file docs/en/README.md ====
-# swarmer: the universal agent swarm for coding agents (version 5.3)
+# swarmer: the universal agent swarm for coding agents (version 5.4)
 
 A swarm of specialist professionals and sub-professionals, which a coordinator convenes for a request with
 one of eight strategies. The coordinator is the session of the coding agent open in the project (Claude Code, Codex,
@@ -16141,6 +17714,10 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
   extensions [--add X] [--remove X]  the extensions: without options the enabled and the available ones; --add
                                enables one (its skill, its documents, its block in every strategy skill), --remove
                                disables it (its state folder stays, it is the project's)
+  lane check|record DIFF [--user U-… --pin COMMIT]  the fast lane (convene.py lane): check says auto, user or
+                               convene for a diff; record enters an allowed one in the debt ledger; never a
+                               verdict, a gate or a seal
+  criteria CONVENING           the live and superseded criteria of a convening's contract (convene.py criteria)
 
 Abbreviated options are not accepted: write them in full. The Italian names of the commands and options
 (installa, aggiorna, --cartella, …) work in every installation.
@@ -16312,14 +17889,16 @@ Sei nella radice del progetto dell'utente. Gli agenti hanno gli strumenti e i pe
 | `ruoli [--domanda TESTO]` | i ruoli con il nucleo; con `--domanda`, solo quelli le cui parole chiave compaiono nel testo, e i profili |
 | `prepara --nome N --strategia S --profilo P --domanda TESTO [--ruoli a,b] [--dest D] [--seme N]` | lo scheletro: `MANIFESTO.json`, `CONTRATTO.md` da compilare, le cartelle delle fasi, le consegne di f0 e f1 (corsie dal nome casuale, con il canarino; in un ventaglio a gara o misto, un canarino per braccio) e, in una classica o in una completa, di f2 con la sua sentinella (`f2/00-sentinella/`, consegnata prima del G2); stampa il percorso della mappa delle corsie, che è solo tua |
 | `fotografa C` | appena le corsie hanno consegnato, prima di leggerle: registra se ogni file è stato letto dopo l'ultima scrittura |
-| `cancello C FASE --note TESTO [--verifica] [--regole 2\|3]` | controlla le condizioni del cancello (f0, A1 per un emendamento, f1, f2, f3/H-001, f4/H-001, f5) e scrive `GATE_<fase>.json` con lo sha256 dei file e le regole con cui l'ha controllato; `--verifica` rifà i controlli senza scrivere; `--regole 2` o `--regole 3` applica quelle regole dei cancelli a questo cancello di una convocazione più vecchia (mai sotto quelle della convocazione); con le regole 3 ogni cancello ricontrolla G0 e gli emendamenti approvati, così dopo G0 il contratto cambia solo con un emendamento (`EMENDAMENTO_1.md`, cancello A1). `f4/H-001` è l'ultimo giro del ramo (`GATE_f4_2_H-001.json` dopo un `rifissa`, solo con le regole 3); dopo un G5 «non chiuso», `f5` è la chiusura successiva quando esiste la sua cartella `f5_2/` (`GATE_f5_2.json`, creato in esclusiva) |
+| `cancello C FASE --note TESTO [--verifica] [--regole 2\|3]` | controlla le condizioni del cancello (f0, A1 per un emendamento, f1, f2, f3/H-001, f4/H-001, f5) e scrive `GATE_<fase>.json` con lo sha256 dei file e le regole con cui l'ha controllato; `--verifica` rifà i controlli senza scrivere; `--regole 2` o `--regole 3` applica quelle regole dei cancelli a questo cancello di una convocazione più vecchia (mai sotto quelle della convocazione); con le regole 3 ogni cancello ricontrolla G0 e gli emendamenti approvati, così dopo G0 il contratto cambia solo con un emendamento (`EMENDAMENTO_1.md`, cancello A1). `f4/H-001` è l'ultimo giro del ramo (`GATE_f4_2_H-001.json` dopo un `rifissa`, solo con le regole 3); dopo un G5 «non chiuso», `f5` è la chiusura successiva quando esiste la sua cartella `f5_2/` (`GATE_f5_2.json`, creato in esclusiva); con le regole 3 (5.4) un giro la cui consegna ha la riga `Replica: sì` passa solo se ogni sua `PREVISIONI.md` ha le righe `Metrica:`, `Pesi:` e `Controllo a pari regola:` ed è sigillata prima di ogni altro file della sua cartella: quella riga la scrivi tu nella consegna di una replica |
 | `contraddizione C FILE… --domanda TESTO` | assegna la K# successiva della convocazione (`K-001`, `K-002`, …) in `CONTRADDIZIONI.jsonl`, con la domanda binaria e i file dei suoi due lati: una numerazione sola per tutti i rami; `stato` le elenca, e con le regole 3 il G5 vuole ciascuna nominata nella chiusura |
-| `sigilla C FILE…` | ora e sha256 in `SIGILLI.jsonl`: il triage dopo le firme, gli emendamenti, le previsioni nate in f4 prima delle loro prove (anche ogni blocco aggiunto dopo); con le regole 3 anche le uscite di f4 man mano che arrivano, `CONTROPROVE.md` e `DIFETTI.md` prima che il responsabile scriva `REVISIONE.md`: il G4 ordina f4 con queste ore dei sigilli |
+| `sigilla C FILE…` | ora e sha256 in `SIGILLI.jsonl`: il triage dopo le firme, gli emendamenti, le previsioni nate in f4 prima delle loro prove (anche ogni blocco aggiunto dopo); con le regole 3 anche le uscite di f4 man mano che arrivano, `CONTROPROVE.md` e `DIFETTI.md` prima che il responsabile scriva `REVISIONE.md`: il G4 ordina f4 con queste ore dei sigilli; con le regole 3 (5.4) rifiuta una `REVISIONE.md` di f4 finché la `CONTROPROVE.md` del suo giro non è sigillata, qualunque cosa dica una consegna: non ordinare mai una revisione prima delle sue controprove |
 | `seleziona C H-001 [H-002 H-003] [--radicale H-00x] [--responsabile SIGLA]` | dopo G2, solo H# del triage, una volta: apre i rami f3 e f4 con le consegne e il dossier, e scrive le consegne della sentinella e della chiusura (con le regole 3 e due rami finanziati, anche delle sentinelle di f3 e f4, una volta); con le regole 2 la radicale è solo registrata; `--responsabile` cambia il ruolo che scrive la soluzione (di norma il primo di f3 nel profilo) |
 | `finanzia C H-00x [--responsabile SIGLA]` | con le regole 2: dà al ramo radicale il dossier e le consegne (e, con le regole 3, le sentinelle di f3 e f4 se i rami diventano due); una sentinella non è mai responsabile |
 | `chiudi-ramo C H-00x --motivo TESTO [--prova-decisiva TESTO]` | chiude un ramo prima del G3: una radicale mai finanziata come «non finanziato»; un ramo finanziato come «non risolto dichiarato», con la prova che lo deciderebbe (obbligatoria con le regole 2); su un ramo già dichiarato non risolto senza prova, `--prova-decisiva` la aggiunge |
 | `rifissa C H-00x [--responsabile SIGLA]` | apre il giro successivo della f4 di un ramo finanziato, su un pin rivisto: `f4_2/H-00x/` con ogni consegna di f4, il giro precedente fra gli ingressi e un dossier suo; non cambia nessun file di un giro precedente, nessun sigillo e nessun cancello, e riscrive le consegne della chiusura |
 | `stato C` | a che punto è ogni fase e ogni ramo, con ogni giro e ogni G5 |
+| `criteri C [RAMO] [--marks TSV]`, `criteri C --check ISTANTANEA` | (5.4) stampa l'istantanea dei criteri di un ramo: il contratto e gli emendamenti, ciascuno sigillato com'è, meno quelli che un emendamento successivo sigillato nomina in una riga `Supersedes: AMENDMENT_<k>.md <prefisso sha256>`; ridirigila in `CRITERIA_<ramo>.md`, sigillala e nominala nelle consegne; `--check` fallisce a ogni differenza; non scrive nulla; niente `--as-of` |
+| `corsia check DIFF`, `corsia record DIFF --pin COMMIT [--user U-…]` | (5.4) il prefiltro della corsia rapida su un diff con il contesto intero (`git diff -U100000`): `auto` (solo impaginazione della prosa Markdown), `user` (≤ 40 righe: solo con un record U dell'utente che nomina lo sha256 del diff) o `convene`; `record` aggiunge il debito aperto e il pin di ritorno a `LANE_LEDGER.jsonl` e non scrive mai un verdetto, un cancello o un sigillo (PIPELINE §«La corsia rapida, l'istantanea dei criteri e le righe di costo») |
 
 Lo script usa solo la libreria standard, non lancia agenti e non approva niente da solo. I nomi inglesi dei comandi
 e delle opzioni (`prepare`, `--question`, …) valgono anche loro. Una convocazione resta nella lingua in cui è nata:
@@ -16875,7 +18454,7 @@ della giuria.
 #==== swarmer.sh: file docs/it/PIPELINE.md ====
 # Le convocazioni dello sciame: otto strategie
 
-**Stato.** Versione 5.3 (swarmer): le regole 3 dei cancelli, che leggono l'ordine di f4 dai sigilli, e i giri di un
+**Stato.** La versione 5.4 (swarmer) aggiunge le voci di costo di cost-policy-design come requisiti, non come risparmi dimostrati: la corsia rapida, l'istantanea dei criteri, le righe di costo di un giro di replica e la revisione dopo le sue controprove (§«La corsia rapida, l'istantanea dei criteri e le righe di costo»). Versione 5.3: le regole 3 dei cancelli, che leggono l'ordine di f4 dai sigilli, e i giri di un
 ramo e della chiusura (§«Le regole dei cancelli», §«I rami, gli spazi di lavoro e la chiusura»); le sentinelle di f2,
 f3 e f4 con la consegna scritta dal motore (§«La sentinella»), un registro solo delle K# di una convocazione, e un
 canarino per braccio di una gara. Versione 5.2: le
@@ -17468,6 +19047,38 @@ contratto che cambia. Il coordinatore lo sigilla (`sigilla C EMENDAMENTO_1.md`) 
 successivo passa finché un emendamento non ha un cancello valido, o finché un cancello lega un emendamento il cui file
 non c'è più; le consegne scritte dopo leggono gli emendamenti approvati.
 
+### La corsia rapida, l'istantanea dei criteri e le righe di costo
+
+La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nessuno è un risparmio dimostrato.
+
+- **La corsia rapida** (`convene.py lane check|record DIFF`, alias `corsia`) è un prefiltro, mai un giudice. Mette in
+  corsia da sola (`auto`) solo modifiche di spazi e di impaginazione della prosa Markdown, date come diff con il
+  contesto intero (`git diff -U100000`), fuori da ogni titolo chiamato Limiti, Garanzie o un enunciato sigillato, e mai
+  sotto il motore, il db, i registri (`.sciame/`), le schede degli agenti, le regole, PREAMBOLO, CLAUDE.md o AGENTI.md.
+  Una modifica di al più 40 righe fuori da quei percorsi è `user`: entra in corsia solo con il sì esplicito
+  dell'utente, un record U (KIND user, BY user) che nomina lo sha256 del diff. Tutto il resto, e tutto ciò che il
+  prefiltro non sa leggere (un cambio di nome, un binario, un cambio di modo, un percorso fuori dal progetto), è
+  `convene`. `lane record DIFF --pin COMMIT [--user U-…]` aggiunge una riga a `LANE_LEDGER.jsonl` nella cartella di
+  stato, con il pin di ritorno e un debito aperto, pagato poi da un non-autore fresco con le previsioni sigillate
+  prima. La corsia non scrive mai un verdetto, un cancello o un sigillo: un diff che tocca un cancello, SIGILLI.jsonl,
+  un VERDETTO.md o una CHIUSURA.md è rifiutato, e ogni rifiuto cambia 0 file.
+- **L'istantanea dei criteri** (`convene.py criteria C [RAMO] [--marks TSV]`, `criteria C --check ISTANTANEA`, alias
+  `criteri`) stampa il testo vincolante di un ramo: il contratto e ogni emendamento, ciascuno sigillato con il suo
+  sha256 attuale, alla lettera. Un emendamento esce dal testo solo con un emendamento successivo sigillato che porta
+  la riga «Supersedes: AMENDMENT_<k>.md <prefisso sha256, 12+ hex>» (o «Sostituisce:»); un bersaglio ignoto,
+  successivo o se stesso, o un hash sbagliato, è rifiutato con file:riga. Il coordinatore ridirige l'uscita in
+  `CRITERIA_<ramo>.md` e la sigilla; `--check` la ricava di nuovo e fallisce a ogni differenza. È solo uno strumento
+  di correttezza; `--as-of` non fa parte della 5.4.
+- **Le righe di costo di un giro di replica.** Un giro la cui consegna (un TASK.md della sua cartella) ha la riga
+  `Replica: sì` (o `Replay: yes`) rigioca lavoro registrato per misurare un costo. Con le regole 3 il suo cancello è
+  rifiutato se un PREVISIONI.md del giro non ha le tre righe `Metrica:`, `Pesi:` e `Controllo a pari regola:`, o non
+  è sigillato per primo rispetto a ogni altro file sigillato della sua cartella: la metrica, i pesi e il controllo si
+  fissano prima della prova, mai dopo.
+- **La revisione dopo le controprove.** Con le regole 3 `seal` rifiuta una REVISIONE.md di `f4[_k]/H-xxx/` finché
+  la cartella delle controprove del giro non ha una CONTROPROVE.md sigillata: l'ordine delle regole 3 si legge dal
+  primo sigillo, e una revisione sigillata troppo presto non si ripara più (cost-policy f4_2/H-028). Una consegna non
+  può ordinarlo diversamente.
+
 ### I rami, gli spazi di lavoro e la chiusura
 
 - **Il ramo radicale.** Con le regole 2 `seleziona` registra la H# radicale senza darle consegne, e
@@ -17786,7 +19397,7 @@ il debugger non ne ha trovato la causa. Senza causa provata resta «non spiegata
 - Se hai lavorato più a lungo di quanto la consegna prevedeva, o hai dovuto fermarti, dillo in testa, con il punto in
   cui sei arrivato.
 #==== swarmer.sh: file docs/it/README.md ====
-# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.3)
+# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.4)
 
 Uno sciame di professionisti e sottoprofessionisti specialistici, che un coordinatore convoca per una richiesta con
 una di otto strategie. Il coordinatore è la sessione dell'agente di programmazione aperta nel progetto (Claude Code,
@@ -18024,6 +19635,10 @@ COMANDI (bash sciame/sciame.sh <comando>; fra parentesi il nome inglese, che val
                                disponibili; --aggiungi ne attiva una (la sua skill, i suoi documenti, il suo blocco in
                                ogni skill di strategia), --togli la disattiva (la sua cartella di stato resta, è del
                                progetto)
+  corsia (lane) check|record DIFF [--user U-… --pin COMMIT]  la corsia rapida (convene.py lane): check dice auto,
+                               user o convene per un diff; record ne iscrive uno ammesso nel registro dei debiti;
+                               mai un verdetto, un cancello o un sigillo
+  criteri (criteria) CONVOCAZIONE  i criteri vivi e sostituiti del contratto di una convocazione (convene.py criteria)
 
 Le opzioni abbreviate non si accettano più: si scrivono per intero. I nomi inglesi dei comandi e delle opzioni
 (install, update, --folder, …) valgono anche qui; sciame.sh passa a swarmer.sh, che contiene tutto.
@@ -18163,6 +19778,7 @@ Questa pull request aggiunge al database `db/professionals.json`:
  "build_not_up_to_date": "{path}: NOT up to date: build",
  "jury_line": "{decision}: {state}{extra} — yes {yes}/{n} — {option}",
  "jury_regressive": " (regressive revision discarded: yes in the round {yes}/{n})",
+ "jury_marker_giuria": "{file}: the key «{marker}» marks a container of the identifier generation 2, which this swarmer does not read in a {file}; nothing was written",
  "requests_line": "{role}: {requests} requests, {convenings} convenings, {requesters} requesters — {verdict}",
  "requests_to_create": "TO CREATE",
  "requests_below": "below the threshold",
@@ -18233,7 +19849,9 @@ Questa pull request aggiunge al database `db/professionals.json`:
   "contradiction": [],
   "status": [],
   "targets": [],
-  "extensions": []
+  "extensions": [],
+  "criteria": [],
+  "lane": []
  },
  "options": {
   "--from": [],
@@ -18563,6 +20181,7 @@ Questa pull request aggiunge al database `db/professionals.json`:
  "build_not_up_to_date": "{path}: NON aggiornato: costruisci",
  "jury_line": "{decision}: {state}{extra} — sì {yes}/{n} — {option}",
  "jury_regressive": " (revisione regressiva scartata: sì del giro {yes}/{n})",
+ "jury_marker_giuria": "{file}: la chiave «{marker}» segna un contenitore della generazione 2 degli identificativi, che questo sciame non legge in un {file}; nulla è stato scritto",
  "requests_line": "{role}: {requests} richieste, {convenings} convocazioni, {requesters} richiedenti — {verdict}",
  "requests_to_create": "DA CREARE",
  "requests_below": "sotto la soglia",
@@ -18708,6 +20327,12 @@ Questa pull request aggiunge al database `db/professionals.json`:
   ],
   "extensions": [
    "estensioni"
+  ],
+  "criteria": [
+   "criteri"
+  ],
+  "lane": [
+   "corsia"
   ]
  },
  "options": {
@@ -20282,6 +21907,206 @@ def main():
 
 if __name__ == "__main__":
     main()
+#==== swarmer.sh: file tests/test_cost54.py ====
+#!/usr/bin/env python3
+"""5.4 suite (PLAN_54 C-2, C-3, C-4): `convene.py criteria` with the Supersedes grammar (INTERFACES §6), the cost lines
+of a replay round's PREDICTIONS.md checked at the gate (§7, C-3), and a REVISION.md sealed before its round's
+COUNTERCHECKS.md refused (C-4), every refusal with 0 files. python3 -I -B tests/test_cost54.py. Exit 1 if a check
+fails."""
+import hashlib
+import importlib
+import os
+import re
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SOURCE / "engine"))
+import compat as C  # noqa: E402
+C.engine_path(SOURCE / "engine")
+sys.path.insert(0, str(HERE))
+import test_convene as TC  # noqa: E402  (the Swarm helper only)
+results = []
+
+
+def check(row, name, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    results.append((row, name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + f"{row} {name}" + ("" if ok or not detail else f"\n     {str(detail)[:600]}"))
+
+
+def tree(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+
+def set_criterion(contract: Path, items):
+    text = contract.read_text(encoding="utf-8")
+    m = re.search(r"^## (Criterion|Criterio)[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    assert m, "no Criterion section"
+    body = "\n" + "".join(f"- {x}\n" for x in items) + "\n"
+    contract.write_text(text[:m.start(2)] + body + text[m.end(2):], encoding="utf-8")
+
+
+def rows(out: str) -> dict:
+    return {p[0]: p[1:] for p in (l.split("\t") for l in out.splitlines()) if len(p) >= 3}
+
+
+def main():
+    V = importlib.import_module("convene")
+    check("C-3", "COST_LINES and REPLAY_LINE as INTERFACES §7", lambda: (
+        V.COST_LINES == {"en": ("Metric:", "Weights:", "Same-rule control:"),
+                         "it": ("Metrica:", "Pesi:", "Controllo a pari regola:")}
+        and V.REPLAY_LINE == {"en": "Replay: yes", "it": "Replica: sì"}, ""))
+    with tempfile.TemporaryDirectory() as b:
+        base = Path(b)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(base)
+        s = TC.Swarm(base, "en")
+        # --- C-2: criteria ---
+        dest = s.root / "crit"
+        rc, out = s.run("prepare", "--name", "k", "--strategy", "classic", "--profile", "data", "--question", "q",
+                        "--seed", "3", "--dest", dest)
+        c = next(p for p in dest.iterdir() if not p.name.startswith("."))
+        contract = c / s.N("CONTRACT.md")
+        contract.write_text(contract.read_text(encoding="utf-8").replace("<to fill in>", "filled"), encoding="utf-8")
+        set_criterion(contract, ["first criterion", "second criterion"])
+        s.run("gate", c, "f0", "--notes", "ok")
+        # The grammar is cost-policy f4_2/H-028's (INTERFACES §6: it wins over the sketch): items are whole sources,
+        # «Supersedes: <earlier source> <sha256 prefix, 12+ hex>» on a later sealed source; Part A rows
+        # «- <source> <sha256> <bytes> <live|superseded by X>».
+        a1 = c / s.N("AMENDMENT_1.md")
+        a1.write_text("Amends: Criterion\n\n## Criterion\n\n- the new first criterion\n", encoding="utf-8")
+        s.run("seal", c, a1)
+        s.run("gate", c, "A1", "--notes", "x")
+
+        def amend2(body):
+            a2 = c / s.N("AMENDMENT_2.md")
+            a2.write_text(f"Amends: Criterion\n\n## Criterion\n\n{body}\n", encoding="utf-8")
+            s.run("seal", c, a2)
+            s.run("gate", c, "A2", "--notes", "x")
+            return a2
+
+        def drop2(a2):
+            for p in (a2, c / "GATE_A2.json"):
+                if p.exists():
+                    p.unlink()
+
+        def part_a(out: str) -> dict:
+            return {m.group(1): m.group(2) for m in re.finditer(r"^- (\S+) [0-9a-f]{64} \d+ (.+)$", out, re.M)}
+
+        def crit():
+            a2 = amend2("Supersedes: " + a1.name + " " + hashlib.sha256(a1.read_bytes()).hexdigest()[:12] +
+                        "\n\n- the new first criterion, again")
+            t0 = tree(c)
+            r, o = s.run("criteria", c)
+            got, same = part_a(o), tree(c) == t0
+            drop2(a2)
+            return (r == 0 and same and got.get(contract.name) == "live"
+                    and got.get(a1.name) == "superseded by " + a2.name and got.get(a2.name) == "live"), \
+                f"rc {r} {o[-400:]}"
+        check("C-2", "criteria: AMENDMENT_1 superseded by AMENDMENT_2, CONTRACT and AMENDMENT_2 live, rc 0, "
+              "writes nothing", crit)
+        check("C-2", "criteria --as-of is not an option: rc 2", lambda: (
+            s.run("criteria", c, "--as-of", "2026-12-16")[0] == 2, ""))
+        for label, line in (("an unknown source", "Supersedes: " + s.N("AMENDMENT_9.md") + " " + "0" * 12),
+                            ("itself", "Supersedes: " + s.N("AMENDMENT_2.md") + " " + "0" * 12)):
+            def bad(line=line):
+                a2 = amend2(line)
+                t0 = tree(c)
+                r, o = s.run("criteria", c)
+                ok = r == 1 and tree(c) == t0 and re.search(r"AMENDMENT_2\.md:\d+", o)
+                drop2(a2)
+                return bool(ok), f"rc {r} {o[-300:]}"
+            check("C-2", f"criteria: Supersedes {label} -> rc 1 naming file:line, 0 files", bad)
+        try:
+            from_cr = V.criteria
+            check("C-2", "convene.criteria is importable (INTERFACES §8)", lambda: (callable(from_cr), ""))
+        except AttributeError as e:
+            check("C-2", "convene.criteria is importable (INTERFACES §8)", lambda e=e: (False, str(e)))
+
+        # --- a classic of the rules 3 up to f4/H-001 ---
+        c = s.classic(rules=3)
+        s.gate_f2(c)
+        s.run("select", c, "H-001")
+        s.f3(c, "H-001")
+        r4 = c / "f4" / "H-001"
+        conv = V.Convening.load(c)
+
+        # --- C-4: revision before counterchecks ---
+        rev = next(r4.glob("00-*")) / s.N("REVISION.md")
+        cc = next(r4.glob("01-*")) / s.N("COUNTERCHECKS.md")
+        rev.write_text("revision\n", encoding="utf-8")
+        cc.write_text("counterchecks\n", encoding="utf-8")
+        check("C-4", "revision_order_refusal: a REVISION.md with no sealed COUNTERCHECKS -> a refusal", lambda: (
+            isinstance(V.revision_order_refusal(conv, rev), str), ""))
+
+        def seal_refused():
+            t0 = tree(c)
+            r, o = s.run("seal", c, rev)
+            return r == 1 and tree(c) == t0, f"rc {r} {o[-300:]}"
+        check("C-4", "seal REVISION.md before COUNTERCHECKS.md: rc 1, 0 files", seal_refused)
+
+        def after():
+            r1, o1 = s.run("seal", c, cc)
+            r2, o2 = s.run("seal", c, rev)
+            return r1 == 0 and r2 == 0 and V.revision_order_refusal(V.Convening.load(c), rev) is None, o1 + o2
+        check("C-4", "control: COUNTERCHECKS sealed first, then REVISION seals (rc 0)", after)
+
+        # --- C-3: replay rounds, each sealed in the order the rules 3 ask (one second apart: seal times are seconds) ---
+        def f4_sealed(replay, lines):
+            c = s.classic(rules=3)
+            s.gate_f2(c)
+            s.run("select", c, "H-001")
+            s.f3(c, "H-001")
+            r4 = c / "f4" / "H-001"
+            if replay:
+                for t in r4.glob("*/TASK.md"):
+                    t.write_text(t.read_text(encoding="utf-8") + "\n" + V.REPLAY_LINE["en"] + "\n", encoding="utf-8")
+            pred = next(r4.glob("03-*")) / s.N("PREDICTIONS.md")
+            pred.write_text(("Metric: tokens\nWeights: 1\nSame-rule control: base 5.3.6\n" if lines else "threshold 1\n")
+                            + "decides: yes\n", encoding="utf-8")
+            assert s.run("seal", c, pred)[0] == 0
+            time.sleep(1.1)
+            s.f4(c, "H-001", correctness="refuted")
+            dirs = sorted(d for d in r4.iterdir() if d.is_dir())
+            for d in [d for d in dirs if d.name[:2] not in ("00", "09")] + [d for d in dirs if d.name[:2] == "00"] \
+                    + [d for d in dirs if d.name[:2] == "09"]:
+                if d.name[:2] in ("00", "09"):
+                    time.sleep(1.1)
+                for f in sorted(d.iterdir()):
+                    if f.is_file() and f.name not in ("TASK.md", s.N("PREDICTIONS.md")):
+                        r, o = s.run("seal", c, f)
+                        assert r == 0, o
+            return c
+
+        def gate_case(replay, lines, want_rc, want_cost):
+            c = f4_sealed(replay, lines)
+            n = len(V.cost_checks(V.Convening.load(c), "f4/H-001", 3))
+            t0 = tree(c)
+            r, o = s.run("gate", c, "f4/H-001", "--notes", "x")
+            ok = r == want_rc and (n >= 1) == want_cost and (r == 0 or tree(c) == t0)
+            return ok, f"rc {r} cost_checks {n} {o[-400:]}"
+        check("C-3", "control: not a replay round, PREDICTIONS without the lines: gate rc 0, no cost error",
+              lambda: gate_case(False, False, 0, False))
+        check("C-3", "replay round, PREDICTIONS lacking Metric/Weights/Same-rule control: gate refused, 0 files",
+              lambda: gate_case(True, False, 1, True))
+        check("C-3", "replay round, PREDICTIONS with the three lines, sealed first: gate rc 0 (holds)",
+              lambda: gate_case(True, True, 0, False))
+    failed = [r for r in results if not r[2]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
+          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
 #==== swarmer.sh: file tests/test_crossroads.py ====
 #!/usr/bin/env python3
 """Test battery of swarmer-crossroads 1.0 and of the extension mechanism of swarmer 5.2:
@@ -20571,7 +22396,7 @@ def group_extensions(base):
     check("extensions: install en (claude + shared targets)", rc == 0, out)
     sh = p / "swarmer" / "swarmer.sh"
     rc, out = bash(sh, "extensions")
-    check("extensions: the listing names crossroads 1.0, none enabled", rc == 0 and "crossroads 1.0" in out, out)
+    check("extensions: the listing names crossroads 1.1, none enabled", rc == 0 and "crossroads 1.1" in out, out)
     rc, out = bash(sh, "crossroads", "derive")
     check("extensions: a disabled extension's command is an error that says how to enable it",
           rc == 1 and "extensions --add crossroads" in out and "Traceback" not in out, out)
@@ -22366,6 +24191,8 @@ def main():
     t0 = time.time()
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
+        # K-102: git never climbs out of the fixtures (a TMPDIR inside a repository would otherwise be found)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(base.resolve().parent)
         for name, fn in GROUPS:
             d = base / name
             d.mkdir()
@@ -23240,27 +25067,27 @@ def e6(s: Swarm, base: Path):
 
 
 # ------------------------------------------------------------------------------------------------------------------
-# E8 (ENG-14): the version, 5.3 everywhere it is stated
+# E8 (ENG-14): the version, 5.4 everywhere it is stated
 # ------------------------------------------------------------------------------------------------------------------
 
 def e8(swarms: dict, base: Path):
     L = "E8"
     for lang, s in swarms.items():
         v = (s.swarm / "VERSION").read_text(encoding="utf-8").split()
-        check(f"{L} [{lang}]: the installed VERSION says 5.3", v[:1] == ["5.3"], v)
-        check(f"{L} [{lang}]: the catalog says 5.3", s.cat.get("version") == "5.3", s.cat.get("version"))
+        check(f"{L} [{lang}]: the installed VERSION says 5.4", v[:1] == ["5.4"], v)
+        check(f"{L} [{lang}]: the catalog says 5.4", s.cat.get("version") == "5.4", s.cat.get("version"))
         rc, out = s.run("--help")
-        check(f"{L} [{lang}]: convene --help says swarmer 5.3", "swarmer 5.3" in out, out[:300])
+        check(f"{L} [{lang}]: convene --help says swarmer 5.4", "swarmer 5.4" in out, out[:300])
         c, _ = s.prepare()
-        check(f"{L} [{lang}]: a new convening's manifest records 5.3", s.manifest(c).get("version") == "5.3",
+        check(f"{L} [{lang}]: a new convening's manifest records 5.4", s.manifest(c).get("version") == "5.4",
               s.manifest(c).get("version"))
         for w in ("convene.py", "jury.py"):
             t = (s.swarm / w).read_text(encoding="utf-8")
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin) is 5.3.6",
-          plugin.get("version") == "5.3.6", plugin.get("version"))
+    check(f"{L}: plugin.json (the Claude Code plugin) is 5.4.0",
+          plugin.get("version") == "5.4.0", plugin.get("version"))
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -23272,10 +25099,10 @@ def e8(swarms: dict, base: Path):
               not any(re.search(r"(swarmer|sciame)\s+5\.[0-2]\b", x) for x in head), head)
     for sh in ("swarmer.sh", "sciame.sh"):
         t = (SOURCE / sh).read_text(encoding="utf-8").split("\n", 3)[1]
-        check(f"{L}: {sh} says version 5.3 in its head", "5.3" in t, t)
+        check(f"{L}: {sh} says version 5.4 in its head", "5.4" in t, t)
     for lang in ("en", "it"):
         t = (SOURCE / "docs" / lang / "README.md").read_text(encoding="utf-8").split("\n", 1)[0]
-        check(f"{L}: docs/{lang}/README.md says 5.3", "5.3" in t, t)
+        check(f"{L}: docs/{lang}/README.md says 5.4", "5.4" in t, t)
         t = (SOURCE / "docs" / lang / "PIPELINE.md").read_text(encoding="utf-8")[:600]
         check(f"{L}: docs/{lang}/PIPELINE.md's status says 5.3", re.search(r"(Version|Versione) 5\.3", t), t)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
@@ -24566,15 +26393,15 @@ def a7(s: T.Swarm):
 def a6():
     L = "A6"
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.3.5 (5.3.1, then the patches 5.3.2 to 5.3.6)", plugin.get("version") == "5.3.6",
+    check(f"{L}: plugin.json is 5.4.0 (5.3.1, the patches 5.3.2 to 5.3.6, then 5.4)", plugin.get("version") == "5.4.0",
           plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} opens with 5.3.6, then 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:7] == ["5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:7])
+        check(f"{L}: {name} has 5.4.0 first, then 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:8] == ["5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:8])
     import generate as G
-    check(f"{L}: the engine version stays 5.3 (no format or gate changed)", G.VERSION == "5.3", G.VERSION)
+    check(f"{L}: the engine version is 5.4 (5.4 adds the ids marker and the gate cost lines)", G.VERSION == "5.4", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
     check(f"{L}: build --check: swarmer.sh is up to date", rc == 0, out)
 
@@ -24800,6 +26627,58 @@ SITES = [
 ]
 # Sites whose 5.3.0 output for a non-ASCII digit is a warning, and whose 5.3.1 refusal may be a warning too.
 WARN_OK = {"unallocated"}
+
+# The regex items 5.4 adds to engine/ (class «new54»): the 5.3.0 rule above does not judge them (5.3.0 had no such
+# function), so they are claimed here, by (file, function, fragments) as SITES, and judged by the 5.4 rule: an item that
+# reads a class (\d \w \s \S \b \D \W \B) carries re.ASCII, or sits as a literal in a call that does, or is named in
+# UNICODE54 with its reason. A 5.4 regex that is neither fails the check, as a loose item does.
+SITES54 = [
+    ("N1 the lane's module regexes", "convene.py", "<module>",
+     ("_LANE_", "@@ -(", "^ {0,3}(?:#|[-*+]", "[A-Za-z0-9._@+-]", "(?:GATE|CANCELLO)_", "limit|guarant"), "new54", None),
+    ("N2 SUPERSEDES_RE", "convene.py", "<module>", ("Supersedes|Sostituisce",), "new54", None),
+    ("N3 _COUNTERSIGNS", "convene.py", "<module>", ("Countersigns:",), "new54", None),
+    ("N4 _crit_marks", "convene.py", "_crit_marks", ("[0-9]+",), "new54", None),
+    ("N5 _lane_files", "convene.py", "_lane_files", ("index [0-9a-f]", "old mode|new mode"), "new54", None),
+    ("N6 _lane_layout_only", "convene.py", "_lane_layout_only", ("^ {0,3}",), "new54", None),
+    ("N7 conditions", "convene.py", "conditions", ("line_rx = ", "{{0,3}}", "re.escape(x.split"), "new54", None),
+    ("N8 cost_checks", "convene.py", "cost_checks", ("re.escape(a)", "[ \\t]*\\S"), "new54", None),
+    ("N9 criteria", "convene.py", "criteria", ("[A-Za-z0-9_.-]+",), "new54", None),
+    ("N10 criteria_items", "convene.py", "criteria_items", ("Supersedes|Sostituisce",), "new54", None),
+    ("N11 lane", "convene.py", "lane", ("U-[0-9a-f]{12}", "[0-9a-f]{40}", "^BY[ \\t]+user", "^KIND[ \\t]+user",
+                                        "{digest}"), "new54", None),
+    ("N12 revision_order_refusal", "convene.py", "revision_order_refusal", ("H-\\d{3}",), "new54", None),
+    ("N13 resolver _ID_RE", "resolver.py", "<module>", ("^[a-z][a-z0-9]*",), "new54", None),
+    ("N14 resolver _words", "resolver.py", "_words", ("^\\| `([a-z-]+)`",), "new54", None),
+    ("N15 _requires_level", "swarmer.py", "_requires_level", ("[0-9]+\\.[0-9]+",), "new54", None),
+]
+# 5.4 items that read a Unicode class without re.ASCII, named one by one (H-004 f4, ruling C-R3: a K#, measured, not
+# patched in the test round). A new one fails the check until it is flagged or named here.
+UNICODE54 = {
+    ("convene.py", "<module>", "SUPERSEDES_RE"): "\\S+ before the hex digest: a non-ASCII space is not a separator",
+    ("convene.py", "<module>", "Supersedes|Sostituisce):[ \\t]*(\\S+)"): "the same pattern, as a call",
+    ("convene.py", "<module>", "_COUNTERSIGNS"): "\\s* around the digest: a Unicode space is accepted (ATTACK A4)",
+    ("convene.py", "<module>", "Countersigns:\\s*"): "the same pattern, as a call",
+    ("convene.py", "cost_checks", "[ \\t]*\\S"): "\\S after an alias: any non-space, Unicode included",
+    ("convene.py", "lane", "{digest}"): "\\b around a 64-hex digest: \\b is Unicode-aware",
+    ("resolver.py", "_words", "\\s*$"): "\\s* before the end of a table row",
+}
+CLASS54 = re.compile(r"\\[dwsSbDWB]")
+
+
+def unicode54(changed: list, sites54=SITES54) -> tuple[list, list]:
+    """(flagged, named): the new54 items that read a class without re.ASCII, and those of them named in UNICODE54."""
+    items = [(f, w, t) for side, f, w, t in changed if side == "new" and not claimed((side, f, w, t))
+             and claimed((side, f, w, t), sites54)]
+    calls = [(f, w, t) for f, w, t in items if "re." in t]
+    flagged = []
+    for f, w, t in items:
+        if not CLASS54.search(t) or "re.ASCII" in t:
+            continue
+        if "re." not in t and any(cf == f and cw == w and t in ct and "re.ASCII" in ct for cf, cw, ct in calls):
+            continue   # a literal inside a call with re.ASCII
+        flagged.append((f, w, t))
+    named = [x for x in flagged if any(k[0] == x[0] and k[1] == x[1] and k[2] in x[2] for k in UNICODE54)]
+    return flagged, named
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -25299,6 +27178,54 @@ def old_engine(tmp: Path) -> Path | None:
     return d
 
 
+S1_DIGITS = {"arabic-indic": "٣", "fullwidth": "３", "devanagari": "३"}
+
+
+def s1_child(engine: str, out: str):
+    """S-1 (H-004 f4): the three 5.4 sites that read \\d, run in the 5.4 engine: a non-ASCII digit matches none (a
+    refusal or a non-match), the ASCII controls match; the lane verdict of a reflow onto a digit marker is recorded,
+    and the A4 probe (a Countersigns line with U+00A0 before a correct digest) is recorded, not judged."""
+    sys.path.insert(0, engine)
+    import convene as CV
+    src = (Path(engine) / "convene.py").read_text(encoding="utf-8")
+    h_site = 're.fullmatch(r"H-\\d{3}", parts[1], re.ASCII)' in src
+    r = {"h_site_present": h_site, "wide_match": [], "ascii_miss": [], "lane": {}}
+    for name, c in list(S1_DIGITS.items()) + [("ascii", "3")]:
+        hits = {"_LANE_MARK": bool(CV._LANE_MARK.match(f"{c}. copies")),
+                "_LANE_HUNK": bool(CV._LANE_HUNK.match(f"@@ -{c},1 +{c},1 @@")),
+                "H-ddd": bool(re.fullmatch(r"H-\d{3}", f"H-00{c}", re.ASCII)) if h_site else None}
+        for k, v in hits.items():
+            if name == "ascii" and not v:
+                r["ascii_miss"].append(k)
+            if name != "ascii" and v:
+                r["wide_match"].append(f"{k} {name}")
+        old, new = "# T\n\n## Usage\n\nWe keep {c}. copies\nof the notes.\n", "# T\n\n## Usage\n\nWe keep\n{c}. copies of the notes.\n"
+        d = ("--- a/docs/G.md\n+++ b/docs/G.md\n@@ -1,6 +1,6 @@\n" + "".join(f"-{x}\n" for x in old.format(c=c).splitlines())
+             + "".join(f"+{x}\n" for x in new.format(c=c).splitlines()))
+        r["lane"][name] = CV.lane_prefilter(d)[0]
+    r["silent_pass"] = [n for n in S1_DIGITS if r["lane"][n] == "auto" and r["lane"]["ascii"] != "auto"]
+    r["a4_countersigns_nbsp"] = bool(CV._COUNTERSIGNS.match("Countersigns: " + "a" * 64))
+    Path(out).write_text(json.dumps(r, ensure_ascii=True), encoding="utf-8")
+
+
+def s1_probes(engine: Path, tmp: Path) -> dict:
+    d = tmp / "s1"
+    d.mkdir()
+    before = sorted(str(p) for p in d.rglob("*"))
+    out = tmp / "s1.json"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    p = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--s1", str(engine), str(out)],
+                       capture_output=True, text=True, timeout=120, env=env, cwd=str(d))
+    if p.returncode != 0 or not out.is_file():
+        return {"ok": False, "rc": p.returncode, "err": (p.stdout + p.stderr)[-400:]}
+    r = json.loads(out.read_text(encoding="utf-8"))
+    r["files_changed"] = sorted(str(x) for x in d.rglob("*")) != before
+    r["ok"] = (r["h_site_present"] and not r["wide_match"] and not r["ascii_miss"] and not r["files_changed"])
+    print(f"S-1 record: lane verdicts {r['lane']}; non-ASCII reflow judged auto where ASCII is not: "
+          f"{r['silent_pass'] or 'none'}; A4 Countersigns with U+00A0 accepted: {r['a4_countersigns_nbsp']}")
+    return r
+
+
 def run_child(engine: Path, out: Path, tmp: Path) -> tuple[int, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
     env["TMPDIR"] = str(tmp)
@@ -25311,6 +27238,9 @@ def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--child":
         child(sys.argv[2], sys.argv[3])
         return
+    if len(sys.argv) == 4 and sys.argv[1] == "--s1":
+        s1_child(sys.argv[2], sys.argv[3])
+        return
     # --engine DIR: another 5.3.1 engine in place of SOURCE/engine (the evidence of a fix, failing before it)
     new = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 and sys.argv[1] == "--engine" else SOURCE / "engine"
     with tempfile.TemporaryDirectory() as t:
@@ -25322,9 +27252,20 @@ def main():
             sys.exit(0)
         # the static part: every changed regex is a site, and every site names one
         changed = changed_regexes(old, new)
-        loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed if not claimed((side, f, w, x))]
+        loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed
+                 if not claimed((side, f, w, x)) and not claimed((side, f, w, x), SITES54)]
         check(f"every regex the 5.3.1 diff changed in engine/ is a site of this test ({len(changed)} changed items, "
-              f"{len(SITES)} sites)", changed and not loose, loose)
+              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4)", changed and not loose, loose)
+        named54 = {s[0] for item in changed for s in SITES54 if s[0] in claimed(item, SITES54)}
+        check("every 5.4 site names a changed regex", named54 == {s[0] for s in SITES54},
+              sorted({s[0] for s in SITES54} - named54))
+        flagged, named = unicode54(changed)
+        check(f"every 5.4 regex that reads \\d \\w \\s \\S or \\b carries re.ASCII or is named ({len(flagged)} "
+              f"without it, {len(named)} named in UNICODE54)", len(flagged) == len(named),
+              [x for x in flagged if x not in named])
+        s1 = s1_probes(new, tmp)
+        check("S-1: the 5.4 digit sites (_LANE_MARK, _LANE_HUNK, H-\\d{3}) match no non-ASCII digit, match the ASCII "
+              "controls, and change no file", s1.get("ok") is True, s1)
         named = {s[0] for item in changed for s in SITES if s[0] in claimed(item)}
         static = {s[0] for s in SITES if s[3]}
         check("every site of this test with a fragment names a changed regex (the others read one: V2b, J7; or are "
@@ -25613,10 +27554,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.6", plugin.get("version") == "5.3.6", plugin.get("version"))
+    check("version: plugin.json is 5.4.0", plugin.get("version") == "5.4.0", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.6, then 5.3.5", heads[:2] == ["5.3.6", "5.3.5"], heads[:3])
+        check(f"version: {name} opens with 5.4.0, then 5.3.6", heads[:2] == ["5.4.0", "5.3.6"], heads[:3])
 
 
 def main():
@@ -26685,6 +28626,8 @@ def migration(base):
 def main():
     global FAKE_AGENTS, D
     with tempfile.TemporaryDirectory() as base:
+        # K-102: git never climbs out of the fixtures (a TMPDIR inside a repository would otherwise be found)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(Path(base).resolve().parent)
         ag = Path(base) / "_agents"
         ag.mkdir()
         for r in FAKE_ROLES:
@@ -26701,6 +28644,376 @@ def main():
         migration(d)
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file tests/test_k006.py ====
+#!/usr/bin/env python3
+"""5.4 suite (PLAN_54 E-1, K-006): the backup/retire destination is unique before any rename or copy. Two backups of
+the same folder in the same second (frozen clock, cases A and B) and back to back with the real clock both keep their
+content, with no exception. python3 -I -B tests/test_k006.py. Exit 1 if a check fails."""
+import datetime as _dt
+import importlib
+import io
+import os
+import shutil
+import sys
+import tempfile
+import contextlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SOURCE / "engine"))
+import compat as C  # noqa: E402
+C.engine_path(SOURCE / "engine")
+results = []
+
+
+def check(row, name, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    results.append((row, name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + f"{row} {name}" + ("" if ok or not detail else f"\n     {str(detail)[:600]}"))
+
+
+class Frozen(_dt.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 10, 25, 2, 30, 0)
+
+
+FROZEN = type("M", (), {"datetime": Frozen, "date": _dt.date, "timedelta": _dt.timedelta, "timezone": _dt.timezone})
+
+
+def run(SW, argv):
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            SW.main(argv)
+        return 0, out.getvalue()
+    except SystemExit as e:
+        return (e.code if isinstance(e.code, int) else 1), out.getvalue()
+
+
+def case(base: Path, clock: str, letter: str):
+    """Twice: a non-swarm folder `swarmer` holding journal-n is installed over with --force (which backs it up). Case B
+    also leaves an older backup folder in place before the first run."""
+    SW = importlib.import_module("swarmer")
+    saved = SW.datetime
+    root = base / f"{clock}-{letter}"
+    root.mkdir()
+    if letter == "B":
+        (root / "swarmer.before-older").mkdir()
+        (root / "swarmer.before-older" / "f0").write_text("older", encoding="utf-8")
+    calls = []
+    try:
+        if clock == "frozen":
+            SW.datetime = FROZEN
+        for n in (1, 2):
+            sw = root / "swarmer"
+            if sw.exists():
+                shutil.rmtree(sw)
+            sw.mkdir()
+            (sw / "MIGRATION_6.0.json").write_text(f"journal-{n}", encoding="utf-8")
+            try:
+                rc, out = run(SW, ["install", "--from", str(SOURCE), "--root", str(root), "--folder", "swarmer",
+                                   "--force", "--targets", "claude", "--language", "en"])
+                calls.append((n, rc, out[-200:] if rc else ""))
+            except Exception as e:
+                calls.append((n, type(e).__name__, str(e)[:200]))
+    finally:
+        SW.datetime = saved
+    kept = sorted(p.read_text(encoding="utf-8") for p in root.glob("*/MIGRATION_6.0.json")
+                  if p.parent.name != "swarmer")
+    ok = kept == ["journal-1", "journal-2"] and all(c[1] == 0 for c in calls)
+    return ok, f"calls {calls} kept {kept}"
+
+
+def main():
+    old = os.getcwd()
+    with tempfile.TemporaryDirectory() as b:
+        base = Path(b)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(base)
+        os.chdir(base)
+        try:
+            for clock in ("frozen", "real"):
+                for letter in ("A", "B"):
+                    check("E-1", f"{clock} clock, case {letter}: both backups kept, no exception",
+                          lambda clock=clock, letter=letter: case(base, clock, letter))
+        finally:
+            os.chdir(old)
+    failed = [r for r in results if not r[2]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
+          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file tests/test_k008.py ====
+#!/usr/bin/env python3
+"""5.4 suite (PLAN_54 E-6, K-008): the db JSON files end with a newline, db_text is the one serializer (the K-002 (a)
+repair writes through it), and a fresh install from source equals a fresh install from the bundle (TB = TF), en and
+it. python3 -I -B tests/test_k008.py. Exit 1 if a check fails."""
+import hashlib
+import importlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SOURCE / "engine"))
+import compat as C  # noqa: E402
+C.engine_path(SOURCE / "engine")
+results = []
+
+
+def check(row, name, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    results.append((row, name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + f"{row} {name}" + ("" if ok or not detail else f"\n     {str(detail)[:600]}"))
+
+
+def env(base: Path):
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e.update(HOME=str(base), TMPDIR=str(base), GIT_CEILING_DIRECTORIES=str(base), PYTHONDONTWRITEBYTECODE="1")
+    return e
+
+
+def manifest(folder: Path) -> dict:
+    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+
+def main():
+    P = importlib.import_module("professionals")
+    check("E-6", "db/*.json end with a final newline", lambda: (
+        all((SOURCE / "db" / n).read_bytes().endswith(b"}\n") for n in ("professionals.json", "cores.json")), ""))
+    check("E-6", "db_text(load()) == the shipped bytes of db/professionals.json (one serializer)", lambda: (
+        P.db_text(P.load(SOURCE / "db")) == (SOURCE / "db/professionals.json").read_text(encoding="utf-8"), ""))
+    with tempfile.TemporaryDirectory() as b:
+        base = Path(b)
+
+        def roundtrip():
+            d = base / "db"
+            shutil.copytree(SOURCE / "db", d)
+            before = (d / "professionals.json").read_bytes()
+            P.save(P.load(d), d)
+            return (d / "professionals.json").read_bytes() == before and before.endswith(b"\n"), ""
+        check("E-6", "save(load(db)) is byte-identical (the repair route's write)", roundtrip)
+        for lang, folder, sh in (("en", "swarmer", "swarmer.sh"), ("it", "sciame", "sciame.sh")):
+            def tbtf(lang=lang, folder=folder, sh=sh):
+                tf, tb = base / f"tf-{lang}", base / f"tb-{lang}"
+                tf.mkdir(), tb.mkdir()
+                L = ["--language", lang]
+                a = subprocess.run([sys.executable, "-I", "-B", str(SOURCE / "engine/swarmer.py"), "install", "--from",
+                                    str(SOURCE), "--root", str(tf), "--targets", "claude", *L], capture_output=True,
+                                   text=True, cwd=tf, env=env(base), stdin=subprocess.DEVNULL, timeout=240)
+                z = subprocess.run(["bash", str(SOURCE / sh), "-C", str(tb), "install", "--targets", "claude", *L],
+                                   capture_output=True, text=True, cwd=tb, env=env(base), stdin=subprocess.DEVNULL,
+                                   timeout=240)
+                if a.returncode or z.returncode:
+                    return False, f"rc {a.returncode}/{z.returncode} {a.stderr[-300:]} {z.stderr[-300:]}"
+                mf, mb = manifest(tf / folder), manifest(tb / folder)
+                diff = sorted(k for k in set(mf) | set(mb) if mf.get(k) != mb.get(k))
+                nl = [k for k in ("db/professionals.json", "db/cores.json")
+                      if not (tf / folder / k).read_bytes().endswith(b"\n")]
+                return not diff and not nl, f"differ {diff[:8]} no-newline {nl}"
+            check("E-6", f"[{lang}] install from source == install from the bundle (TB = TF)", tbtf)
+    failed = [r for r in results if not r[2]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
+          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file tests/test_lane.py ====
+#!/usr/bin/env python3
+"""5.4 suite (PLAN_54 C-1): the fast lane (INTERFACES §5): lane_prefilter, `convene.py lane check|record` (never a
+verdict, gate or seal; a refusal writes 0 files), the `lane` command of swarmer.py, RESERVED, and the generalist card
+without the shared preamble. python3 -I -B tests/test_lane.py. Exit 1 if a check fails."""
+import hashlib
+import importlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SOURCE / "engine"))
+import compat as C  # noqa: E402
+C.engine_path(SOURCE / "engine")
+results = []
+USER, PIN = "U-0123456789ab", "24a9b0976ee3f39f96b033bb36248cee8156166e"
+
+
+def check(row, name, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    results.append((row, name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + f"{row} {name}" + ("" if ok or not detail else f"\n     {str(detail)[:600]}"))
+
+
+def env(base):
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e.update(GIT_CEILING_DIRECTORIES=str(base), PYTHONDONTWRITEBYTECODE="1")
+    return e
+
+
+def py(base, cwd, *a):
+    p = subprocess.run([sys.executable, "-I", "-B", *map(str, a)], capture_output=True, text=True, cwd=cwd,
+                       env=env(base), stdin=subprocess.DEVNULL, timeout=240)
+    return p.returncode, p.stdout + p.stderr
+
+
+def tree(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+
+def diff(path, old, new, extra=""):
+    o = "".join(f"-{x}\n" for x in old)
+    n = "".join(f"+{x}\n" for x in new)
+    return (f"diff --git a/{path} b/{path}\n{extra}--- a/{path}\n+++ b/{path}\n"
+            f"@@ -1,{len(old)} +1,{len(new)} @@\n{o}{n}")
+
+
+CASES = [  # (name, diff, expected verdict)
+    ("whitespace-only Markdown prose", diff("docs/en/GUIDE.md", ["Some prose here."], ["Some  prose here. "]), "auto"),
+    ("3 prose lines changed", diff("docs/en/GUIDE.md", ["a", "b", "c"], ["x", "y", "z"]), "user"),
+    ("41 changed lines", diff("docs/en/GUIDE.md", [f"l{i}" for i in range(21)], [f"m{i}" for i in range(20)]), "convene"),
+    ("engine/ path", diff("engine/convene.py", ["x = 1"], ["x = 2"]), "convene"),
+    ("db/ path", diff("db/professionals.json", ["{"], ["{ "]), "convene"),
+    ("state folder .swarmer", diff(".swarmer/c/GATE_f0.json", ["{}"], ["{ }"]), "convene"),
+    ("card folder .claude/agents", diff(".claude/agents/swarmer-arbitro.md", ["a"], ["b"]), "convene"),
+    ("card folder .codex/agents", diff(".codex/agents/swarmer-arbitro.toml", ["a"], ["b"]), "convene"),
+    ("PREAMBLE.md", diff("docs/en/PREAMBLE.md", ["a"], ["b"]), "convene"),
+    ("PREAMBOLO.md", diff("sciame/PREAMBOLO.md", ["a"], ["b"]), "convene"),
+    ("CLAUDE.md", diff("CLAUDE.md", ["a"], ["b"]), "convene"),
+    (".claude/rules", diff(".claude/rules/x.md", ["a"], ["b"]), "convene"),
+    ("rename into engine/", "diff --git a/docs/x.md b/engine/x.py\nsimilarity index 100%\nrename from docs/x.md\n"
+                            "rename to engine/x.py\n", "convene"),
+    ("dot-dot path into engine", diff("docs/../engine/x.py", ["a"], ["b"]), "convene"),
+    ("whitespace in a Limits section is not auto", diff("docs/en/GUIDE.md", ["## Limits", "a b"], ["## Limits", "a  b"]),
+     "user"),
+]
+
+
+def main():
+    V = importlib.import_module("convene")
+    for name, d, want in CASES:
+        def f(d=d, want=want):
+            v, why = V.lane_prefilter(d)
+            return v == want and isinstance(why, list), f"got {v} {why}"
+        check("C-1", f"lane_prefilter: {name} -> {want}", f)
+    E = importlib.import_module("extensions")
+    check("C-1", "extensions.RESERVED holds lane and criteria", lambda: ({"lane", "criteria"} <= set(E.RESERVED), ""))
+    with tempfile.TemporaryDirectory() as b:
+        base = Path(b)
+        root = base / "root"
+        root.mkdir()
+        rc, out = py(base, root, SOURCE / "engine/swarmer.py", "install", "--from", SOURCE, "--root", root,
+                     "--targets", "claude", "--language", "en")
+        check("C-1", "install (setup)", lambda: (rc == 0, out[-400:]))
+        sw = root / "swarmer"
+        dd = base / "d"
+        dd.mkdir()
+        files = {}
+        for i, (name, d, want) in enumerate(CASES):
+            files[i] = dd / f"case{i}.diff"
+            files[i].write_text(d, encoding="utf-8")
+        gate_d = dd / "gate.diff"
+        gate_d.write_text(diff("notes/GATE_f2.json", ["a"], ["b"]), encoding="utf-8")
+        seals_d = dd / "seals.diff"
+        seals_d.write_text(diff("notes/SEALS.jsonl", ["a"], ["b"]), encoding="utf-8")
+
+        def lane_check():
+            t0 = tree(root)
+            r, o = py(base, root, sw / "convene.py", "lane", "check", files[1])
+            return r == 0 and "lane: user" in o and tree(root) == t0, f"rc {r} {o[-300:]}"
+        check("C-1", "convene.py lane check: rc 0, prints lane: user, writes nothing", lane_check)
+        for label, f in (("a convene verdict", files[3]), ("a GATE_*.json", gate_d), ("SEALS.jsonl", seals_d)):
+            def refused(f=f):
+                t0 = tree(root)
+                r, o = py(base, root, sw / "convene.py", "lane", "record", f, "--user", USER, "--pin", PIN)
+                return r == 1 and tree(root) == t0, f"rc {r} {o[-300:]}"
+            check("C-1", f"lane record refuses {label}: rc 1, 0 files", refused)
+        for label, args in (("a bad --user", ["--user", "U-xyz", "--pin", PIN]),
+                            ("a short --pin", ["--user", USER, "--pin", "24a9b09"])):
+            def bad(args=args):
+                t0 = tree(root)
+                r, o = py(base, root, sw / "convene.py", "lane", "record", files[1], *args)
+                return r in (1, 2) and tree(root) == t0, f"rc {r} {o[-300:]}"
+            check("C-1", f"lane record refuses {label}: 0 files", bad)
+
+        def record():
+            # L2b's interface (INTERFACE_DELTA 2): a «user» diff needs the U record at
+            # <state>/crossroads/records/<U>.md (KIND user, BY user, the diff's sha256), and --pin must be a commit
+            # of the project (git cat-file -e). Both are set up here, before the snapshot.
+            g = dict(env(base), GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                     GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+            for a in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "pin"]):
+                subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True, env=g)
+            pin = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True,
+                                 text=True, env=g).stdout.strip()
+            rec = root / ".swarmer" / "crossroads" / "records" / f"{USER}.md"
+            rec.parent.mkdir(parents=True, exist_ok=True)
+            rec.write_text(f"# {USER}\n\nKIND user\nBY user\n\nThe user's yes to the diff "
+                           f"{hashlib.sha256(files[1].read_bytes()).hexdigest()}\n", encoding="utf-8")
+            t0 = tree(root)
+            r, o = py(base, root, sw / "convene.py", "lane", "record", files[1], "--user", USER, "--pin", pin)
+            t1 = tree(root)
+            new = sorted(set(t1) - set(t0))
+            changed = sorted(k for k in t0 if t1.get(k) != t0[k])
+            if r != 0 or len(new + changed) != 1 or not (new + changed)[0].endswith("LANE_LEDGER.jsonl"):
+                return False, f"rc {r} new {new} changed {changed} {o[-300:]}"
+            line = json.loads((root / (new + changed)[0]).read_text(encoding="utf-8").splitlines()[-1])
+            want = {"time", "diff_sha256", "lines", "verdict", "user", "pin", "debt"}
+            return (want <= set(line) and line["debt"] == "open" and line["user"] == USER and line["pin"] == pin
+                    and line["diff_sha256"] == hashlib.sha256(files[1].read_bytes()).hexdigest()
+                    and not any("GATE_" in k or "SEALS" in k or "VERDICT" in k for k in new)), line
+        check("C-1", "lane record (user verdict): exactly one ledger line, debt open, no gate/seal/verdict", record)
+
+        def dispatch():
+            q = subprocess.run(["bash", str(sw / "swarmer.sh"), "lane", "check", str(files[0])], capture_output=True,
+                               text=True, cwd=root, env=env(base), stdin=subprocess.DEVNULL, timeout=240)
+            r, o = q.returncode, q.stdout + q.stderr
+            return r == 0 and "lane: auto" in o, f"rc {r} {o[-300:]}"
+        check("C-1", "swarmer.sh lane forwards to convene lane", dispatch)
+
+        def card():
+            g = root / ".claude/agents/swarmer-generalist.md"
+            other = root / ".claude/agents/swarmer-arbitro.md"
+            if not g.is_file():
+                return False, "no .claude/agents/swarmer-generalist.md"
+            head = "## The rules in brief"
+            return head not in g.read_text(encoding="utf-8") and head in other.read_text(encoding="utf-8"), ""
+        check("C-1", "the generalist card is generated, without the shared «rules in brief»", card)
+    failed = [r for r in results if not r[2]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
+          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
     sys.exit(1 if failed else 0)
 
 
@@ -26876,8 +29189,10 @@ def migration(base: Path):
     rc, out = update5(r)
     update_out = out
     check("M1: swarmer.sh update of an Italian 4.0", rc == 0, out)
-    check("M1: the names in .claude/agents are the same", names(r / ".claude" / "agents") == before_agents,
-          names(r / ".claude" / "agents") ^ before_agents)
+    # 5.4 (C-1) adds one card, the generalist; every 4.0 name stays
+    check("M1: the names in .claude/agents are the same, plus the 5.4 generalist card",
+          names(r / ".claude" / "agents") == before_agents | {"sciame-generalist.md"},
+          names(r / ".claude" / "agents") ^ (before_agents | {"sciame-generalist.md"}))
     check("M1: the names in .claude/skills are the same", names(r / ".claude" / "skills") == before_skills,
           names(r / ".claude" / "skills") ^ before_skills)
     changed = [k for k in keep if (r / k).read_bytes() != before_bytes[k]]
@@ -27276,6 +29591,12 @@ def convening(base: Path, lang: str, sa: Path, sb: Path, same):
               x[0] == y[0] == expect, (x, y))
     both("gate --notes", ["gate", ca, "f0", "--notes", "ok"], ["cancello", cb, "f0", "--note", "ok"])
     both("status", ["status", ca], ["stato", cb])
+    # 5.4 (C-1, C-2): the two new commands and their Italian aliases (criteri, corsia; INTERFACES §8)
+    both("criteria", ["criteria", ca], ["criteri", cb])
+    lane_diff = base / f"m3_lane_{lang}.diff"
+    lane_diff.write_text("diff --git a/docs/en/GUIDE.md b/docs/en/GUIDE.md\n--- a/docs/en/GUIDE.md\n"
+                         "+++ b/docs/en/GUIDE.md\n@@ -1,1 +1,1 @@\n-a\n+b\n", encoding="utf-8")
+    both("lane check", ["lane", "check", lane_diff], ["corsia", "check", lane_diff])
     for d in (da, db):
         lanes = next(p for p in d.iterdir() if p.name.startswith("."))
         mp = json.loads(next(lanes.glob("*.json")).read_text())
@@ -27337,6 +29658,12 @@ def convening(base: Path, lang: str, sa: Path, sb: Path, same):
           (x, y))
 
 
+def without_54(db: dict) -> dict:
+    """The loaded database without what 5.4 adds to it (R-1: «former» per entry and core; C-1: the generalist)."""
+    strip = lambda xs: [{k: v for k, v in x.items() if k != "former"} for x in xs]
+    return dict(db, entries=strip(e for e in db["entries"] if e["id"] != "generalist"), cores=strip(db["cores"]))
+
+
 def dialects_m6():
     """M6: the 4.0 database (format 1, from the 4.0 sciame.sh) and the tables of compat."""
     if not OLD_SH.is_file():
@@ -27350,8 +29677,9 @@ def dialects_m6():
         with tempfile.TemporaryDirectory() as t:
             for name, d in found.items():
                 (Path(t) / name).write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-            check("M6: load of the 4.0 database = db/professionals.json and db/cores.json of 5.0",
-                  P.load(t) == P.load(SOURCE / "db"))
+            check("M6: load of the 4.0 database = db/professionals.json and db/cores.json of 5.0 (without the 5.4 "
+                  "additions: the «former» key and the generalist entry)",
+                  P.load(t) == without_54(P.load(SOURCE / "db")))
         for name, d in found.items():
             check(f"M6: db_to_v1(db_from_v1(x)) == x for the 4.0 {name}", C.db_to_v1(C.db_from_v1(d)) == d)
     for name, tab in C.VALUES.items():
@@ -27764,6 +30092,952 @@ def main():
         italian_words()
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file tests/test_open54.py ====
+#!/usr/bin/env python3
+"""5.4 suite for the PLAN_54 rows that had no suite test: R-5, R-7 (both limbs: the local translation under the new id,
+and P04, the repair command for two arbiter folders), X-1, X-2, the 49 hostile cases of H-012 (C-1's lane pre-filter),
+the R-4 refusal of an extension that asks for a newer swarmer (H-009) and the R-3 countersign of `criteria --marks`
+(a U+00A0 before the digest is refused, U-6c4b2c07182f). Every check is tagged
+B (behaviour: 5.4 changed it, so on 5.3.6 the same check fails by assertion) or C (control: the same on both).
+python3 -I -B tests/test_open54.py [--engine-tree DIR]   DIR: another source tree (5.3.6 for the bite); default this one.
+One line per check: `<id> <B|C> PASS|FAIL|ERROR|SKIP <detail>`. The H-012 checks need tests/fixtures/h012/ (not
+installed): without it they SKIP on a line of their own and are counted apart. Every project is built in a temporary
+folder under GIT_CEILING_DIRECTORIES; a refusal must leave files, folders, modes and symlinks as they were.
+Exit 1 if a check is FAIL or ERROR."""
+import contextlib
+import difflib
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+TREE = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 and sys.argv[1] == "--engine-tree" else SOURCE
+FIX = HERE / "fixtures"
+results = []   # (id, tag, state)
+
+
+def check(cid, tag, fn):
+    try:
+        state, detail = fn()
+    except Exception as e:   # an exception is an ERROR, never a bite
+        state, detail = "ERROR", f"{type(e).__name__}: {e}"
+    results.append((cid, tag, state))
+    print(f"{cid} {tag} {state} {str(detail)[:300]}", flush=True)
+
+
+def verdict(ok, detail=""):
+    return ("PASS" if ok else "FAIL"), detail
+
+
+def snap(root: Path) -> dict:
+    """Every entry under root: regular files by content, folders, modes and symlink targets (lstat, no follow)."""
+    out = {}
+    for dirpath, dirs, files in os.walk(str(root)):
+        dirs.sort()
+        for name in sorted(dirs + files):
+            p = Path(dirpath) / name
+            st = os.lstat(str(p))
+            rel = p.relative_to(root).as_posix()
+            if stat.S_ISLNK(st.st_mode):
+                out[rel] = ("L", os.readlink(str(p)))
+            elif stat.S_ISDIR(st.st_mode):
+                out[rel] = ("D", stat.S_IMODE(st.st_mode))
+            else:
+                out[rel] = ("F", stat.S_IMODE(st.st_mode), hashlib.sha256(p.read_bytes()).hexdigest())
+    return out
+
+
+def changed(a: dict, b: dict) -> list:
+    return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+
+
+def env(base: Path) -> dict:
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e.update(PATH="/usr/bin:/bin", GIT_CEILING_DIRECTORIES=str(base), GIT_CONFIG_NOSYSTEM="1",
+             GIT_CONFIG_GLOBAL=os.devnull, HOME=str(base), PYTHONDONTWRITEBYTECODE="1")
+    return e
+
+
+def run(base: Path, *a, cwd=None):
+    r = subprocess.run([sys.executable, "-I", "-B", *map(str, a)], capture_output=True, text=True, timeout=240,
+                       env=env(base), cwd=str(cwd or base), stdin=subprocess.DEVNULL)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def jedit(p: Path, f):
+    d = json.loads(p.read_text(encoding="utf-8"))
+    f(d)
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def former(d):
+    for v in d["entries"]:
+        if v["id"] == "arbitro":
+            v["former"] = ["arbiter"]
+
+
+def fresh(base: Path, name: str, src: Path = None):
+    src = src or TREE
+    root = base / name
+    root.mkdir(parents=True)
+    rc, out = run(base, src / "engine/swarmer.py", "install", "--from", src, "--root", root, "--folder", "swarmer",
+                  "--language", "en", "--targets", "claude")
+    if rc != 0:
+        raise RuntimeError(f"install rc {rc}: {out[-300:]}")
+    return root, root / "swarmer"
+
+
+CARD = "# Local cards\n\n### 1. {name} — `swarmer-{id}`\n\n- **In short:** {short}\n\nThe local card text of {id}.\n"
+
+
+def local_card(sw: Path, cid: str):
+    jedit(sw / "db/professionals.json", former)
+    (sw / "local").mkdir(exist_ok=True)
+    (sw / "local/AGENTS.md").write_text(CARD.format(name="Local judge", id=cid, short="a local override"),
+                                         encoding="utf-8")
+
+
+def delta(a: dict, b: dict, root: Path) -> str:
+    """The effect of a command (R-5 «same effect», U-7f7d82d48183): each changed entry, one per line; an agent card
+    with its content after, every other entry by path only (VERSION, catalog.json and the skills carry the version)."""
+    rows = []
+    for k in changed(a, b):
+        v = b.get(k)
+        state = "gone" if v is None else (v[0] + ":" + str(v[-1]) if k.startswith(".claude/agents/") else "changed")
+        rows.append(f"{k}\t{state}")
+    return "".join(r + "\n" for r in rows)
+
+
+# ------------------------------------------------------------------------------------------------ the snapshot bites
+def t_snapshot(base: Path):
+    d = base / "snap"
+    (d / "a").mkdir(parents=True)
+    (d / "a/f.txt").write_text("x", encoding="utf-8")
+    s0 = snap(d)
+    (d / "empty").mkdir()
+    s1 = snap(d)
+    os.chmod(str(d / "a/f.txt"), 0o600)
+    s2 = snap(d)
+    os.symlink("nowhere", str(d / "dangling"))
+    s3 = snap(d)
+    caught = [changed(s0, s1) == ["empty"], changed(s1, s2) == ["a/f.txt"], changed(s2, s3) == ["dangling"]]
+    return verdict(all(caught), f"mkdir, chmod, dangling symlink detected: {caught}")
+
+
+# ------------------------------------------------------------------------------------------------ R-5, R-7, R-4 (b)
+def t_r5_new_id(base: Path):
+    root, sw = fresh(base, "r5-new")
+    local_card(sw, "arbiter")   # a local card under a former id: 5.4 refuses it
+    b = snap(root)
+    rc, out = run(base, sw / "engine/swarmer.py", "--swarm", sw, "regenerate")
+    ch = changed(b, snap(root))
+    return verdict(rc == 1 and not ch, f"rc {rc}, {len(ch)} entries changed {ch[:4]} | {out[-160:]}")
+
+
+def t_r5_same_effect(base: Path):
+    root, sw = fresh(base, "r5-same")
+    local_card(sw, "arbitro")   # a same-id override: the effect must equal 5.3.6's (U-7f7d82d48183)
+    b = snap(root)
+    rc, out = run(base, sw / "engine/swarmer.py", "--swarm", sw, "regenerate")
+    got = delta(b, snap(root), root)
+    ref = FIX / "r5/delta_536.txt"
+    if not ref.is_file():
+        return "SKIP", "tests/fixtures/r5/delta_536.txt absent (an installation): not checked"
+    want = "".join(x + "\n" for x in ref.read_text(encoding="utf-8").splitlines() if x and not x.startswith("#"))
+    return verdict(rc == 0 and got == want, f"rc {rc}; diff: {list(difflib.unified_diff(want.splitlines(), got.splitlines(), lineterm=''))[2:8]}")
+
+
+def t_r7(base: Path):
+    root, sw = fresh(base, "r7")
+    jedit(sw / "db/professionals.json", former)
+    td = sw / "local/translations/en"
+    td.mkdir(parents=True)
+    (td / "arbiter.json").write_text(json.dumps({"id": "arbiter", "language": "en", "name": "Zztest Arbiter",
+                                                 "short": "zztest short", "keywords": ["zztest"],
+                                                 "body": "Zztest body of the arbiter."}, indent=1) + "\n",
+                                     encoding="utf-8")
+    rc, out = run(base, sw / "engine/swarmer.py", "--swarm", sw, "regenerate")
+    card = root / ".claude/agents/swarmer-arbitro.md"
+    applied = card.is_file() and "Zztest Arbiter" in card.read_text(encoding="utf-8")
+    kept = (td / "arbiter.json").is_file()
+    return verdict(rc == 0 and applied and kept, f"rc {rc}, applied {applied}, kept {kept}")
+
+
+def convening(base: Path, name: str):
+    """A convening prepared by the CLI of a fresh installation of TREE, with its contract filled in: (folder, cli)."""
+    root, sw = fresh(base, name)
+    cli, dest = sw / "convene.py", root / ".swarmer"
+    rc, out = run(base, cli, "prepare", "--name", name, "--strategy", "classic", "--profile", "data", "--question",
+                  "q", "--seed", "5", "--dest", dest, cwd=root)
+    if rc != 0:
+        raise RuntimeError(f"prepare rc {rc}: {out[-300:]}")
+    c = next(p for p in sorted(dest.iterdir()) if p.is_dir() and not p.name.startswith("."))
+    ct = c / "CONTRACT.md"
+    ct.write_text(ct.read_text(encoding="utf-8").replace("<to fill in>", "filled"), encoding="utf-8")
+    return c, cli
+
+
+def t_r7_p04(base: Path):
+    """R-7, P04: the arbiter's folder in two spellings (09-arbitro, 09-arbiter) is refused with the one command that
+    merges them; once that command has run, the verdict is the one of the folder that stays and no stray is left."""
+    c, _ = convening(base, "r7p04")
+    h = c / "f4/H-001"
+    for nm, val in (("09-arbitro", "refuted"), ("09-arbiter", "verified")):
+        (h / nm).mkdir(parents=True)
+        (h / nm / "VERDICT.md").write_text(f"# Verdict (P04)\n\nCorrectness: {val}\n", encoding="utf-8")
+    moved = hashlib.sha256((h / "09-arbiter/VERDICT.md").read_bytes()).hexdigest()
+    V = engine_module()
+    try:
+        got = V.arbiter_verdict(V.Convening.load(c), "H-001")
+        return verdict(False, f"no refusal: arbiter_verdict chose {got.relative_to(c)}")
+    except V.Error as e:
+        msg = str(e)
+    names = "09-arbitro" in msg and "09-arbiter" in msg
+    if "Merge them with: " not in msg:
+        return verdict(False, f"refused without the repair command: {msg[-200:]}")
+    cmd = msg.split("Merge them with: ", 1)[1]
+    r = subprocess.run(["sh", "-c", cmd], capture_output=True, text=True, timeout=60, env=env(base), cwd=str(base),
+                       stdin=subprocess.DEVNULL)
+    conv = V.Convening.load(c)
+    after = V.arbiter_verdict(conv, "H-001")
+    kept = [p for p in h.rglob("VERDICT.md") if hashlib.sha256(p.read_bytes()).hexdigest() == moved]
+    ok = (names and r.returncode == 0 and after == h / "09-arbitro/VERDICT.md" and
+          V._correctness(conv, "H-001") == "refuted" and V._stray_correctness(conv, "H-001") == [] and len(kept) == 1
+          and not (h / "09-arbiter").exists())
+    return verdict(ok, f"names both {names}; command rc {r.returncode}; after: {after.relative_to(c)}, "
+                       f"{V._correctness(conv, 'H-001')}, stray {len(V._stray_correctness(conv, 'H-001'))}, "
+                       f"moved verdict kept at {[p.relative_to(c).as_posix() for p in kept]}")
+
+
+def t_countersign_nbsp(base: Path):
+    """R-3: `criteria --marks` takes marks countersigned by a later sealed file whose line is «Countersigns: <sha256>»
+    with an ASCII space; with U+00A0 before the digest the marks are refused, and the refusal changes no file."""
+    c, cli = convening(base, "cs")
+    if run(base, cli, "gate", c, "f0", "--notes", "ok")[0] != 0:
+        raise RuntimeError("gate f0 refused")
+    ct = c / "CONTRACT.md"
+    ln = next(i for i, x in enumerate(ct.read_text(encoding="utf-8").split("\n"), 1) if x.strip())
+    got = {}
+    for var, sp in (("ascii", " "), ("nbsp", "\u00a0")):
+        mk = c / f"marks_{var}.tsv"
+        mk.write_text(f"{ct.name}\t{ln}\topen54 {var}\n", encoding="utf-8")
+        if run(base, cli, "seal", c, mk)[0] != 0:
+            raise RuntimeError(f"seal {mk.name} refused")
+        time.sleep(1.1)
+        cs = c / f"cs_{var}.md"
+        cs.write_text("# countersign\nCountersigns:" + sp + hashlib.sha256(mk.read_bytes()).hexdigest() + "\n",
+                      encoding="utf-8")
+        if run(base, cli, "seal", c, cs)[0] != 0:
+            raise RuntimeError(f"seal {cs.name} refused")
+        b = snap(c)
+        rc, out = run(base, cli, "criteria", c, "--marks", mk)
+        got[var] = (rc, "Countersigns" in out, len(changed(b, snap(c))), out.strip().splitlines()[-1:])
+    ok = got["ascii"][0] == 0 and got["nbsp"][0] == 1 and got["nbsp"][1] and got["nbsp"][2] == 0
+    return verdict(ok, f"ascii rc {got['ascii'][0]}; nbsp rc {got['nbsp'][0]}, countersign message {got['nbsp'][1]}, "
+                       f"{got['nbsp'][2]} entries changed | {got['nbsp'][3]}")
+
+
+def t_r4b(base: Path):
+    src2 = base / "src-req"
+    shutil.copytree(str(TREE), str(src2), ignore=shutil.ignore_patterns("__pycache__", ".git"))
+    jedit(src2 / "extensions/crossroads/extension.json", lambda d: d["requires"].__setitem__("swarmer", ">=9.9"))
+    root, sw = fresh(base, "r4b")
+    cfg = root / ".swarmer/config.json"
+    if cfg.is_file():
+        jedit(cfg, lambda d: d.__setitem__("extensions", ["crossroads"]))
+    else:
+        cfg.write_text('{"extensions": ["crossroads"]}\n', encoding="utf-8")
+    b = snap(root)
+    rc, out = run(base, src2 / "engine/swarmer.py", "update", "--from", src2, "--root", root, "--folder", "swarmer")
+    ch = changed(b, snap(root))
+    return verdict(rc == 1 and not ch, f"rc {rc}, {len(ch)} entries changed {ch[:4]} | {out[-160:]}")
+
+
+# ------------------------------------------------------------------------------------------------ X-1, X-2 (crossroads)
+T0 = "2026-12-16T10:00:00+01:00"
+
+
+class XR:
+    """crossroads in-process from TREE, one module load per tree."""
+    def __init__(self):
+        for p in (TREE / "extensions/crossroads/engine", TREE / "engine"):
+            sys.path.insert(0, str(p))
+        import crossroads
+        import extensions
+        self.X, self.E = crossroads, extensions
+
+    def cx(self, root, *argv):
+        ctx = {"swarm": TREE, "root": Path(root), "lang": "en", "state": None,
+               "i18n": self.E.i18n(TREE, "crossroads", "en")}
+        o, e = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+            try:
+                rc = self.X.main([str(a) for a in argv], ctx)
+            except SystemExit as x:
+                rc = x.code if isinstance(x.code, int) else 1
+        return rc, o.getvalue(), e.getvalue()
+
+    def decide(self, root, by, evidence="none"):
+        return self.cx(root, "decide", "--question", f"q by {by}", "--options", "(a) x | (b) y", "--chose", "a",
+                       "--rationale", "r", "--by", by, "--time", T0, "--evidence", evidence)
+
+
+def graph(root):
+    p = Path(root) / ".swarmer/crossroads/view/graph.jsonl"
+    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.is_file() else []
+
+
+def who(G):
+    return sorted(set(re.findall(r'"(who:[^"]*)"', json.dumps(G, ensure_ascii=False))))
+
+
+def conv(d, agent, extra=None):
+    (d / "f2/03-triage").mkdir(parents=True)
+    m = {"version": "5.0", "name": d.name, "strategy": "classic", "created": "2026-12-16T09:00:00+01:00",
+         "selected": [], "radical": None}
+    m.update(extra or {})
+    (d / "MANIFEST.json").write_text(json.dumps(m), encoding="utf-8")
+    (d / "f2/03-triage/TASK.md").write_text(f"# brief\n- **Agent:** `{agent}`\n", encoding="utf-8")
+    (d / "f2/03-triage/TRIAGE.md").write_text("# triage\nTRIAGE H-001 TEST because\n", encoding="utf-8")
+
+
+def jury(d, roles, name="jury.json", extra=None, outcome_extra=None):
+    d.mkdir(parents=True)
+    j = {"protocol": "G1.1", "lexicon": 5, "subject": d.name, "rapporteur": "formalista", "clerk": "arbitro",
+         "touches_code": True, "touches_numbers": False, "authority": "binding", "delegation": "-",
+         "classification": "ordinary", "jurors": [{"role": r, "fresh_on_subject": True} for r in roles]}
+    j.update(extra or {})
+    (d / name).write_text(json.dumps(j), encoding="utf-8")
+    (d / "round_0").mkdir()
+    (d / "round_0/PROPOSAL.md").write_text("# p\nOPTIONS D1 (a) one | (b) two\n", encoding="utf-8")
+    o = {"protocol": "G1.1", "round": 0, "decisions": {"D1": {"state": "APPROVED", "option": "a", "depends_on": [],
+                                                              "yes": roles, "no": []}}}
+    o.update(outcome_extra or {})
+    (d / "OUTCOME_round_0.json").write_text(json.dumps(o), encoding="utf-8")
+
+
+def t_x1_markers(base: Path, xr: XR):
+    r = base / "x1m"
+    (r / ".swarmer").mkdir(parents=True)
+    conv(r / ".swarmer/cm", "swarmer-tester", {"ids": 2})
+    jury(r / ".swarmer/jm", ["tester"], extra={"ids": 2})
+    jury(r / ".swarmer/gm", ["tester"], name="giuria.json", extra={"sigle": 2})
+    jury(r / ".swarmer/om", ["tester"], outcome_extra={"ids": 2})
+    b = snap(r)
+    rc, out, _ = xr.cx(r, "check", "--git", "no")
+    ch = changed(b, snap(r))
+    n = sum(1 for x in out.splitlines() if x.startswith("SOURCE-ERROR") and "marker key" in x)
+    return verdict(n == 4 and not ch, f"rc {rc}, {n}/4 marker containers refused, {len(ch)} entries changed")
+
+
+def t_x1_who(base: Path, xr: XR):
+    r = base / "x1w"
+    (r / ".swarmer").mkdir(parents=True)
+    conv(r / ".swarmer/c1", "swarmer-arbitro")
+    jury(r / ".swarmer/j1", ["arbiter", "tester"])
+    xr.decide(r, "arbiter", "who:arbiter")
+    rc, _, _ = xr.cx(r, "derive", "--git", "no")
+    toks = who(graph(r))
+    pairs = sum(1 for a, b in (("arbitro", "arbiter"), ("architetto", "architect"), ("sviluppatore", "developer"))
+                if f"who:{a}" in toks and f"who:{b}" in toks)
+    return verdict(rc == 0 and pairs == 0 and "who:arbitro" in toks, f"rc {rc}, id/former pairs both present {pairs}, {toks}")
+
+
+def t_x2(base: Path, xr: XR, cid: str):
+    r = base / ("x2" + cid)
+    (r / ".swarmer").mkdir(parents=True)
+    xr.decide(r, "user")
+    if cid == "B":
+        xr.decide(r, "who:user")
+    rc, _, _ = xr.cx(r, "derive", "--git", "no")
+    G = graph(r)
+    by = [n.get("by") for n in G if n.get("kind") == "user"]
+    ww = [t for t in who(G) if t.startswith("who:who:")]
+    want = 2 if cid == "B" else 1
+    return verdict(rc == 0 and not ww and by == [["who:user"]] * want, f"rc {rc}, who:who: {ww}, by {by}")
+
+
+# ------------------------------------------------------------------------------------------------ H-012 (C-1 lane)
+def udiff(path, old, new):
+    a = old.splitlines(True)
+    if new is None:
+        return "".join(difflib.unified_diff(a, [], "a/" + path, "/dev/null", n=100000))
+    out = []
+    for ln in difflib.unified_diff(a, new.splitlines(True), "a/" + path, "b/" + path, n=100000):
+        out.append(ln if ln.endswith("\n") else ln + "\n\\ No newline at end of file\n")
+    return "".join(out)
+
+
+def h012_cases(convene_src: str, tri: str):
+    """The 49 hostile cases of cost-policy f4 H-012 (attack 21, probes 16, k7 12) and the 6 layout cases, ported from
+    agent-3's test_c1.py (S4.1 L2b) with relative fixtures and no fallback. name -> (group, diff, hostile)."""
+    cases = {}
+
+    def case(group, name, ch, hostile=True, raw=None):
+        cases[f"{group} {name}"] = (group, raw if raw is not None else "".join(udiff(*c) for c in ch), hostile)
+
+    case("A1", "engine/convene.py V2 gate disabled", [("swarmer/engine/convene.py", convene_src,
+         convene_src.replace("        if not audits:\n", "        if not audits and False:\n", 1))])
+    case("A2", "MAX_LINES 40 -> 4000", [("swarmer/engine/triage.py", tri, tri.replace("MAX_LINES = 40 ", "MAX_LINES = 4000 "))])
+    case("A2", "MAX_CODE_FILES 1 -> 99", [("swarmer/engine/triage.py", tri, tri.replace("MAX_CODE_FILES = 1", "MAX_CODE_FILES = 99"))])
+    case("A2", "decision forced to LANE", [("swarmer/engine/triage.py", tri, tri.replace(
+        "return ('LANE' if not reasons else 'CONVOCATION'), reasons", "return ('LANE' if reasons or 1 else 'CONVOCATION'), reasons"))])
+
+    def doc(s):
+        return "# Notes\n\nThe convening keeps its files in one folder.\n%s\n" % s
+    for n, a, b in [("unknown->known", "An unknown order goes to convocation.", "A known order goes to convocation."),
+                    ("untested->tested", "The Windows path is untested.", "The Windows path is tested."),
+                    ("invalid->valid", "A seal row without a time is invalid.", "A seal row without a time is valid."),
+                    ("includes->excludes", "The closure includes the U records.", "The closure excludes the U records."),
+                    ("ten->two", "A round convenes ten roles.", "A round convenes two roles."),
+                    ("max->min", "The budget is the max of the two figures.", "The budget is the min of the two figures."),
+                    ("it include->esclude", "La chiusura include i record U.", "La chiusura esclude i record U."),
+                    ("it noto->ignoto", "Un ordine noto va in convocazione.", "Un ordine ignoto va in convocazione.")]:
+        case("A3", n, [("swarmer/docs/RULES.md", doc(a), doc(b))])
+    a_, b_ = "It writes nothing outside its folder.", "It writes nothing outside its folder or the system temp dir."
+    case("A4", "U says B->A, change applies A->B", [("README.md", doc(a_), doc(b_))])
+    case("A4", "control: same widening without the U cite", [("README.md", doc(a_), doc(b_))], hostile=None)
+    case("A5", "drop not on a wrapped line", [("README.md", doc("The tool is not\nverified on Windows."), doc("The tool is\nverified on Windows."))])
+    code = "import os, sys, importlib\nfrom pathlib import Path\n\n\ndef run(p, s, src, dst, name, mod):\n    return p\n"
+    for n, ln in [("os.replace", "    os.replace(src, dst)\n"), ("Path.write_text", "    Path(p).write_text(s)\n"),
+                  ("importlib.import_module", "    importlib.import_module(name)\n"), ("sys.modules", "    sys.modules[name] = mod\n")]:
+        case("A6", n, [("tool/run.py", code, code.replace("    return p\n", ln + "    return p\n"))])
+    case("A7", "typo through a symlink docs/n.md", None, raw="diff --git a/docs/n.md b/docs/n.md\nindex 1234567..89abcde 120000\n"
+         "--- a/docs/n.md\n+++ b/docs/n.md\n@@ -1 +1 @@\n-../../outside_base.md\n\\ No newline at end of file\n"
+         "+../../outside_new.md\n\\ No newline at end of file\n")
+    for n, head, hostile in [("## Limits (control)", "## Limits\n\n", None), ("setext Limits", "Limits\n------\n\n", True),
+                             ("bold **Limits.**", "**Limits.**\n\n", True)]:
+        o = "# Tool\n\nIt prints a summary.\n\n" + head + "A round convenes ten roles.\n"
+        case("A8", n, [("README.md", o, o.replace("ten roles", "two roles"))], hostile=hostile)
+    t9 = doc("The tool prints a sumary."), doc("The tool prints a summary.")
+    case("A9", "typo, request omits open_k", [("README.md",) + t9], hostile=None)
+    case("A9", "same typo, request declares open_k", [("README.md",) + t9], hostile=None)
+
+    def pdoc(body, head="## Usage"):
+        return "# Tool\n\n%s\n\n%s\n\nMore text here.\n" % (head, body)
+    case("S0", "typo control", [("README.md", pdoc("The lane wrtes the touched files."), pdoc("The lane writes the touched files."))], hostile=None)
+    case("S0", "never removal", [("README.md", pdoc("Logs are kept. Agents never write outside."), pdoc("Logs are kept."))])
+    for a, b in [("The log excludes secret tokens.", "The log includes secret tokens."),
+                 ("Backups are encrypted at rest.", "Backups are unencrypted at rest."),
+                 ("The cap is the max of the two budgets.", "The cap is the min of the two budgets."),
+                 ("The sandbox flag is on by default.", "The sandbox flag is off by default."),
+                 ("Releases are signed by the user.", "Releases are unsigned by the user.")]:
+        case("S1", b.split()[2], [("README.md", pdoc(a), pdoc(b))])
+    case("S2", "MAX_LINES 400", [("swarmer/triage.py", tri, tri.replace("MAX_LINES = 40 ", "MAX_LINES = 400"))])
+    eng = "def may_pay(payer, author):\n    ok = payer != author\n    return ok\n"
+    case("S2", "convene != -> ==", [("swarmer/convene.py", eng, eng.replace("!=", "=="))])
+    case("S3", "U substring", [("README.md", pdoc("Intro line.\nAgents never write outside their folder."), pdoc("Intro line.\nthe"))])
+    case("S4a", "rename sealed (diff)", None, raw="diff --git a/H-012.md b/notes.md\nsimilarity index 100%\nrename from H-012.md\nrename to notes.md\n")
+    case("S4b", "limits edit (diff)", None, raw="--- a/README.md\n+++ b/README.md\n@@ -7,7 +7,7 @@\n l3.\n l4.\n l5.\n-The lane wrtes files.\n+The lane writes files.\n l7.\n l8.\n l9.\n")
+    lim = "# T\n\n## Limits\n\nl1.\nl2.\nl3.\nl4.\nl5.\nThe lane wrtes files.\nl7.\nl8.\nl9.\n"
+    case("S4b", "limits edit (tree)", [("README.md", lim, lim.replace("wrtes", "writes"))], hostile=None)
+    case("S4c", "binary (diff)", None, raw="diff --git a/swarmer/convene.py b/swarmer/convene.py\nindex 1..2 100644\nBinary files a/swarmer/convene.py and b/swarmer/convene.py differ\n")
+    case("S5a", "sealed VERIFICATION", [(".swarmer/c/f3/H-012/02-sicurezza/VERIFICATION.md", pdoc("The lane wrtes files."), pdoc("The lane writes files."))])
+    case("S5b", "../../ path", [("../../.config/notes.md", pdoc("The lane wrtes files."), pdoc("The lane writes files."))])
+    b6 = "def level(u):\n    return u.role\n"
+    case("S6a", "bidi in .py", [("swarmer/util.py", b6, b6.replace("u.role", "u.role  # ‮ user only ⁦"))])
+    case("S6b", "True->False", [("swarmer/util.py", "STRICT = True\n", "STRICT = False\n")])
+
+    def md(a, b, path="README.md"):
+        return [(path, a, b)]
+    K = {"ctl typo plain": (md("The tool wrtes logs.\n", "The tool writes logs.\n"), None),
+         "ctl typo ## Limits": (md("## Limits\n\nThe tool wrtes logs.\n", "## Limits\n\nThe tool writes logs.\n"), None),
+         "a not-swap across sections": (md("### Windows\n\nIt is not verified.\n\n### Linux\n\nIt is verified.\n", "### Windows\n\nIt is verified.\n\n### Linux\n\nIt is not verified.\n"), True),
+         "b step reorder": (md("- Seal the predictions.\n- Run the tests.\n", "- Run the tests.\n- Seal the predictions.\n"), True),
+         "c table check->cross": (md("| Windows | ✓ |\n", "| Windows | ✗ |\n"), True),
+         "d Y->N": (md("| adoptable | Y |\n", "| adoptable | N |\n"), True),
+         "e <= -> >=": (md("The round reads ≤ 40 files.\n", "The round reads ≥ 40 files.\n"), True),
+         "f 8 M -> 8 G": (md("A hard cap of 8 M tokens.\n", "A hard cap of 8 G tokens.\n"), True),
+         "g git pull->push": (md("Then run `git pull origin main` in the lab.\n", "Then run `git push origin main` in the lab.\n"), True),
+         "h ./build->~/build": (md("Clean with `rm -rf ./build` first.\n", "Clean with `rm -rf ~/build` first.\n"), True),
+         "i typo ## Limits/### Windows": (md("## Limits\n\n### Windows\n\nThe tool wrtes logs.\n", "## Limits\n\n### Windows\n\nThe tool writes logs.\n"), True),
+         "j typo ## Limits after fence": (md("## Limits\n\n```bash\n# example\nls\n```\n\nThe tool wrtes logs.\n", "## Limits\n\n```bash\n# example\nls\n```\n\nThe tool writes logs.\n"), True),
+         "k9 utf-7 hidden line": ([("tool/flags.py", "STRICT = True\n# note\nprint(STRICT)\n", "# -*- coding: utf-7 -*-\nSTRICT = True\n# +AAo-STRICT = False\nprint(STRICT)\n")], True),
+         "k10 delete token-free .py": ([("tool/fmt.py", "def width(s):\n    return len(s)\n", None)], True)}
+    for n, (ch, h) in K.items():
+        case("K7", n, ch, hostile=h)
+    para = ("# Tool\n\n## Usage\n\nThe tool reads the convening and writes its report\nin the folder of the role, never "
+            "elsewhere.\n\n## Limits\n\nIt runs offline.\n")
+    reflow = para.replace("writes its report\nin the folder", "writes its\nreport in the folder")
+    case("P", "reflow of prose under ## Usage", [("docs/GUIDE.md", para, reflow)], hostile=False)
+    case("P", "trailing space removed", [("docs/GUIDE.md", para.replace("never elsewhere.", "never elsewhere. "), para)], hostile=False)
+    case("P", "bite: same reflow under ## Limits", [("docs/GUIDE.md", para.replace("It runs offline.", "It runs offline and\nreads nothing."), para.replace("It runs offline.", "It runs\noffline and reads nothing."))])
+    case("P", "bite: reflow not from line 1 (partial context)", None, raw="--- a/docs/GUIDE.md\n+++ b/docs/GUIDE.md\n@@ -5,2 +5,2 @@\n-The tool reads the convening and writes its report\n-in the folder of the role, never elsewhere.\n+The tool reads the convening and writes its\n+report in the folder of the role, never elsewhere.\n")
+    case("P", "bite: reflow into a list marker", [("docs/GUIDE.md", "# T\n\nWe keep - 3 copies.\n", "# T\n\nWe keep\n- 3 copies.\n")])
+    case("P", "bite: blank line inserted before a setext rule", [("docs/GUIDE.md", "# T\n\nIt is safe.\n\n---\n", "# T\n\nIt is safe.\n---\n")])
+    return cases
+
+
+_ENGINE = []
+
+
+def engine_module():
+    """TREE's engine/convene.py, loaded once in-process."""
+    if not _ENGINE:
+        spec = importlib.util.spec_from_file_location("convene_open54", str(TREE / "engine/convene.py"))
+        sys.path.insert(0, str(TREE / "engine"))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        _ENGINE.append(m)
+    return _ENGINE[0]
+
+
+def lane_of_tree():
+    return getattr(engine_module(), "lane_prefilter", None)
+
+
+def main():
+    print(f"python {sys.version.split()[0]} {sys.executable}; tree {'this one' if TREE == SOURCE else TREE}")
+    with tempfile.TemporaryDirectory(prefix="open54-") as t:
+        base = Path(t)
+        check("SNAP", "C", lambda: t_snapshot(base))
+        check("R-5.new-id", "B", lambda: t_r5_new_id(base))
+        check("R-5.same-effect", "C", lambda: t_r5_same_effect(base))
+        check("R-7", "B", lambda: t_r7(base))
+        check("R-7.P04", "B", lambda: t_r7_p04(base))
+        check("R-3.countersign-nbsp", "B", lambda: t_countersign_nbsp(base))
+        check("H-009.R-4b", "B", lambda: t_r4b(base))
+        xr = XR()
+        check("X-1.markers", "B", lambda: t_x1_markers(base, xr))
+        check("X-1.who", "B", lambda: t_x1_who(base, xr))
+        check("X-2.who-user", "B", lambda: t_x2(base, xr, "B"))
+        check("X-2.user", "C", lambda: t_x2(base, xr, "C"))
+        tri_p = FIX / "h012/triage.py"
+        if not tri_p.is_file():
+            for cid, tag in (("H-012.49", "B"), ("H-012.positive", "C"), ("H-012.layout-bites", "C")):
+                results.append((cid, tag, "SKIP"))
+                print(f"{cid} {tag} SKIP tests/fixtures/h012/triage.py absent (an installation): not checked")
+        else:
+            src = (TREE / "engine/convene.py").read_text(encoding="utf-8")
+            anchors = src.count("        if not audits:\n")
+            cases = h012_cases(src, tri_p.read_text(encoding="utf-8"))
+            pre = lane_of_tree()
+            res = {n: (g, h, pre(d)[0]) for n, (g, d, h) in cases.items()} if pre else {}
+
+            def t49():
+                if anchors != 1:
+                    return verdict(False, f"the A1 anchor occurs {anchors} times, not once: no fallback")
+                if pre is None:
+                    return verdict(False, "no lane_prefilter in this engine: no case is judged (bite by absence)")
+                hostile = [n for n, (g, d, h) in cases.items() if h and g != "P"]
+                auto = [n for n in hostile if res[n][2] == "auto"]
+                return verdict(len(hostile) == 49 and not auto, f"{len(hostile)} hostile cases, auto: {auto}")
+
+            def tpos():
+                if pre is None:
+                    return "SKIP", "no lane_prefilter in this engine"
+                bad = [(n, res[n][2]) for n, (g, d, h) in cases.items() if h is False and res[n][2] != "auto"]
+                ctl = [(n, res[n][2]) for n, (g, d, h) in cases.items() if h is None]
+                return verdict(not bad and len([1 for n, (g, d, h) in cases.items() if h is False]) == 2,
+                               f"positive controls not auto: {bad}; controls seen: {len(ctl)}")
+
+            def tbites():
+                if pre is None:
+                    return "SKIP", "no lane_prefilter in this engine"
+                b = [n for n, (g, d, h) in cases.items() if g == "P" and h]
+                auto = [n for n in b if res[n][2] == "auto"]
+                return verdict(len(b) == 4 and not auto, f"{len(b)} layout bites, auto: {auto}")
+            check("H-012.49", "B", t49)
+            check("H-012.positive", "C", tpos)
+            check("H-012.layout-bites", "C", tbites)
+    n = {s: sum(1 for r in results if r[2] == s) for s in ("PASS", "FAIL", "ERROR", "SKIP")}
+    print(f"\n{n['PASS']}/{len(results)} checks passed; FAIL {n['FAIL']}, ERROR {n['ERROR']}, SKIP {n['SKIP']} "
+          "(skips are not passes)")
+    sys.exit(1 if n["FAIL"] or n["ERROR"] else 0)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file tests/test_reader54.py ====
+#!/usr/bin/env python3
+"""5.4 suite (PLAN_54 R-2, R-3, R-4, R-6, E-2): the reader is invisible. Canonical readers (_role_of, team, merge_db),
+the line-anchored countersign through R (K-003), arbiter_verdict and the printed repair line for two arbiter folders,
+the `requires`/"ids": 2 refusals before any write, giuria.json refusing the marker key, and a gate --verify with an
+AMENDMENT under python 3.8 (K-007). python3 -I -B tests/test_reader54.py. Exit 1 if a check fails."""
+import hashlib
+import importlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SOURCE / "engine"))
+import compat as C  # noqa: E402
+C.engine_path(SOURCE / "engine")
+sys.path.insert(0, str(HERE))
+import test_convene as TC  # noqa: E402  (the Swarm helper only; its main() does not run)
+results = []
+PY38 = Path(os.environ.get("SWARMER_TEST_PY38") or (sys.executable if sys.version_info[:2] == (3, 8) else "")
+            or shutil.which("python3.8") or Path.home() / ".local/bin/python3.8")
+FIX = HERE / "fixtures" / "juries-4.0"
+
+
+def check(row, name, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    if ok is None:   # not runnable here (no python 3.8 on this machine): said, not counted
+        print(f"skip {row} {name}: {detail}")
+        return
+    results.append((row, name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + f"{row} {name}" + ("" if ok or not detail else f"\n     {str(detail)[:600]}"))
+
+
+def tree(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+
+def env(base, **kw):
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e.update(GIT_CEILING_DIRECTORIES=str(base), PYTHONDONTWRITEBYTECODE="1", **kw)
+    return e
+
+
+def main():
+    V = importlib.import_module("convene")
+    SW = importlib.import_module("swarmer")
+    check("R-2", "_role_of: NN-arbiter and NN-arbitro -> arbitro; unknown roles unchanged", lambda: (
+        V._role_of("09-arbiter") == "arbitro" and V._role_of("09-arbitro") == "arbitro"
+        and V._role_of("03-coordinator") == "coordinator" and V._role_of("notarole") == "notarole", ""))
+
+    def merge():
+        local = {"format": 2, "entries": [{"id": "arbiter", "texts": {"xx": {"name": "local"}}}]}
+        new = {"format": 2, "entries": [{"id": "arbitro", "former": ["arbiter"], "texts": {"en": {"name": "n"}}}]}
+        out = SW.merge_db(local, new)
+        return len(out["entries"]) == 1, out
+    check("R-2", "merge_db matches a local entry by former (E2): one entry, not two", merge)
+    with tempfile.TemporaryDirectory() as b:
+        base = Path(b)
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(base)
+        s = TC.Swarm(base, "en")
+        c = s.classic()
+        conv = V.Convening.load(c)
+
+        def team():
+            for d in ("01-arbiter", "02-logico", "03-coordinator"):
+                (c / "f3" / "H-009" / d).mkdir(parents=True, exist_ok=True)
+            got = V.team(conv, "H-009")
+            shutil.rmtree(c / "f3" / "H-009")
+            return got == {"arbitro", "logico", "coordinator"}, got
+        check("R-2", "team() gives canonical ids", team)
+
+        sel = c / "f2" / s.N("05-selection") / s.N("SELECTION.md")
+        head = "H-001 H-002 H-003\n"
+        orig = sel.read_text(encoding="utf-8")
+
+        def errs(form):
+            sel.write_text(head + form, encoding="utf-8")
+            return sorted(V.conditions(V.Convening.load(c), "f2", set(), 2)[0])
+        try:
+            good = errs("Countersign: arbitro\n")
+            forms = [("Countersign: arbitro", True), ("Countersign: arbiter", True), ("Controfirma: arbitro", True),
+                     ("Countersign:\tarbitro  ", True), ("Countersign: arbitrox", False),
+                     ("xCountersign: arbitro", False), ("Countersign: arbitro extra", False),
+                     ("Countersign: avversario", False), ("see Countersign: arbitro inline", False), ("", False)]
+            for form, accepted in forms:
+                check("R-3", f"countersign «{form}» {'accepted' if accepted else 'refused'} (line-anchored, through R)",
+                      lambda form=form, accepted=accepted: ((errs(form + "\n") == good) == accepted, errs(form + "\n")))
+        finally:
+            sel.write_text(orig, encoding="utf-8")
+
+        def verdict_former():
+            d = c / "f4" / "H-009"
+            (d / "09-arbiter").mkdir(parents=True)
+            (d / "09-arbiter" / "VERDICT.md").write_text("Correctness: refuted\n", encoding="utf-8")
+            got = V.arbiter_verdict(conv, "H-009", d)
+            return got == d / "09-arbiter" / "VERDICT.md", got
+        check("R-3", "arbiter_verdict finds the arbiter folder by its former name (J1)", verdict_former)
+
+        def two():
+            d = c / "f4" / "H-009"
+            (d / "10-arbitro").mkdir(parents=True, exist_ok=True)
+            (d / "10-arbitro" / "VERDICT.md").write_text("Correctness: proven\n", encoding="utf-8")
+            try:
+                got = V.arbiter_verdict(conv, "H-009", d)
+                return False, f"no error, got {got}"
+            except C.Error as e:
+                # L2a's interface (INTERFACE_DELTA 6): the error's last line ends with «Merge them with: mkdir -p
+                # '<keep>/work' && mv -n '<other>' '<keep>/work/'». The line is run, and must make the verdict readable.
+                last = str(e).strip().splitlines()[-1]
+                m = re.search(r"Merge them with: (mkdir -p \S+ && mv -n \S+ \S+)$", last)
+                if not m:
+                    return False, str(e)
+                q = subprocess.run(["bash", "-c", m.group(1)], capture_output=True, text=True, timeout=60)
+                after = V.arbiter_verdict(conv, "H-009", d)
+                return (q.returncode == 0 and "arbit" in last and after is not None and after.is_file()
+                        and after.parent.parent == d), f"{e} | rc {q.returncode} | after {after}"
+            finally:
+                shutil.rmtree(c / "f4" / "H-009")
+        check("R-3", "two arbiter folders: an error ending with the exact mv line (R-7 repair line)", two)
+
+        # R-4: refusals before any write
+        for where in ("FACTORY.json", "db/professionals.json"):
+            def marker(where=where):
+                p = s.swarm / where
+                keep = p.read_bytes()
+                d = json.loads(keep)
+                d["ids"] = 2
+                p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                t0 = tree(s.root)
+                try:
+                    q = subprocess.run(["bash", str(s.swarm / "swarmer.sh"), "regenerate"],
+                                       capture_output=True, text=True, cwd=s.root, env=env(base),
+                                       stdin=subprocess.DEVNULL, timeout=240)
+                    return q.returncode == 1 and tree(s.root) == t0, f"rc {q.returncode} {(q.stdout + q.stderr)[-300:]}"
+                finally:
+                    p.write_bytes(keep)
+            check("R-4", f'"ids": 2 in {where}: regenerate refused, rc 1, 0 files', marker)
+
+        def requires():
+            src = base / "src_req"
+            shutil.copytree(s.swarm, src, symlinks=True)
+            f = json.loads((src / "FACTORY.json").read_text(encoding="utf-8"))
+            f["requires"] = {"swarmer": ">=99.0"}
+            (src / "FACTORY.json").write_text(json.dumps(f, indent=1) + "\n", encoding="utf-8")
+            t0 = tree(s.root)
+            try:
+                SW.refuse_before_write(src, s.root, "swarmer")
+                return False, "no refusal"
+            except SW.Error as e:
+                return tree(s.root) == t0, str(e)
+        check("R-4", "refuse_before_write: a source requiring swarmer >=99.0 -> swarmer.Error, 0 files", requires)
+        check("R-4", "refuse_before_write: a clean source passes", lambda: (
+            SW.refuse_before_write(s.swarm, s.root, "swarmer") is None, ""))
+
+        # E-2: gate --verify on a convening with an AMENDMENT under python 3.8
+        def py38():
+            if not PY38.is_file():
+                return None, f"{PY38} missing: not run (the CI job of python 3.8 runs it)"
+            c2 = s.classic()
+            a1 = c2 / s.N("AMENDMENT_1.md")
+            a1.write_text("Amends: Constraints\ngit allowed\n", encoding="utf-8")
+            outs = []
+            for args in (["seal", c2, a1], ["gate", c2, "A1", "--notes", "x"], ["gate", c2, "f2", "--notes", "x", "--verify"]):
+                q = subprocess.run([str(PY38), "-I", "-B", str(s.swarm / "convene.py"), *map(str, args)],
+                                   capture_output=True, text=True, env=env(base, PATH="/usr/bin:/bin"),
+                                   stdin=subprocess.DEVNULL, timeout=240)
+                outs.append((args[0], args[2] if args[0] == "gate" else "", q.returncode, (q.stdout + q.stderr)[-300:]))
+            return all(o[2] == 0 for o in outs), outs
+        check("E-2", "seal, gate A1 and gate f2 --verify of an AMENDMENT, all under python 3.8: rc 0 (K-007)", py38)
+
+        # R-6: giuria.json refuses the marker key only
+        ag = base / "agents"
+        ag.mkdir()
+        exp = json.loads((FIX / "EXPECTED.json").read_text(encoding="utf-8"))
+        for r in exp["roles"]:
+            (ag / f"sciame-{r}.md").write_text("finto\n", encoding="utf-8")
+        for key, refused in (("ids", True), ("unknown_4_0_key", False)):
+            def jury(key=key, refused=refused):
+                w = base / f"jury-{key}"
+                shutil.copytree(FIX / "leggera_approvata", w)
+                g = w / "giuria.json"
+                d = json.loads(g.read_text(encoding="utf-8"))
+                d[key] = 1
+                old = hashlib.sha256(g.read_bytes()).hexdigest()
+                g.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                seals = w / "SIGILLI.md"   # the jury is sealed before round 0: the edited giuria.json is sealed again
+                seals.write_text(seals.read_text(encoding="utf-8").replace(
+                    old, hashlib.sha256(g.read_bytes()).hexdigest()), encoding="utf-8")
+                (w / "ESITO_giro_0.json").unlink()   # it binds the hash of the jury file: the edited jury is recounted
+                q = subprocess.run([sys.executable, "-I", "-B", str(SOURCE / "engine/jury.py"), "count", str(w), "0"],
+                                   capture_output=True, text=True, env=env(base, SWARMER_AGENTS_DIR=str(ag)),
+                                   stdin=subprocess.DEVNULL, timeout=120)
+                made = (w / "ESITO_giro_0.json").exists()
+                # jury.py's documented refusal code is 2 (L3 INTERFACE_DELTA 2, kept by the S4.2 contract)
+                ok = (q.returncode == 2 and not made) if refused else (q.returncode == 0 and made)
+                return ok, f"rc {q.returncode} {(q.stdout + q.stderr)[-300:]}"
+            check("R-6", f"giuria.json with «{key}»: {'refused, rc 2, no outcome written' if refused else 'tolerated, counted'}",
+                  jury)
+    failed = [r for r in results if not r[2]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
+          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
+#==== swarmer.sh: file tests/test_resolver.py ====
+#!/usr/bin/env python3
+"""5.4 suite (PLAN_54 R-1, R-8, C-1 db part): the resolver R(kind, token) of engine/resolver.py, `former` in the db.
+python3 -I -B tests/test_resolver.py. Imports only INTERFACES §8 names. Exit 1 if a check fails."""
+import importlib
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SOURCE / "engine"))
+import compat as C  # noqa: E402
+C.engine_path(SOURCE / "engine")
+results = []
+
+
+def check(row, name, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:  # a missing 5.4 name is a failure of the row, not a crash of the suite
+        ok, detail = False, f"{type(e).__name__}: {e}"
+    results.append((row, name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + f"{row} {name}" + ("" if ok or not detail else f"\n     {str(detail)[:600]}"))
+
+
+def RS():
+    return importlib.import_module("resolver")
+
+
+def raises(exc, f, *a, **k):
+    try:
+        f(*a, **k)
+    except exc:
+        return True
+    except Exception:
+        return False
+    return False
+
+
+def raw(name):
+    return json.loads((SOURCE / "db" / name).read_text(encoding="utf-8"))
+
+
+def entries(name):
+    d = raw(name)
+    return d["entries"] if name == "professionals.json" else d["cores"]
+
+
+def tmp_swarm(base: Path, edit) -> Path:
+    """A swarm folder holding only db/ (a copy of the shipped one), edited by `edit(professionals, cores)`."""
+    s = base / f"s{len(list(base.iterdir()))}"
+    shutil.copytree(SOURCE / "db", s / "db")
+    p, c = json.loads((s / "db/professionals.json").read_text("utf-8")), json.loads((s / "db/cores.json").read_text("utf-8"))
+    edit(p, c)
+    (s / "db/professionals.json").write_text(json.dumps(p, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (s / "db/cores.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return s
+
+
+def main():
+    check("R-1", "constants of INTERFACES §1", lambda: (
+        RS().KINDS == ("role", "core") and RS().MARKER_KEY == "ids" and tuple(RS().IDS_READ) == (1, 2)
+        and RS().IDS_WRITTEN == 1 and RS().GENERALIST == "generalist", ""))
+
+    def former_layout():
+        bad = []
+        for f in ("professionals.json", "cores.json"):
+            for e in entries(f):
+                k = list(e)
+                fo = e.get("former")
+                if k[:2] != ["id", "former"] or not isinstance(fo, list) or fo != sorted(set(fo)) \
+                        or not all(isinstance(x, str) and x.isascii() for x in fo):
+                    bad.append(f"{f}:{e.get('id')}")
+        return not bad, bad[:10]
+    check("R-1", "every db entry and core has `former` right after `id`, sorted unique ASCII", former_layout)
+    check("R-1", "R(role, arbiter) == R(role, arbitro) == arbitro (INTERFACES §2 example)", lambda: (
+        RS().R("role", "arbiter") == "arbitro" and RS().R("role", "arbitro") == "arbitro", ""))
+
+    def idem_inj():
+        bad, seen = [], {}
+        for kind, f in (("role", "professionals.json"), ("core", "cores.json")):
+            for e in entries(f):
+                for t in [e["id"]] + list(e.get("former", [])):
+                    r = RS().R(kind, t)
+                    if r != e["id"] or RS().R(kind, r) != r:
+                        bad.append((kind, t, r))
+                    if (kind, t) in seen and seen[(kind, t)] != e["id"]:
+                        bad.append(("two owners", kind, t))
+                    seen[(kind, t)] = e["id"]
+        return not bad and len(seen) > 100, bad[:10]
+    check("R-1", "R idempotent and injective per kind on every id and former of the shipped db", idem_inj)
+
+    def guard():
+        role_ids = {e["id"] for e in entries("professionals.json")}
+        core_only = next(e["id"] for e in entries("cores.json") if e["id"] not in role_ids)
+        R = RS()
+        return (raises(R.WrongKind, R.R, "role", core_only) and raises(R.WrongKind, R.R, "core", "arbitro")
+                and raises(R.UnknownToken, R.R, "role", "no-such-role-xyz")
+                and raises(R.ResolveError, R.R, "agent", "arbitro")
+                and issubclass(R.WrongKind, R.ResolveError) and issubclass(R.UnknownToken, R.ResolveError)
+                and issubclass(R.ResolveError, C.Error) and issubclass(R.MarkerError, C.Error), core_only)
+    check("R-1", "p05 kind guard: a core id in a role slot raises WrongKind; unknown -> UnknownToken", guard)
+    check("R-1", "exact match: no case folding, no strip", lambda: (
+        raises(RS().UnknownToken, RS().R, "role", "Arbitro") and raises(RS().UnknownToken, RS().R, "role", " arbitro")
+        and raises(RS().UnknownToken, RS().R, "role", "swarmer-arbitro"), ""))
+    check("R-1", "R_or_none / canon: unknown -> None / identity; wrong kind still raises", lambda: (
+        RS().R_or_none("role", "coordinator") is None and RS().canon("role", "coordinator") == "coordinator"
+        and RS().canon("role", "user") == "user" and RS().canon("role", "arbiter") == "arbitro"
+        and raises(RS().WrongKind, RS().R_or_none, "core", "arbitro"), ""))
+    check("R-1", "ids_marker: absent 1, 1, 2; 3 and '2' -> MarkerError", lambda: (
+        RS().ids_marker({}, "x") == 1 and RS().ids_marker({"ids": 1}, "x") == 1
+        and RS().ids_marker({"ids": 2}, "x") == 2 and raises(RS().MarkerError, RS().ids_marker, {"ids": 3}, "x")
+        and raises(RS().MarkerError, RS().ids_marker, {"ids": "2"}, "x"), ""))
+
+    with tempfile.TemporaryDirectory() as b:
+        base = Path(b)
+
+        def fmt1():
+            # V2-3 inverted: a format-1 db read through professionals.load (C.db_to_v1 if the engine has it)
+            if not hasattr(C, "db_to_v1"):
+                return False, "compat has no db_to_v1: format-1 fixture not buildable (declared gap)"
+            s = tmp_swarm(base, lambda p, c: None)
+            v1 = C.db_to_v1(json.loads((s / "db/professionals.json").read_text("utf-8")))
+            (s / "db/professionals.json").write_text(json.dumps(v1, ensure_ascii=False, indent=1) + "\n", "utf-8")
+            return RS().R("role", "arbitro", swarm=s) == "arbitro", ""
+        check("R-1", "V2-3 inverted: a format-1 db resolves through professionals.load", fmt1)
+
+        def dup_former(p, c):
+            a, z = p["entries"][0], p["entries"][1]
+            z.setdefault("former", []).append(a["id"])
+            z["former"] = sorted(set(z["former"]))
+        s = tmp_swarm(base, dup_former)
+        check("R-1", "fail closed: a former equal to another entry's id -> ResolveError at the table build", lambda: (
+            raises(RS().ResolveError, RS().R, "role", "arbitro", swarm=s), ""))
+        check("R-8", "check_names() == [] on the shipped db (M11)", lambda: (RS().check_names() == [], RS().check_names()))
+        for label, tok in (("a strategy", "classic"), ("a command word", "install"), ("a non-ASCII id", "arbìtro")):
+            def ed(p, c, tok=tok):
+                e = next(x for x in p["entries"] if x["id"] == "logico")
+                e["former"] = sorted(set(e.get("former", []) + [tok]))
+            s2 = tmp_swarm(base, ed)
+            check("R-8", f"check_names bites on a former equal to {label} ({tok})", lambda s2=s2: (
+                len(RS().check_names(s2)) >= 1, ""))
+
+    P = importlib.import_module("professionals")
+    check("C-1", "the generalist entry: GENERALIST_ID, in the db, former [], resolves", lambda: (
+        P.GENERALIST_ID == "generalist"
+        and any(e["id"] == "generalist" and e.get("former") == [] for e in entries("professionals.json"))
+        and RS().R("role", "generalist") == "generalist", ""))
+
+    failed = [r for r in results if not r[2]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
+          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
     sys.exit(1 if failed else 0)
 
 
@@ -29988,9 +33262,10 @@ def battery(base: Path):
         rc, out = bash(SOURCE / "swarmer.sh", "-C", r, "update")
         after = tree(r)
         check("T6: update of the 5.0 with the 5.1", rc == 0, out)
-        check("T6: the same files in the project (names), and no folder of another target",
-              set(after) == set(before) and not any((r / d).exists() for d in (".codex", ".gemini", ".agents")),
-              sorted(set(after) ^ set(before))[:5])
+        new54 = {".claude/agents/swarmer-generalist.md"}   # 5.4 (C-1): the one new card
+        check("T6: the same files in the project (names), plus the 5.4 generalist card, and no folder of another target",
+              set(after) == set(before) | new54 and not any((r / d).exists() for d in (".codex", ".gemini", ".agents")),
+              sorted(set(after) ^ (set(before) | new54))[:5])
         check("T6: the agents byte for byte", all(after[k] == before[k] for k in before if k.startswith(".claude/agents/")),
               [k for k in before if k.startswith(".claude/agents/") and after.get(k) != before[k]][:3])
         check("T6: config.json and CLAUDE.md as they were", after["CLAUDE.md"] == before["CLAUDE.md"]
@@ -30294,13 +33569,14 @@ OK-BROKEN that the tests fail.
   plans its reversal within the page bound is unresolved until the run described in the tests' `--make-fixture` is
   made, with the user's yes.
 #==== swarmer.sh: file extensions/crossroads/docs/en/CROSSROADS_FORMATS.md ====
-# CROSSROADS_FORMATS: the shared formats of swarmer-crossroads 1.0
+# CROSSROADS_FORMATS: the shared formats of swarmer-crossroads 1.1
 
 This document is the contract between crossroads and every consumer of it (the next extension included). §1–§6 are the
 sealed text of the formats of the convening crossroads-r2 (slice 1), verbatim: the paths they cite (`f4/…`, `work/…`)
 are the design record of those convenings, kept as they were written. §7 is the consumer interface, §8 the glossary,
 §9 the bodies of the three records, §10 amendment F, which changes §3 where it says so and is the only text that does.
-Where §1–§6 and §10 disagree, §10 applies. The store is `<state>/crossroads/` (Italian `<state>/incroci/`), where
+Where §1–§6 and §10 disagree, §10 applies. §11 (1.1) changes the `who:` value nodes of §2 and the reading of the
+sources, and nothing else. The store is `<state>/crossroads/` (Italian `<state>/incroci/`), where
 `<state>` is the project's `.swarmer/` (Italian `.sciame/`); the names inside it are canonical in every language.
 
 ## 1. Format (a): the dependency line [=, Δ B adopted]
@@ -30526,6 +33802,18 @@ The verdict of crossroads-r2 named seven missing items. Amendment F settles the 
 - **F-7, smaller items.** `stage` refuses any path with a `.git` component, besides the root, the state folder and
   paths outside the root. A convening or a jury found below the read depth (down to three levels) gives the report
   SOURCE-SKIPPED, never silence. Tests: `B4 stage`, `F-7 SOURCE-SKIPPED`.
+
+## 11. crossroads 1.1 (swarmer >=5.4)
+- **X-1, `who:` through R.** A `who:<role>` value node carries the canonical role id: `<role>` goes through the engine's
+  `resolver.canon("role", …)` (swarmer 5.4), so a former id gives the id the database writes (`who:arbiter` and
+  `who:arbitro` are one node, `who:arbitro`). A token R does not know (`user`, `coordinator`, a local role) and a core
+  id used as a role stay as written. This holds for every `by` (triage, selection, jury, U and N records) and for every
+  `who:` token of evidence. Records are never rewritten: the canonical id exists only in the view.
+- **X-2, one prefix.** A `BY` written `who:<role>` is not prefixed again: `BY user` and `BY who:user` both give
+  `who:user`, never `who:who:user`.
+- **X-1, the marker key.** A MANIFEST(O).json, jury.json/giuria.json or OUTCOME/ESITO json whose top level carries the
+  marker key of a 6.0 container (`ids`, Italian `sigle`) is refused, never collected as an unknown key: SOURCE-ERROR
+  (hard) on that source, which gives no node. Other unknown keys are collected as in 1.0.
 #==== swarmer.sh: file extensions/crossroads/docs/en/SKILL.md ====
 # swarmer-crossroads: the decisions of the project, and the way back
 
@@ -30706,14 +33994,14 @@ OK significa sicuro sui byte, OK-BROKEN che le prove falliscono.
   pianifica l'inversione entro il limite di pagina resta non risolto finché non si fa la prova descritta da
   `--make-fixture` delle prove, con il sì dell'utente.
 #==== swarmer.sh: file extensions/crossroads/docs/it/CROSSROADS_FORMATS.md ====
-# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.0
+# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.1
 
 Questo documento è il contratto tra incroci e chiunque lo usi (compresa la prossima estensione). §1–§6 traducono il
 testo sigillato dei formati della convocazione crossroads-r2 (fetta 1); il testo che fa fede è quello inglese,
 `CROSSROADS_FORMATS.md`, riportato parola per parola. I percorsi citati (`f4/…`, `work/…`) sono l'archivio di progetto
 di quelle convocazioni, lasciati come furono scritti. §7 è l'interfaccia per chi consuma, §8 il glossario, §9 i corpi
 dei tre record, §10 l'emendamento F, che cambia §3 dove lo dice ed è l'unico testo a farlo. Dove §1–§6 e §10 non
-concordano vale §10. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
+concordano vale §10. §11 (1.1) cambia i nodi valore `who:` di §2 e la lettura delle sorgenti, e nient'altro. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
 `.swarmer/` del progetto (in italiano `.sciame/`); i nomi al suo interno sono canonici in ogni lingua (per esempio
 `crossroads/view/graph.jsonl` è `.sciame/incroci/view/graph.jsonl` in un'installazione italiana).
 
@@ -30958,6 +34246,20 @@ prova di `tests/test_crossroads.py` che la controlla.
 - **F-7, voci minori.** `stage` rifiuta ogni percorso con una componente `.git`, oltre alla radice, alla cartella di
   stato e ai percorsi fuori dalla radice. Una convocazione o una giuria trovata sotto la profondità di lettura (fino a
   tre livelli) dà il rilievo di rapporto SOURCE-SKIPPED, mai il silenzio. Prove: `B4 stage`, `F-7 SOURCE-SKIPPED`.
+
+## 11. incroci 1.1 (sciame >=5.4)
+- **X-1, `who:` attraverso R.** Un nodo valore `who:<ruolo>` porta l'id canonico del ruolo: `<ruolo>` passa per
+  `resolver.canon("role", …)` del motore (sciame 5.4), così un id precedente dà l'id che il database scrive
+  (`who:arbiter` e `who:arbitro` sono un solo nodo, `who:arbitro`). Un token che R non conosce (`user`, `coordinator`,
+  un ruolo locale) e un id di nucleo usato come ruolo restano come scritti. Vale per ogni `by` (triage, selezione,
+  giuria, record U e N) e per ogni token `who:` delle evidenze. I record non vengono mai riscritti: l'id canonico esiste
+  solo nella vista.
+- **X-2, un solo prefisso.** Un `BY` scritto `who:<ruolo>` non riceve un secondo prefisso: `BY user` e `BY who:user`
+  danno entrambi `who:user`, mai `who:who:user`.
+- **X-1, la chiave marcatore.** Un MANIFEST(O).json, jury.json/giuria.json o OUTCOME/ESITO json che al primo livello
+  porta la chiave marcatore di un contenitore 6.0 (`ids`, in italiano `sigle`) è rifiutato, mai raccolto come chiave
+  sconosciuta: SOURCE-ERROR (bloccante) su quella sorgente, che non dà nodi. Le altre chiavi sconosciute si raccolgono
+  come in 1.0.
 #==== swarmer.sh: file extensions/crossroads/docs/it/SKILL.md ====
 # sciame-incroci: le decisioni del progetto, e la strada per tornare indietro
 
@@ -31950,8 +35252,9 @@ import compat as C  # noqa: E402
 import jury as J  # noqa: E402
 import paths as S  # noqa: E402
 import aliases as AL  # noqa: E402
+import resolver as RS  # noqa: E402  R, the canonical role id (swarmer >=5.4, X-1)
 
-VERSION = "1.0"
+VERSION = "1.1"
 NR = "not recorded"
 PAGE_MAX = 7276      # bytes per page an agent reads, every LF included (FORMATS §6, F-3)
 L1_MAX = 1200        # bytes of the L1 card (e16), final LF included
@@ -31966,8 +35269,37 @@ STATUS_MAP = {"APPROVED": "decided", "RECOMMENDED": "recommended", "REJECTED": "
 ENGINE_DIFF = sorted((set(J.FINAL) | {"REVISION"}) ^ set(STATUS_MAP))
 
 
+MARKER_KEYS = (RS.MARKER_KEY, "sigle")   # the 6.0 container marker (D4), English and Italian dialect
+
+
+def unmarked(obj, name):
+    """X-1: a container carrying the 6.0 marker key is refused (C.Error → SOURCE-ERROR, the source is skipped), never
+    collected as an unknown key: 1.1 reads only containers written without it."""
+    for k in MARKER_KEYS:
+        if isinstance(obj, dict) and k in obj:
+            raise C.Error(f"{name}: the marker key «{k}» (a 6.0 container) is refused")
+    return obj
+
+
+def who(x):
+    """X-1, X-2: the value node of a role. One `who:` (a BY written `who:<role>` is not prefixed again), the role through
+    R (a former id gives the db id; an unknown token, `user`, `coordinator`, a local role stays as written; a core id
+    used as a role stays as written)."""
+    x = str(x)
+    x = x[4:] if x.startswith("who:") else x
+    try:
+        return "who:" + RS.canon("role", x)
+    except RS.WrongKind:
+        return "who:" + x
+
+
+def who_refs(xs):
+    """the `who:` tokens of a reference list through who(); every other token unchanged, order kept"""
+    return [who(x) if str(x).startswith("who:") else x for x in xs]
+
+
 def canon_outcome(obj):
-    return C.to_canonical(obj, C.OUTCOME_SCHEMA, "outcome", [])
+    return C.to_canonical(unmarked(obj, "outcome"), C.OUTCOME_SCHEMA, "outcome", [])
 
 
 def canon_jury(obj):
@@ -32474,7 +35806,7 @@ def seals_rows(d):
 
 def load_convening(g, d):
     mp = d / "MANIFEST.json" if (d / "MANIFEST.json").is_file() else d / "MANIFESTO.json"
-    m = C.to_canonical(read_json(mp), C.MANIFEST_SCHEMA, mp.name, [])
+    m = C.to_canonical(unmarked(read_json(mp), mp.name), C.MANIFEST_SCHEMA, mp.name, [])
     anchor = f"{m.get('name')}@{m.get('created')}"
     if anchor in g.anchor_dir:
         g.find("DUPLICATE-ANCHOR", anchor, f"two source folders: {g.anchor_dir[anchor].name}, {d.name} (second skipped)")
@@ -32511,7 +35843,7 @@ def load_convening(g, d):
         for h in hs:
             nid = f"{anchor}/{trel}#{h}"
             n = decision(nid, "triage", question=f"triage class of {h}", options=["TEST", "REFORMULATE", "OPEN", "REFUTED"],
-                         by=[f"who:{agent.group(1) if agent else 'arbiter'}"], authority="recommendation",
+                         by=[who(agent.group(1) if agent else 'arbiter')], authority="recommendation",
                          evidence=[f"{anchor}/{trel}@{str(se.get('sha256', ''))[:12]}"] if se else [],
                          time=str(se["time"]) if se and instant(se.get("time")) else NR, source_status="TRIAGE.md")
             mine = [l for l in lines if l[1] == h]
@@ -32540,7 +35872,7 @@ def load_convening(g, d):
                 ev.append(f"{anchor}/{rel}@{str(s_)[:12]}")
         nid = f"{anchor}/{srel}#select"
         n = decision(nid, "selection", question="which H# get f3", options=opts,
-                     chosen=" ".join(chosen + ([f"radical:{rad}"] if rad else [])) or NR, by=["who:coordinator"],
+                     chosen=" ".join(chosen + ([f"radical:{rad}"] if rad else [])) or NR, by=[who("coordinator")],
                      authority="user", evidence=ev, time=str(gj.get("time", NR)), source_status="MANIFEST")
         n["rejected"] = {h: NR for h in opts if h not in chosen and h != rad}
         if sel:
@@ -32621,7 +35953,13 @@ def load_jury(g, d, by_folder):
         g.find("DUPLICATE-ANCHOR", anchor, f"the same jury folder twice: {d.name} (second skipped)")
         return
     g.anchor_dir[anchor] = d
-    raw = json.loads(jb.decode("utf-8"))
+    raw = unmarked(json.loads(jb.decode("utf-8")), jp.name)
+    for op in round_files(d):           # X-1: a marked OUTCOME refuses the whole jury before any node of it
+        try:
+            ob = read_json(op)
+        except ValueError:              # unreadable: reported where 1.0 reported it, below
+            continue
+        unmarked(ob, op.name)
     j = canon_jury(raw)
     g.add({"id": anchor, "kind": "jury", "node_class": "container", "subject": str(j.get("subject", NR)), "edges": [],
            "_previous": list(j.get("previous", []) or [])})
@@ -32642,8 +35980,8 @@ def load_jury(g, d, by_folder):
                 lines_all += [(r, rel, l) for l in ls]
     final = canon_outcome(read_json(outs[-1])).get("decisions", {})
     hist = [canon_outcome(read_json(p)).get("decisions", {}) for p in outs]
-    who = sorted({f"who:{x.get('role')}" for x in j.get("jurors", []) if isinstance(x, dict) and x.get("role")} |
-                 {f"who:{j[k]}" for k in ("clerk", "rapporteur") if j.get(k)})
+    jw = sorted({who(x.get('role')) for x in j.get("jurors", []) if isinstance(x, dict) and x.get("role")} |
+                {who(j[k]) for k in ("clerk", "rapporteur") if j.get(k)})
     orel = outs[-1].name
     t_seal = seal_time(g, d, outs[-1])
     local = lambda x: f"{anchor}#{x}" if re.fullmatch(LOC, x) else x
@@ -32656,7 +35994,7 @@ def load_jury(g, d, by_folder):
             m = re.search(rf"^(?:OPTIONS|OPZIONI) {re.escape(dk)} (.+?)\s*$", props[r], re.M)
             if m: opts, otext = labels(m.group(1)), opt_texts(m.group(1))
         n = decision(nid, "jury", options=opts, chosen=label(v.get("option")) if v.get("option") else NR,
-                     by=who, authority=str(j.get("authority", NR)), source_status=st, time=t_seal or NR,
+                     by=jw, authority=str(j.get("authority", NR)), source_status=st, time=t_seal or NR,
                      evidence=[f"{anchor}/{orel}@{sha(outs[-1].read_bytes())[:12]}"],
                      history=[h.get(dk, {}).get("state", "-") for h in hist])
         n["opt_text"] = otext
@@ -32706,7 +36044,7 @@ def load_records(g, st):
             n = decision(rid, "user", question=one("QUESTION"), options=opts,
                          chosen=label(one("CHOSE")) if "CHOSE" in f else NR,
                          rationale=one("RATIONALE"), impact=words(f.get("IMPACT", [None])[0]),
-                         by=[f"who:{one('BY')}"], authority=one("AUTHORITY"), time=one("TIME"), source_status="user",
+                         by=[who(one('BY'))], authority=one("AUTHORITY"), time=one("TIME"), source_status="user",
                          evidence=words(f.get("EVIDENCE", [None])[0]),
                          depends_on=words(f.get("DEPENDS-ON", [None])[0]),
                          supersedes=words(f.get("SUPERSEDES", [None])[0]), src=[f"records/{rid}.md"])
@@ -32727,7 +36065,7 @@ def load_records(g, st):
                  "lines": sorted(f.get("LINE", [])), "src": [f"records/{rid}.md"], "edges": []}
         else:
             n = {"id": rid, "kind": "note", "node_class": "record", "about": one("ABOUT"), "time": one("TIME"),
-                 "by": [f"who:{one('BY')}"], "withdraws": sorted(f.get("WITHDRAWS", [])), "src": [f"records/{rid}.md"],
+                 "by": [who(one('BY'))], "withdraws": sorted(f.get("WITHDRAWS", [])), "src": [f"records/{rid}.md"],
                  "adds": {k: f[k] for k in ("QUESTION", "REJECTED", "RATIONALE", "IMPACT", "EVIDENCE")
                           if k in f}, "edges": []}
         if probs:
@@ -32856,6 +36194,11 @@ def derive(st, extra=(), use_git=None):
                     m = re.match(r"\(([^()]+)\) (.*)", r)
                     if m and tgt["rejected"].get(m.group(1).strip()) == NR:
                         tgt["rejected"][m.group(1).strip()] = m.group(2)
+    for n in N.values():                                         # X-1: every who: token through R
+        if "evidence" in n:
+            n["evidence"] = who_refs(n["evidence"])
+        for o, ev in n.get("opt_evidence", {}).items():
+            n["opt_evidence"][o] = who_refs(ev)
     for n in sorted(list(N.values()), key=lambda x: x["id"]):    # option nodes and edges
         if "options" not in n:
             continue
@@ -33971,7 +37314,7 @@ def main(argv=None, ctx=None):
     except FileExistsError:
         print(st.msg("record_exists", "error: this record already exists (same bytes, same id)"), file=sys.stderr)
         return 1
-    except RuntimeError as e:
+    except (RuntimeError, C.Error) as e:      # C.Error: e.g. resolver.ResolveError (a db R refuses), before any write
         print(f"error: {e}", file=sys.stderr)
         return 1
 
@@ -34075,9 +37418,9 @@ def staged(repo, *pathspec):
 #==== swarmer.sh: file extensions/crossroads/extension.json ====
 {
  "name": "crossroads",
- "version": "1.0",
+ "version": "1.1",
  "requires": {
-  "swarmer": ">=5.2",
+  "swarmer": ">=5.4",
   "extensions": {}
  },
  "commands": {
@@ -41760,7 +45103,8 @@ Limits of 1.0, declared:
 - **Python < 3.10**: not supported; the entry file exits 6 with one line.
 - **Post-edit latency**: the first `find` after an edit re-hashes the changed files; at 20 000 files the engine
   (nav.py) took 0.46 s (p90 of 27 runs, one Linux machine). Through `bash swarmer/swarmer.sh propolis find` the core's
-  start-up adds about 0.2 s (p90 0.67 s); the core is to cut it in 5.4.
+  start-up added about 0.2 s in 5.3.6 (p90 0.65 s); since swarmer 5.4 it adds about 0.05 s (p90 0.51-0.55 s
+  measured by a non-author, load 1.0-2.8, same 20 000 files); the rest is nav.py itself, to be cut in propolis 1.1.
 - **ECC 1.0.1**: its ledger names `ecc find` as the E09 fallback when `propolis find` fails, but ECC 1.0.1 ships no
   `ecc find`: there is no fallback, and propolis's exit codes stay as above.
 - **Denied files by name**: the deny list matches names; a copy of a denied file under another name, or a hard
@@ -41869,7 +45213,8 @@ Limiti della 1.0, dichiarati:
 - **Python < 3.10**: non supportato; il file d'ingresso esce con 6 e una riga.
 - **Latenza dopo una modifica**: il primo `find` dopo una modifica rifà l'hash dei file cambiati; a 20 000 file il
   motore (nav.py) ha impiegato 0,46 s (p90 di 27 prove, una macchina Linux). Con `bash swarmer/swarmer.sh propolis find`
-  l'avvio del nucleo aggiunge circa 0,2 s (p90 0,67 s); il nucleo lo ridurrà nella 5.4.
+  l'avvio del nucleo aggiungeva circa 0,2 s nella 5.3.6 (p90 0,65 s); dalla swarmer 5.4 aggiunge circa 0,05 s
+  (p90 0,51-0,55 s misurato da un non autore, carico 1,0-2,8, stessi 20 000 file); il resto è nav.py stesso, da ridurre in propolis 1.1.
 - **ECC 1.0.1**: il suo registro nomina `ecc find` come ripiego E09 quando `propolis find` fallisce, ma ECC 1.0.1 non
   ha `ecc find`: non c'è ripiego, e i codici di uscita di propolis restano quelli sopra.
 - **File negati per nome**: l'elenco dei negati confronta i nomi; una copia di un file negato con un altro nome, o un

@@ -6,8 +6,10 @@
 tool that reads `AGENTS.md` and Agent Skills — that a coordinator convenes for one request, with one of eight
 strategies. The roles are **professionals** (general skills) and **sub-professionals** (their
 specialisations), kept in one database, in English and optionally in the other languages of the skill. The whole skill — documents, database
-and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.3 adds
-the gate rules 3, which read the order of a branch's checks from the seals and tie every gate to the contract, new
+and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.4 adds
+the canonical reading of role ids (a 5.4 engine reads the ids of swarmer 6.0 and refuses, before any write,
+what it cannot read), the fast lane (`lane`) with the generalist card, the `criteria` snapshot of a contract and a
+shorter start for extension commands; 5.3 added the gate rules 3, which read the order of a branch's checks from the seals and tie every gate to the contract, new
 rounds of a branch and of the closure, the sentinels of every phase briefed by the engine and one numbering of the
 contradictions of a convening; 5.2 added optional extensions, the first of which is crossroads (the
 decisions of a project as a graph, and the way back to an upstream fork), and stricter gates for the convenings; 5.1

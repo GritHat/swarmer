@@ -31,8 +31,9 @@ import compat as C  # noqa: E402
 import jury as J  # noqa: E402
 import paths as S  # noqa: E402
 import aliases as AL  # noqa: E402
+import resolver as RS  # noqa: E402  R, the canonical role id (swarmer >=5.4, X-1)
 
-VERSION = "1.0"
+VERSION = "1.1"
 NR = "not recorded"
 PAGE_MAX = 7276      # bytes per page an agent reads, every LF included (FORMATS §6, F-3)
 L1_MAX = 1200        # bytes of the L1 card (e16), final LF included
@@ -47,8 +48,37 @@ STATUS_MAP = {"APPROVED": "decided", "RECOMMENDED": "recommended", "REJECTED": "
 ENGINE_DIFF = sorted((set(J.FINAL) | {"REVISION"}) ^ set(STATUS_MAP))
 
 
+MARKER_KEYS = (RS.MARKER_KEY, "sigle")   # the 6.0 container marker (D4), English and Italian dialect
+
+
+def unmarked(obj, name):
+    """X-1: a container carrying the 6.0 marker key is refused (C.Error → SOURCE-ERROR, the source is skipped), never
+    collected as an unknown key: 1.1 reads only containers written without it."""
+    for k in MARKER_KEYS:
+        if isinstance(obj, dict) and k in obj:
+            raise C.Error(f"{name}: the marker key «{k}» (a 6.0 container) is refused")
+    return obj
+
+
+def who(x):
+    """X-1, X-2: the value node of a role. One `who:` (a BY written `who:<role>` is not prefixed again), the role through
+    R (a former id gives the db id; an unknown token, `user`, `coordinator`, a local role stays as written; a core id
+    used as a role stays as written)."""
+    x = str(x)
+    x = x[4:] if x.startswith("who:") else x
+    try:
+        return "who:" + RS.canon("role", x)
+    except RS.WrongKind:
+        return "who:" + x
+
+
+def who_refs(xs):
+    """the `who:` tokens of a reference list through who(); every other token unchanged, order kept"""
+    return [who(x) if str(x).startswith("who:") else x for x in xs]
+
+
 def canon_outcome(obj):
-    return C.to_canonical(obj, C.OUTCOME_SCHEMA, "outcome", [])
+    return C.to_canonical(unmarked(obj, "outcome"), C.OUTCOME_SCHEMA, "outcome", [])
 
 
 def canon_jury(obj):
@@ -555,7 +585,7 @@ def seals_rows(d):
 
 def load_convening(g, d):
     mp = d / "MANIFEST.json" if (d / "MANIFEST.json").is_file() else d / "MANIFESTO.json"
-    m = C.to_canonical(read_json(mp), C.MANIFEST_SCHEMA, mp.name, [])
+    m = C.to_canonical(unmarked(read_json(mp), mp.name), C.MANIFEST_SCHEMA, mp.name, [])
     anchor = f"{m.get('name')}@{m.get('created')}"
     if anchor in g.anchor_dir:
         g.find("DUPLICATE-ANCHOR", anchor, f"two source folders: {g.anchor_dir[anchor].name}, {d.name} (second skipped)")
@@ -592,7 +622,7 @@ def load_convening(g, d):
         for h in hs:
             nid = f"{anchor}/{trel}#{h}"
             n = decision(nid, "triage", question=f"triage class of {h}", options=["TEST", "REFORMULATE", "OPEN", "REFUTED"],
-                         by=[f"who:{agent.group(1) if agent else 'arbiter'}"], authority="recommendation",
+                         by=[who(agent.group(1) if agent else 'arbiter')], authority="recommendation",
                          evidence=[f"{anchor}/{trel}@{str(se.get('sha256', ''))[:12]}"] if se else [],
                          time=str(se["time"]) if se and instant(se.get("time")) else NR, source_status="TRIAGE.md")
             mine = [l for l in lines if l[1] == h]
@@ -621,7 +651,7 @@ def load_convening(g, d):
                 ev.append(f"{anchor}/{rel}@{str(s_)[:12]}")
         nid = f"{anchor}/{srel}#select"
         n = decision(nid, "selection", question="which H# get f3", options=opts,
-                     chosen=" ".join(chosen + ([f"radical:{rad}"] if rad else [])) or NR, by=["who:coordinator"],
+                     chosen=" ".join(chosen + ([f"radical:{rad}"] if rad else [])) or NR, by=[who("coordinator")],
                      authority="user", evidence=ev, time=str(gj.get("time", NR)), source_status="MANIFEST")
         n["rejected"] = {h: NR for h in opts if h not in chosen and h != rad}
         if sel:
@@ -702,7 +732,13 @@ def load_jury(g, d, by_folder):
         g.find("DUPLICATE-ANCHOR", anchor, f"the same jury folder twice: {d.name} (second skipped)")
         return
     g.anchor_dir[anchor] = d
-    raw = json.loads(jb.decode("utf-8"))
+    raw = unmarked(json.loads(jb.decode("utf-8")), jp.name)
+    for op in round_files(d):           # X-1: a marked OUTCOME refuses the whole jury before any node of it
+        try:
+            ob = read_json(op)
+        except ValueError:              # unreadable: reported where 1.0 reported it, below
+            continue
+        unmarked(ob, op.name)
     j = canon_jury(raw)
     g.add({"id": anchor, "kind": "jury", "node_class": "container", "subject": str(j.get("subject", NR)), "edges": [],
            "_previous": list(j.get("previous", []) or [])})
@@ -723,8 +759,8 @@ def load_jury(g, d, by_folder):
                 lines_all += [(r, rel, l) for l in ls]
     final = canon_outcome(read_json(outs[-1])).get("decisions", {})
     hist = [canon_outcome(read_json(p)).get("decisions", {}) for p in outs]
-    who = sorted({f"who:{x.get('role')}" for x in j.get("jurors", []) if isinstance(x, dict) and x.get("role")} |
-                 {f"who:{j[k]}" for k in ("clerk", "rapporteur") if j.get(k)})
+    jw = sorted({who(x.get('role')) for x in j.get("jurors", []) if isinstance(x, dict) and x.get("role")} |
+                {who(j[k]) for k in ("clerk", "rapporteur") if j.get(k)})
     orel = outs[-1].name
     t_seal = seal_time(g, d, outs[-1])
     local = lambda x: f"{anchor}#{x}" if re.fullmatch(LOC, x) else x
@@ -737,7 +773,7 @@ def load_jury(g, d, by_folder):
             m = re.search(rf"^(?:OPTIONS|OPZIONI) {re.escape(dk)} (.+?)\s*$", props[r], re.M)
             if m: opts, otext = labels(m.group(1)), opt_texts(m.group(1))
         n = decision(nid, "jury", options=opts, chosen=label(v.get("option")) if v.get("option") else NR,
-                     by=who, authority=str(j.get("authority", NR)), source_status=st, time=t_seal or NR,
+                     by=jw, authority=str(j.get("authority", NR)), source_status=st, time=t_seal or NR,
                      evidence=[f"{anchor}/{orel}@{sha(outs[-1].read_bytes())[:12]}"],
                      history=[h.get(dk, {}).get("state", "-") for h in hist])
         n["opt_text"] = otext
@@ -787,7 +823,7 @@ def load_records(g, st):
             n = decision(rid, "user", question=one("QUESTION"), options=opts,
                          chosen=label(one("CHOSE")) if "CHOSE" in f else NR,
                          rationale=one("RATIONALE"), impact=words(f.get("IMPACT", [None])[0]),
-                         by=[f"who:{one('BY')}"], authority=one("AUTHORITY"), time=one("TIME"), source_status="user",
+                         by=[who(one('BY'))], authority=one("AUTHORITY"), time=one("TIME"), source_status="user",
                          evidence=words(f.get("EVIDENCE", [None])[0]),
                          depends_on=words(f.get("DEPENDS-ON", [None])[0]),
                          supersedes=words(f.get("SUPERSEDES", [None])[0]), src=[f"records/{rid}.md"])
@@ -808,7 +844,7 @@ def load_records(g, st):
                  "lines": sorted(f.get("LINE", [])), "src": [f"records/{rid}.md"], "edges": []}
         else:
             n = {"id": rid, "kind": "note", "node_class": "record", "about": one("ABOUT"), "time": one("TIME"),
-                 "by": [f"who:{one('BY')}"], "withdraws": sorted(f.get("WITHDRAWS", [])), "src": [f"records/{rid}.md"],
+                 "by": [who(one('BY'))], "withdraws": sorted(f.get("WITHDRAWS", [])), "src": [f"records/{rid}.md"],
                  "adds": {k: f[k] for k in ("QUESTION", "REJECTED", "RATIONALE", "IMPACT", "EVIDENCE")
                           if k in f}, "edges": []}
         if probs:
@@ -937,6 +973,11 @@ def derive(st, extra=(), use_git=None):
                     m = re.match(r"\(([^()]+)\) (.*)", r)
                     if m and tgt["rejected"].get(m.group(1).strip()) == NR:
                         tgt["rejected"][m.group(1).strip()] = m.group(2)
+    for n in N.values():                                         # X-1: every who: token through R
+        if "evidence" in n:
+            n["evidence"] = who_refs(n["evidence"])
+        for o, ev in n.get("opt_evidence", {}).items():
+            n["opt_evidence"][o] = who_refs(ev)
     for n in sorted(list(N.values()), key=lambda x: x["id"]):    # option nodes and edges
         if "options" not in n:
             continue
@@ -2052,7 +2093,7 @@ def main(argv=None, ctx=None):
     except FileExistsError:
         print(st.msg("record_exists", "error: this record already exists (same bytes, same id)"), file=sys.stderr)
         return 1
-    except RuntimeError as e:
+    except (RuntimeError, C.Error) as e:      # C.Error: e.g. resolver.ResolveError (a db R refuses), before any write
         print(f"error: {e}", file=sys.stderr)
         return 1
 

@@ -3,6 +3,9 @@
  "cores": [
   {
    "id": "teorico",
+   "former": [
+    "theory"
+   ],
    "texts": {
     "it": {
      "name": "teorico e formale"
@@ -14,6 +17,9 @@
   },
   {
    "id": "modelli",
+   "former": [
+    "ai-models"
+   ],
    "texts": {
     "it": {
      "name": "IA e modelli"
@@ -25,6 +31,9 @@
   },
   {
    "id": "sperimentale",
+   "former": [
+    "experiments"
+   ],
    "texts": {
     "it": {
      "name": "sperimentale e delle misure"
@@ -36,6 +45,7 @@
   },
   {
    "id": "software",
+   "former": [],
    "texts": {
     "it": {
      "name": "software e sistemi"
@@ -47,6 +57,9 @@
   },
   {
    "id": "conoscenza",
+   "former": [
+    "knowledge"
+   ],
    "texts": {
     "it": {
      "name": "conoscenza e comunicazione"
@@ -58,6 +71,9 @@
   },
   {
    "id": "decisione",
+   "former": [
+    "design-decision"
+   ],
    "texts": {
     "it": {
      "name": "progetto e decisione"
@@ -69,6 +85,9 @@
   },
   {
    "id": "critico",
+   "former": [
+    "critical"
+   ],
    "texts": {
     "it": {
      "name": "critico e divergente"
@@ -80,6 +99,9 @@
   },
   {
    "id": "percezione",
+   "former": [
+    "perception-estimation"
+   ],
    "texts": {
     "it": {
      "name": "percezione, stima e movimento"

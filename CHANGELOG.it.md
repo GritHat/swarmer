@@ -2,6 +2,54 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.4.0
+
+La versione lettrice degli identificativi inglesi, e incroci 1.1. Legge entrambe le grafie di ogni ruolo e nucleo
+(l'id italiano della 5.x e il suo `former` inglese) e scrive esattamente ciò che scrive la 5.3: nessun id scritto da
+un'installazione cambia. Costruita e verificata nelle convocazioni del laboratorio swarmer-54-baseline, -build, -merge,
+-verify (chiusa) e -finish.
+
+### Novità
+- **Un risolutore** (`engine/resolver.py`): ogni ruolo e nucleo è letto da una sola funzione con il controllo del tipo;
+  ogni voce del database porta `former`, l'id inglese che scriverà la 6.0. Cancelli, giurie, controfirme, sentinelle e
+  il `who:` di incroci confrontano id canonici, quindi un contenitore scritto con l'una o l'altra grafia si legge uguale.
+- **Rifiuti prima di ogni scrittura**: `installa`, `aggiorna` e `rigenera` rifiutano una sorgente il cui
+  `requires.swarmer` è più nuovo del motore, un'estensione attiva il cui requisito non è soddisfatto e un contenitore
+  marcato `"ids": 2` (scritto dalla 6.0). Una carta locale con il nome di un id `former` è rifiutata; una sovrascrittura
+  con lo stesso id rigenera come nella 5.3.
+- **La corsia rapida** (`convene.py lane check|record`, alias `corsia`) per le piccole correzioni: prefiltro, un record
+  dell'utente che nomina il diff esatto, al massimo 40 righe, un punto di ritorno e un registro dei debiti; non scrive mai
+  un verdetto, un cancello o un sigillo.
+- **`convene.py criteria`** (alias `criteri`): un'istantanea dei criteri per ramo con le righe `Supersedes:` (solo
+  correttezza).
+- **Disciplina dei costi nei cancelli**: il PREDICTIONS.md di un giro di replica fissa metrica, pesi e un controllo con la
+  stessa regola prima di ogni esecuzione; `seal` rifiuta un REVISION.md sigillato prima delle controprove del giro.
+- **La carta `generalist`**: un ruolo semplice senza personaggio, per i lavori rapidi e la corsia rapida.
+- **incroci 1.1**: `who:` letto dal risolutore; le chiavi di marcatura sono rifiutate invece che raccolte; `BY user` si
+  scrive una volta sola (niente più `who:who:user`). Richiede swarmer 5.4.
+- **Avvio più rapido**: `sciame.sh` aggiunge circa 0,05 s prima di un comando del motore invece di circa 0,2 s.
+
+### Corretti
+- Python 3.8: un'unione di dizionari in `conditions` faceva fallire `gate --verify` sulle convocazioni con un emendamento
+  (K-007 della 5.3).
+- Il ritiro non perde più un giornale quando due ritiri cadono nello stesso secondo (K-006); il database è scritto con
+  un a capo finale, quindi un'installazione dal pacchetto è uguale a una dalla sorgente (K-008).
+
+### Cambiati, dichiarati
+- Il `generalist` entra nei sorteggi delle sentinelle e nella squadra f1 delle convocazioni `full`: con lo stesso seme
+  una convocazione può sorteggiare una sentinella diversa dalla 5.3 (19 fixture del laboratorio per lingua).
+- Unicode nelle espressioni nuove: le righe dei costi e l'impronta della corsia sono più rigorose; la divisione in parole
+  del risolutore legge gli spazi Unicode; `Countersigns:` accetta solo uno spazio o una tabulazione ASCII.
+
+### Limiti noti
+- `propoli trova` tramite `sciame.sh` dopo una modifica a 20 000 file: p90 0,51-0,55 s (carico 1,0-2,8); il resto è il
+  motore di propolis, da ridurre in propolis 1.1.
+- `tests` conta come superata una suite saltata (test_engine531_diff senza la cronologia git, test_open54 senza le sue
+  fixture, la parte Python 3.8 di test_engine532 quando python3.8 non è nel PATH): un terzo stato arriva nella 5.5.
+- `gate --verify` controlla solo l'ultimo giro di un ramo; i cancelli dei giri precedenti non sono riverificati (5.5).
+- Il comando di riparazione stampato per due cartelle dell'arbitro (P04) è per sh e non fa nulla se la destinazione
+  esiste (5.5).
+
 ## 5.3.6
 
 Una versione che porta swarmer-propolis 1.0. Compatibile all'indietro: nessun cambiamento dei cancelli, dei manifesti o

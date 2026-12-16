@@ -238,10 +238,10 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.3.6", plugin.get("version") == "5.3.6", plugin.get("version"))
+    check("version: plugin.json is 5.4.0", plugin.get("version") == "5.4.0", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.3.6, then 5.3.5", heads[:2] == ["5.3.6", "5.3.5"], heads[:3])
+        check(f"version: {name} opens with 5.4.0, then 5.3.6", heads[:2] == ["5.4.0", "5.3.6"], heads[:3])
 
 
 def main():

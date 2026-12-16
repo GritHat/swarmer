@@ -1,4 +1,4 @@
-# swarmer: the universal agent swarm for coding agents (version 5.3)
+# swarmer: the universal agent swarm for coding agents (version 5.4)
 
 A swarm of specialist professionals and sub-professionals, which a coordinator convenes for a request with
 one of eight strategies. The coordinator is the session of the coding agent open in the project (Claude Code, Codex,

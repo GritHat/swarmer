@@ -170,6 +170,58 @@ SITES = [
 # Sites whose 5.3.0 output for a non-ASCII digit is a warning, and whose 5.3.1 refusal may be a warning too.
 WARN_OK = {"unallocated"}
 
+# The regex items 5.4 adds to engine/ (class «new54»): the 5.3.0 rule above does not judge them (5.3.0 had no such
+# function), so they are claimed here, by (file, function, fragments) as SITES, and judged by the 5.4 rule: an item that
+# reads a class (\d \w \s \S \b \D \W \B) carries re.ASCII, or sits as a literal in a call that does, or is named in
+# UNICODE54 with its reason. A 5.4 regex that is neither fails the check, as a loose item does.
+SITES54 = [
+    ("N1 the lane's module regexes", "convene.py", "<module>",
+     ("_LANE_", "@@ -(", "^ {0,3}(?:#|[-*+]", "[A-Za-z0-9._@+-]", "(?:GATE|CANCELLO)_", "limit|guarant"), "new54", None),
+    ("N2 SUPERSEDES_RE", "convene.py", "<module>", ("Supersedes|Sostituisce",), "new54", None),
+    ("N3 _COUNTERSIGNS", "convene.py", "<module>", ("Countersigns:",), "new54", None),
+    ("N4 _crit_marks", "convene.py", "_crit_marks", ("[0-9]+",), "new54", None),
+    ("N5 _lane_files", "convene.py", "_lane_files", ("index [0-9a-f]", "old mode|new mode"), "new54", None),
+    ("N6 _lane_layout_only", "convene.py", "_lane_layout_only", ("^ {0,3}",), "new54", None),
+    ("N7 conditions", "convene.py", "conditions", ("line_rx = ", "{{0,3}}", "re.escape(x.split"), "new54", None),
+    ("N8 cost_checks", "convene.py", "cost_checks", ("re.escape(a)", "[ \\t]*\\S"), "new54", None),
+    ("N9 criteria", "convene.py", "criteria", ("[A-Za-z0-9_.-]+",), "new54", None),
+    ("N10 criteria_items", "convene.py", "criteria_items", ("Supersedes|Sostituisce",), "new54", None),
+    ("N11 lane", "convene.py", "lane", ("U-[0-9a-f]{12}", "[0-9a-f]{40}", "^BY[ \\t]+user", "^KIND[ \\t]+user",
+                                        "{digest}"), "new54", None),
+    ("N12 revision_order_refusal", "convene.py", "revision_order_refusal", ("H-\\d{3}",), "new54", None),
+    ("N13 resolver _ID_RE", "resolver.py", "<module>", ("^[a-z][a-z0-9]*",), "new54", None),
+    ("N14 resolver _words", "resolver.py", "_words", ("^\\| `([a-z-]+)`",), "new54", None),
+    ("N15 _requires_level", "swarmer.py", "_requires_level", ("[0-9]+\\.[0-9]+",), "new54", None),
+]
+# 5.4 items that read a Unicode class without re.ASCII, named one by one (H-004 f4, ruling C-R3: a K#, measured, not
+# patched in the test round). A new one fails the check until it is flagged or named here.
+UNICODE54 = {
+    ("convene.py", "<module>", "SUPERSEDES_RE"): "\\S+ before the hex digest: a non-ASCII space is not a separator",
+    ("convene.py", "<module>", "Supersedes|Sostituisce):[ \\t]*(\\S+)"): "the same pattern, as a call",
+    ("convene.py", "<module>", "_COUNTERSIGNS"): "\\s* around the digest: a Unicode space is accepted (ATTACK A4)",
+    ("convene.py", "<module>", "Countersigns:\\s*"): "the same pattern, as a call",
+    ("convene.py", "cost_checks", "[ \\t]*\\S"): "\\S after an alias: any non-space, Unicode included",
+    ("convene.py", "lane", "{digest}"): "\\b around a 64-hex digest: \\b is Unicode-aware",
+    ("resolver.py", "_words", "\\s*$"): "\\s* before the end of a table row",
+}
+CLASS54 = re.compile(r"\\[dwsSbDWB]")
+
+
+def unicode54(changed: list, sites54=SITES54) -> tuple[list, list]:
+    """(flagged, named): the new54 items that read a class without re.ASCII, and those of them named in UNICODE54."""
+    items = [(f, w, t) for side, f, w, t in changed if side == "new" and not claimed((side, f, w, t))
+             and claimed((side, f, w, t), sites54)]
+    calls = [(f, w, t) for f, w, t in items if "re." in t]
+    flagged = []
+    for f, w, t in items:
+        if not CLASS54.search(t) or "re.ASCII" in t:
+            continue
+        if "re." not in t and any(cf == f and cw == w and t in ct and "re.ASCII" in ct for cf, cw, ct in calls):
+            continue   # a literal inside a call with re.ASCII
+        flagged.append((f, w, t))
+    named = [x for x in flagged if any(k[0] == x[0] and k[1] == x[1] and k[2] in x[2] for k in UNICODE54)]
+    return flagged, named
+
 
 # --------------------------------------------------------------------------------------------------------------------
 # The static part: the regexes that changed between the two sources.
@@ -668,6 +720,54 @@ def old_engine(tmp: Path) -> Path | None:
     return d
 
 
+S1_DIGITS = {"arabic-indic": "٣", "fullwidth": "３", "devanagari": "३"}
+
+
+def s1_child(engine: str, out: str):
+    """S-1 (H-004 f4): the three 5.4 sites that read \\d, run in the 5.4 engine: a non-ASCII digit matches none (a
+    refusal or a non-match), the ASCII controls match; the lane verdict of a reflow onto a digit marker is recorded,
+    and the A4 probe (a Countersigns line with U+00A0 before a correct digest) is recorded, not judged."""
+    sys.path.insert(0, engine)
+    import convene as CV
+    src = (Path(engine) / "convene.py").read_text(encoding="utf-8")
+    h_site = 're.fullmatch(r"H-\\d{3}", parts[1], re.ASCII)' in src
+    r = {"h_site_present": h_site, "wide_match": [], "ascii_miss": [], "lane": {}}
+    for name, c in list(S1_DIGITS.items()) + [("ascii", "3")]:
+        hits = {"_LANE_MARK": bool(CV._LANE_MARK.match(f"{c}. copies")),
+                "_LANE_HUNK": bool(CV._LANE_HUNK.match(f"@@ -{c},1 +{c},1 @@")),
+                "H-ddd": bool(re.fullmatch(r"H-\d{3}", f"H-00{c}", re.ASCII)) if h_site else None}
+        for k, v in hits.items():
+            if name == "ascii" and not v:
+                r["ascii_miss"].append(k)
+            if name != "ascii" and v:
+                r["wide_match"].append(f"{k} {name}")
+        old, new = "# T\n\n## Usage\n\nWe keep {c}. copies\nof the notes.\n", "# T\n\n## Usage\n\nWe keep\n{c}. copies of the notes.\n"
+        d = ("--- a/docs/G.md\n+++ b/docs/G.md\n@@ -1,6 +1,6 @@\n" + "".join(f"-{x}\n" for x in old.format(c=c).splitlines())
+             + "".join(f"+{x}\n" for x in new.format(c=c).splitlines()))
+        r["lane"][name] = CV.lane_prefilter(d)[0]
+    r["silent_pass"] = [n for n in S1_DIGITS if r["lane"][n] == "auto" and r["lane"]["ascii"] != "auto"]
+    r["a4_countersigns_nbsp"] = bool(CV._COUNTERSIGNS.match("Countersigns: " + "a" * 64))
+    Path(out).write_text(json.dumps(r, ensure_ascii=True), encoding="utf-8")
+
+
+def s1_probes(engine: Path, tmp: Path) -> dict:
+    d = tmp / "s1"
+    d.mkdir()
+    before = sorted(str(p) for p in d.rglob("*"))
+    out = tmp / "s1.json"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    p = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--s1", str(engine), str(out)],
+                       capture_output=True, text=True, timeout=120, env=env, cwd=str(d))
+    if p.returncode != 0 or not out.is_file():
+        return {"ok": False, "rc": p.returncode, "err": (p.stdout + p.stderr)[-400:]}
+    r = json.loads(out.read_text(encoding="utf-8"))
+    r["files_changed"] = sorted(str(x) for x in d.rglob("*")) != before
+    r["ok"] = (r["h_site_present"] and not r["wide_match"] and not r["ascii_miss"] and not r["files_changed"])
+    print(f"S-1 record: lane verdicts {r['lane']}; non-ASCII reflow judged auto where ASCII is not: "
+          f"{r['silent_pass'] or 'none'}; A4 Countersigns with U+00A0 accepted: {r['a4_countersigns_nbsp']}")
+    return r
+
+
 def run_child(engine: Path, out: Path, tmp: Path) -> tuple[int, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
     env["TMPDIR"] = str(tmp)
@@ -680,6 +780,9 @@ def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--child":
         child(sys.argv[2], sys.argv[3])
         return
+    if len(sys.argv) == 4 and sys.argv[1] == "--s1":
+        s1_child(sys.argv[2], sys.argv[3])
+        return
     # --engine DIR: another 5.3.1 engine in place of SOURCE/engine (the evidence of a fix, failing before it)
     new = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 and sys.argv[1] == "--engine" else SOURCE / "engine"
     with tempfile.TemporaryDirectory() as t:
@@ -691,9 +794,20 @@ def main():
             sys.exit(0)
         # the static part: every changed regex is a site, and every site names one
         changed = changed_regexes(old, new)
-        loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed if not claimed((side, f, w, x))]
+        loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed
+                 if not claimed((side, f, w, x)) and not claimed((side, f, w, x), SITES54)]
         check(f"every regex the 5.3.1 diff changed in engine/ is a site of this test ({len(changed)} changed items, "
-              f"{len(SITES)} sites)", changed and not loose, loose)
+              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4)", changed and not loose, loose)
+        named54 = {s[0] for item in changed for s in SITES54 if s[0] in claimed(item, SITES54)}
+        check("every 5.4 site names a changed regex", named54 == {s[0] for s in SITES54},
+              sorted({s[0] for s in SITES54} - named54))
+        flagged, named = unicode54(changed)
+        check(f"every 5.4 regex that reads \\d \\w \\s \\S or \\b carries re.ASCII or is named ({len(flagged)} "
+              f"without it, {len(named)} named in UNICODE54)", len(flagged) == len(named),
+              [x for x in flagged if x not in named])
+        s1 = s1_probes(new, tmp)
+        check("S-1: the 5.4 digit sites (_LANE_MARK, _LANE_HUNK, H-\\d{3}) match no non-ASCII digit, match the ASCII "
+              "controls, and change no file", s1.get("ok") is True, s1)
         named = {s[0] for item in changed for s in SITES if s[0] in claimed(item)}
         static = {s[0] for s in SITES if s[3]}
         check("every site of this test with a fragment names a changed regex (the others read one: V2b, J7; or are "

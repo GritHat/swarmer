@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.3
+#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.4
 #: (Claude Code, Codex, Antigravity, Gemini CLI, and every tool that reads AGENTS.md and Agent Skills)
 #:
 #: One file: the swarm's documents, its database of professionals and its engine, plus the commands to install
@@ -193,7 +193,10 @@ find_install() {
         SWARM_DIR="$(folder_from_config "$ROOT_DIR" "$want")" || exit 1
     elif is_install "$here"; then
         ROOT_DIR="$(cd "$here/$(cat "$here/$(first_in "$here" "${ROOT_FILES[@]}")")" && pwd -P)"
-        SWARM_DIR="$(python3 -I -B -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$ROOT_DIR")"
+        case "$here" in   # 5.4 (P-1): the relative path without a python start-up when the folder is inside the root
+            "$ROOT_DIR"/?*) SWARM_DIR="${here#"$ROOT_DIR"/}" ;;
+            *) SWARM_DIR="$(python3 -I -B -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$ROOT_DIR")" ;;
+        esac
     else
         ROOT_DIR="$PWD"
         SWARM_DIR="$(folder_from_config "$ROOT_DIR" "$want")" || exit 1
@@ -276,7 +279,10 @@ main() {
         *)
             need_python
             [ -f "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" ] || fail "$(msg sh_not_installed root "$ROOT_DIR")"
-            exec python3 -I -B "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" --swarm "$ROOT_DIR/$SWARM_DIR" "$command" "$@" ;;
+            # 5.4 (P-1): extensions.py runs an extension command itself and hands every other command to swarmer.py
+            local entry="$ROOT_DIR/$SWARM_DIR/engine/extensions.py"
+            [ -f "$entry" ] || entry="$ROOT_DIR/$SWARM_DIR/engine/swarmer.py"
+            exec python3 -I -B "$entry" --swarm "$ROOT_DIR/$SWARM_DIR" "$command" "$@" ;;
     esac
 }
 

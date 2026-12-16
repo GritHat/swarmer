@@ -47,7 +47,8 @@ import professionals as P  # noqa: E402
 # and `convene --help` read it from here; plugin.json (N.M.patch, the package) and the documents agree with it, as
 # tests/test_robustness.py checks. N.M: the form of a database entry's «since version» and of an extension's
 # requirement.
-VERSION = "5.3"
+VERSION = "5.4"
+GENERALIST = "generalist"   # 5.4 (C-1): the card whose agent file carries no shared «rules in brief» (professionals.GENERALIST_ID)
 STRATEGIES = P.STRATEGIES
 # The costly strategies start only on an explicit request of the user.
 ONLY_USER = {"full", "plenary"}
@@ -335,6 +336,8 @@ def with_translations(d: dict, swarm: Path, lang: str) -> tuple[dict, list[str]]
     for v in d["entries"]:
         texts = dict(v.get("texts", {}))
         o = local.get(v.get("id"))
+        if o is None:   # 5.4 (R-7, M10): a translation kept under a «former» id of the entry (the id 6.0 writes)
+            o = next((local[f] for f in (v.get("former") or []) if f in local), None)
         if o and (o[1] or lang not in texts):
             texts[lang] = o[0]
         if lang not in texts and v.get("status", "active") == "active":
@@ -380,6 +383,15 @@ def catalog(swarm: Path, root: Path, lang: str, extensions=None) -> dict:
     targets = targets_of(root)
     local_file = S.local_agents_file(root, swarm)
     locals_ = P.local_cards(local_file)
+    # 5.4 (R-5, M1 as narrowed by ACT D3): a local card whose id is a new id of swarmer 6.0 (a «former» of an entry,
+    # not an id of this database) is refused before any write; a same-id override stays as in 5.3
+    later = {f: v["id"] for v in d["entries"] for f in (v.get("former") or [])}
+    db_ids = {v["id"] for v in d["entries"]}
+    bad = sorted(x for x in locals_ if x in later and x not in db_ids)
+    if bad:
+        raise Error("\n".join(f"the local card «{prefix}-{x}» ({local_file}) has the id the role «{later[x]}» takes in "
+                              f"swarmer 6.0: rename the card (for instance «{x}-local», or «{later[x]}» for the same "
+                              "override), then regenerate: nothing was written" for x in bad))
     rules = pre["rules-in-short"]
     roles = []
     for v in P.ordered(d):
@@ -403,7 +415,7 @@ def catalog(swarm: Path, root: Path, lang: str, extensions=None) -> dict:
     core_names["local"] = t.get("local_core", "local")
     for r in roles:
         r["description"] = description(dict(r, core=core_names.get(r["core"], r["core"]).lower()), t, prefix)
-        r["prompt"] = role_prompt(r, rules, t)
+        r["prompt"] = role_prompt(r, None if r["id"] == GENERALIST and r["origin"] == "generic" else rules, t)
     table = profiles(pipe["profiles"], ids)
     fingerprint = hashlib.sha256(json.dumps([d["entries"], d["cores"], sorted(texts.items()),
                                              [(r["id"], r["card"]) for r in roles if r["origin"] != "generic"]]
@@ -454,9 +466,12 @@ def description(r: dict, t: dict, prefix: str) -> str:
     return f"{r['name']}: {r['short']}{kind} {fmt(t.get('description_tail', ''), core=r['core'])}"
 
 
-def role_prompt(r: dict, rules: str, t: dict) -> str:
-    return (fmt(t.get("role_prompt", ""), name=r["name"], n=r["n"], short=r["short"])
-            + f"\n\n{rules}\n\n## {t.get('your_card', 'your_card')}\n\n{r['card']}\n")
+def role_prompt(r: dict, rules, t: dict) -> str:
+    """The agent file's text; `rules` None (5.4, C-1: the generalist card) leaves out the shared «rules in brief»."""
+    head = fmt(t.get("role_prompt", ""), name=r["name"], n=r["n"], short=r["short"])
+    if rules is None:
+        return head + f"\n\n## {t.get('your_card', 'your_card')}\n\n{r['card']}\n"
+    return head + f"\n\n{rules}\n\n## {t.get('your_card', 'your_card')}\n\n{r['card']}\n"
 
 
 def adapt(data: dict, text: str) -> str:
@@ -477,7 +492,20 @@ def adapt(data: dict, text: str) -> str:
 
 def model(data: dict, r: dict) -> str:
     m = data["models"]
-    return m.get(r["id"]) or m.get(r["core"]) or m.get("*") or "inherit"
+    hit = m.get(r["id"]) or m.get(r["core"])
+    if not hit and any(k != "*" for k in m):   # 5.4 (R-2): a key spelled by a «former» id names the same role or core
+        import resolver as RS
+        for k, v in sorted(m.items()):
+            if k == "*":
+                continue
+            for kind, want in (("role", r["id"]), ("core", r["core"])):
+                try:
+                    c = RS.canon(kind, k)
+                except C.Error:
+                    continue
+                if c == want and c != k:
+                    hit = hit or v
+    return hit or m.get("*") or "inherit"
 
 
 def toml_string(s: str) -> str:

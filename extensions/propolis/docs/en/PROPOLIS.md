@@ -35,7 +35,8 @@ Limits of 1.0, declared:
 - **Python < 3.10**: not supported; the entry file exits 6 with one line.
 - **Post-edit latency**: the first `find` after an edit re-hashes the changed files; at 20 000 files the engine
   (nav.py) took 0.46 s (p90 of 27 runs, one Linux machine). Through `bash swarmer/swarmer.sh propolis find` the core's
-  start-up adds about 0.2 s (p90 0.67 s); the core is to cut it in 5.4.
+  start-up added about 0.2 s in 5.3.6 (p90 0.65 s); since swarmer 5.4 it adds about 0.05 s (p90 0.51-0.55 s
+  measured by a non-author, load 1.0-2.8, same 20 000 files); the rest is nav.py itself, to be cut in propolis 1.1.
 - **ECC 1.0.1**: its ledger names `ecc find` as the E09 fallback when `propolis find` fails, but ECC 1.0.1 ships no
   `ecc find`: there is no fallback, and propolis's exit codes stay as above.
 - **Denied files by name**: the deny list matches names; a copy of a denied file under another name, or a hard

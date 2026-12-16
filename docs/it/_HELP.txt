@@ -33,6 +33,10 @@ COMANDI (bash sciame/sciame.sh <comando>; fra parentesi il nome inglese, che val
                                disponibili; --aggiungi ne attiva una (la sua skill, i suoi documenti, il suo blocco in
                                ogni skill di strategia), --togli la disattiva (la sua cartella di stato resta, è del
                                progetto)
+  corsia (lane) check|record DIFF [--user U-… --pin COMMIT]  la corsia rapida (convene.py lane): check dice auto,
+                               user o convene per un diff; record ne iscrive uno ammesso nel registro dei debiti;
+                               mai un verdetto, un cancello o un sigillo
+  criteri (criteria) CONVOCAZIONE  i criteri vivi e sostituiti del contratto di una convocazione (convene.py criteria)
 
 Le opzioni abbreviate non si accettano più: si scrivono per intero. I nomi inglesi dei comandi e delle opzioni
 (install, update, --folder, …) valgono anche qui; sciame.sh passa a swarmer.sh, che contiene tutto.

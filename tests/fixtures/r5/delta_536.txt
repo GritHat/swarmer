@@ -1,0 +1,13 @@
+# R-5 same-id override delta of swarmer 5.3.6 @ 24a9b09 (U-7f7d82d48183), made by H-004 f4 r5_delta.py, twice, byte-equal; sha256 e9e3e5b975954ab0ccb091bf44f80e89528def8ee0de26ebaae4c80b5a00e26f
+.claude/agents/swarmer-arbitro.md	F:bca8b855fc0e7c7ed83119b49dc6e22cc8e10796e1a772d8e77f272ae824ca00
+.claude/skills/swarmer-classic/SKILL.md	changed
+.claude/skills/swarmer-expert/SKILL.md	changed
+.claude/skills/swarmer-fan-out/SKILL.md	changed
+.claude/skills/swarmer-full/SKILL.md	changed
+.claude/skills/swarmer-jury/SKILL.md	changed
+.claude/skills/swarmer-light-jury/SKILL.md	changed
+.claude/skills/swarmer-plenary/SKILL.md	changed
+.claude/skills/swarmer-single/SKILL.md	changed
+.claude/skills/swarmer/SKILL.md	changed
+swarmer/VERSION	changed
+swarmer/catalog.json	changed

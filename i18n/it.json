@@ -95,6 +95,7 @@
  "build_not_up_to_date": "{path}: NON aggiornato: costruisci",
  "jury_line": "{decision}: {state}{extra} — sì {yes}/{n} — {option}",
  "jury_regressive": " (revisione regressiva scartata: sì del giro {yes}/{n})",
+ "jury_marker_giuria": "{file}: la chiave «{marker}» segna un contenitore della generazione 2 degli identificativi, che questo sciame non legge in un {file}; nulla è stato scritto",
  "requests_line": "{role}: {requests} richieste, {convenings} convocazioni, {requesters} richiedenti — {verdict}",
  "requests_to_create": "DA CREARE",
  "requests_below": "sotto la soglia",
@@ -240,6 +241,12 @@
   ],
   "extensions": [
    "estensioni"
+  ],
+  "criteria": [
+   "criteri"
+  ],
+  "lane": [
+   "corsia"
   ]
  },
  "options": {
