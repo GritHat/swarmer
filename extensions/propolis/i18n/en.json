@@ -1,0 +1,39 @@
+{
+ "skill_names": {
+  "propolis": "propolis"
+ },
+ "skill_description": {
+  "propolis": "Navigation over the unchanged files: find, show, map, check."
+ },
+ "skill_arguments": {
+  "propolis": "find|show|map|check ..."
+ },
+ "help": "EXTENSION propolis: navigation over the unchanged files (opt-in) and the L-id chooser\n  propolis <command>           find | show | map | check | audit | refresh | why | index | trace | codec\n                               | measure | block | purge | choose (`propolis --help`)\n",
+ "stale": "STALE: the file changed, run find again",
+ "commands": {
+  "propolis": [],
+  "find": [],
+  "show": [],
+  "map": [],
+  "check": [],
+  "index": [],
+  "trace": [],
+  "codec": [],
+  "measure": [],
+  "block": [],
+  "audit": [],
+  "why": [],
+  "purge": [],
+  "refresh": [],
+  "choose": []
+ },
+ "options": {
+  "--cold": [],
+  "--lint": []
+ },
+ "files": {
+  "propolis": "propolis",
+  "PROPOLIS.md": "PROPOLIS.md",
+  "PROPOLIS_FORMATS.md": "PROPOLIS_FORMATS.md"
+ }
+}

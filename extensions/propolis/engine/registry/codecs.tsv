@@ -1,0 +1,4 @@
+# propolis codecs; fields: tag, version, decoder_sha256, record_type
+us1	1	d229999db4d6121fd0e11112baf6e463808aab40113c7e5971aa8161220650db	usage.jsonl
+us2	2	7518a70a04ea094a91843bf786af7a2d4e4d7ab058e145117e8c83bba441d7c7	usage.jsonl
+us3	3	4d0c25a1a6090a4346d158f4908d5c25b5a5de1d3af5d778abf544d2910e6a39	usage.jsonl

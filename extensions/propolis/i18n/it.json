@@ -1,0 +1,67 @@
+{
+ "skill_names": {
+  "propolis": "propolis"
+ },
+ "skill_description": {
+  "propolis": "Navigazione sui file invariati: find, show, map, check."
+ },
+ "skill_arguments": {
+  "propolis": "find|show|map|check ..."
+ },
+ "help": "ESTENSIONE propoli (propolis): navigazione sui file invariati (opzionale) e il selettore L-id\n  propoli (propolis) <comando>  trova (find) | mostra (show) | mappa (map) | controlla (check)\n                               | verifica (audit) | refresh | perche (why) | indicizza (index)\n                               | traccia (trace) | codec | misura (measure) | blocco (block) | svuota (purge)\n                               | scegli (choose) (`propoli --help`)\n",
+ "stale": "NON AGGIORNATO: il file è cambiato, rifai find",
+ "commands": {
+  "propolis": [
+   "propoli"
+  ],
+  "find": [
+   "trova"
+  ],
+  "show": [
+   "mostra"
+  ],
+  "map": [
+   "mappa"
+  ],
+  "check": [
+   "controlla"
+  ],
+  "index": [
+   "indicizza"
+  ],
+  "trace": [
+   "traccia"
+  ],
+  "codec": [],
+  "measure": [
+   "misura"
+  ],
+  "block": [
+   "blocco"
+  ],
+  "audit": [
+   "verifica"
+  ],
+  "why": [
+   "perche"
+  ],
+  "purge": [
+   "svuota"
+  ],
+  "refresh": [],
+  "choose": [
+   "scegli"
+  ]
+ },
+ "options": {
+  "--cold": [
+   "--da-zero"
+  ],
+  "--lint": []
+ },
+ "files": {
+  "propolis": "propoli",
+  "PROPOLIS.md": "PROPOLIS.md",
+  "PROPOLIS_FORMATS.md": "FORMATI_PROPOLIS.md"
+ }
+}

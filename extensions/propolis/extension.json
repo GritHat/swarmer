@@ -1,0 +1,31 @@
+{
+ "name": "propolis",
+ "version": "1.0",
+ "requires": {
+  "swarmer": ">=5.3",
+  "extensions": {
+   "crossroads": ">=1.0"
+  }
+ },
+ "commands": {
+  "propolis": "engine/propolis.py"
+ },
+ "documents": [
+  "PROPOLIS.md",
+  "PROPOLIS_FORMATS.md"
+ ],
+ "skills": {
+  "propolis": "SKILL.md"
+ },
+ "coordinator": "PROPOLIS.md#coordinator",
+ "state": [
+  "propolis"
+ ],
+ "provides": {
+  "propolis/index/files.tsv": "the corpus index (sha256 at build, tsv_esc/2)",
+  "propolis/index/x": "L0 spans per x/ key: sha256(pnav-x4 TAB class TAB content sha256) (SF2-2)",
+  "propolis/index/postings.tsv": "the postings (pnav-p4), disposable",
+  "propolis/log/reads.jsonl": "read-log",
+  "propolis/trace/TRACE.tsv": "parity-trace"
+ }
+}
