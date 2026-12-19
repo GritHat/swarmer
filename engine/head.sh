@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.4
+#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.5
 #: (Claude Code, Codex, Antigravity, Gemini CLI, and every tool that reads AGENTS.md and Agent Skills)
 #:
 #: One file: the swarm's documents, its database of professionals and its engine, plus the commands to install
@@ -273,9 +273,7 @@ main() {
         tests)
             need_python
             [ -f "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" ] || fail "$(msg sh_not_installed root "$ROOT_DIR")"
-            local rc=0 p
-            for p in "$ROOT_DIR/$SWARM_DIR"/tests/test_*.py; do python3 -I -B "$p" || rc=1; done
-            exit "$rc" ;;
+            exec python3 -I -B "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" --swarm "$ROOT_DIR/$SWARM_DIR" tests "$@" ;;
         *)
             need_python
             [ -f "$ROOT_DIR/$SWARM_DIR/engine/swarmer.py" ] || fail "$(msg sh_not_installed root "$ROOT_DIR")"

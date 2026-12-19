@@ -197,7 +197,7 @@ def convening(base: Path, name: str):
 def t_r7_p04(base: Path):
     """R-7, P04: the arbiter's folder in two spellings (09-arbitro, 09-arbiter) is refused with the one command that
     merges them; once that command has run, the verdict is the one of the folder that stays and no stray is left."""
-    c, _ = convening(base, "r7p04")
+    c, cli = convening(base, "r7p04")
     h = c / "f4/H-001"
     for nm, val in (("09-arbitro", "refuted"), ("09-arbiter", "verified")):
         (h / nm).mkdir(parents=True)
@@ -212,16 +212,17 @@ def t_r7_p04(base: Path):
     names = "09-arbitro" in msg and "09-arbiter" in msg
     if "Merge them with: " not in msg:
         return verdict(False, f"refused without the repair command: {msg[-200:]}")
-    cmd = msg.split("Merge them with: ", 1)[1]
-    r = subprocess.run(["sh", "-c", cmd], capture_output=True, text=True, timeout=60, env=env(base), cwd=str(base),
-                       stdin=subprocess.DEVNULL)
+    cmd = msg.split("Merge them with: ", 1)[1].split()
+    if cmd[:2] != ["merge-arbiter", "C"] or len(cmd) != 3:   # 5.5 (E-4): the engine command, not 5.4's sh line
+        return verdict(False, f"the repair is not «merge-arbiter C <H>»: {msg[-200:]}")
+    rc, _out = run(base, cli, "merge-arbiter", c, cmd[2])
     conv = V.Convening.load(c)
     after = V.arbiter_verdict(conv, "H-001")
     kept = [p for p in h.rglob("VERDICT.md") if hashlib.sha256(p.read_bytes()).hexdigest() == moved]
-    ok = (names and r.returncode == 0 and after == h / "09-arbitro/VERDICT.md" and
+    ok = (names and rc == 0 and after == h / "09-arbitro/VERDICT.md" and
           V._correctness(conv, "H-001") == "refuted" and V._stray_correctness(conv, "H-001") == [] and len(kept) == 1
           and not (h / "09-arbiter").exists())
-    return verdict(ok, f"names both {names}; command rc {r.returncode}; after: {after.relative_to(c)}, "
+    return verdict(ok, f"names both {names}; command rc {rc}; after: {after.relative_to(c)}, "
                        f"{V._correctness(conv, 'H-001')}, stray {len(V._stray_correctness(conv, 'H-001'))}, "
                        f"moved verdict kept at {[p.relative_to(c).as_posix() for p in kept]}")
 
@@ -503,6 +504,9 @@ def lane_of_tree():
     return getattr(engine_module(), "lane_prefilter", None)
 
 
+DECLARED_M = 14   # S5.4: the M this suite declares before it runs
+
+
 def main():
     print(f"python {sys.version.split()[0]} {sys.executable}; tree {'this one' if TREE == SOURCE else TREE}")
     with tempfile.TemporaryDirectory(prefix="open54-") as t:
@@ -558,7 +562,10 @@ def main():
             check("H-012.positive", "C", tpos)
             check("H-012.layout-bites", "C", tbites)
     n = {s: sum(1 for r in results if r[2] == s) for s in ("PASS", "FAIL", "ERROR", "SKIP")}
-    print(f"\n{n['PASS']}/{len(results)} checks passed; FAIL {n['FAIL']}, ERROR {n['ERROR']}, SKIP {n['SKIP']} "
+    if len(results) != DECLARED_M:   # S5.4: the declared M; a different count is a FAIL on the last line
+        print(f"\nM.declared FAIL declared {DECLARED_M}, counted {len(results)}")
+        n["FAIL"] += 1
+    print(f"\n{n['PASS']}/{DECLARED_M} checks passed; FAIL {n['FAIL']}, ERROR {n['ERROR']}, SKIP {n['SKIP']} "
           "(skips are not passes)")
     sys.exit(1 if n["FAIL"] or n["ERROR"] else 0)
 

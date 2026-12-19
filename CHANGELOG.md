@@ -2,6 +2,57 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.5.0
+
+The release that closes 5.4's known limits and brings two ECC prototypes into the core: the brief assembler and the
+learned gate checks. Backward compatible for the files an installation writes: no id written changes. crossroads stays
+1.1, swarmer-ecc 1.0.1 and swarmer-propolis 1.0. Built and verified in the lab convenings swarmer-55-baseline, -build,
+-merge, -verify (closed), -fix, -merge2, -recheck (closed) and -gates48; 26 suites full on Python 3.8, 3.10, 3.11, 3.13
+and 3.14.
+
+### New
+- **`gate --checks`** (`engine/ecc_core/checks.py`): the learned gate checks run on certified rows only, with caps. An
+  uncertified rows file is not run and prints one line; every warning matches the documented GRAMMAR, and a failed log
+  step prints one GRAMMAR line and logs nothing (K-117). The row-fidelity table names the three declared misses of
+  c-stdlib and c-no-network: K-111, K-112 and K-114.
+- **`gate X --verify` rechecks X itself**: it replays the recorded rules and roles not delivered, refuses when X's files
+  differ from its record, and works on earlier rounds of a branch (`f4_1/H-004` while `f4_2` exists). A fingerprint that
+  contradicts a seal made after the gate is refused; when the contradicting seal is earlier than the gate it warns and
+  the exit code is unchanged. Entries with absolute links are named «not relocatable».
+- **`merge-arbiter C H`** replaces the printed shell line for two arbiter folders (P04): it refuses a
+  collision naming it, changes 0 files, and needs no shell.
+- **`criteria --as-of T`** keeps only the sources first sealed by T; `criteria C --check SNAPSHOT` lists those left
+  out.
+- **`tests` has a third state, SKIP**: a skipped suite is no longer counted as passed; each suite declares its M and the
+  total shows the skips. `tests --strict` exits non-zero on any skip, on a last line that is not the full form
+  «N/M checks passed; FAIL f, ERROR e, SKIP k», or when passed and skipped checks do not add up to the declared M.
+- The seal, gate and manifest readers cap line length before parsing, so the nesting and digit bombs answer within 1 s
+  on Python 3.8 as on 3.14 (K-050).
+- Italian aliases `--verifiche`, `--alla-data`, `unisci-arbitro`.
+
+### Fixed
+- `Countersigns:` is read as an ASCII-only line (a no-break space before it is refused).
+- test_engine531_diff fails a named Unicode key that matches no item (the stale allowance is gone).
+- test_engine532 finds a Python 3.8 outside PATH through `SWARMER_TEST_PYTHONS`; every suite that runs `bash swarmer.sh`
+  uses the 3.8 shim when run under 3.8.
+
+### Changed, declared
+- `gate X --verify` can now give rc 1 on a convening that 5.4 accepted, when X's own files drifted from its record.
+- The ECC assembler (`engine/ecc_core/assemble.py`) ships engine-only: no coordinator block, skill or help names it; it
+  is meant for the owner channel of 5.6.
+
+### Known limits
+- AT-042-6's R-jury, R-check and R-block in tests/test_assemble.py are plain regression checks, not an ECC-state
+  comparison; R-ext.validate has no independent bite and R-agensi.on is a proxy. tests/test_checks.py is the suite that
+  discriminates X-7 and X-8..X-10.
+- Convenings whose gates bind absolute links are not relocatable.
+- `tests --strict` passes a suite that prints «0/0 checks passed»; a seal time written without a timezone is read in the
+  host's timezone instead of being refused (hand-written seal lines only); the strict failure message has a fixed
+  either/or wording. The `(N checks)` total counts only the skipped checks.
+- `tests` writes under `~/.cache/swarmer`.
+- `gate --verify` passes a closure (G5) whose G1 no longer holds, as in 5.4 (a question for 5.6).
+- The owner channel and the agent-uid setup are not in 5.5: they move to 5.6.
+
 ## 5.4.0
 
 The reader release of the English identifiers, and crossroads 1.1. It reads both spellings of every role and core

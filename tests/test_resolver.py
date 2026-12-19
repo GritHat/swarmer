@@ -60,6 +60,28 @@ def tmp_swarm(base: Path, edit) -> Path:
     return s
 
 
+DECLARED_M = 15   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     check("R-1", "constants of INTERFACES §1", lambda: (
         RS().KINDS == ("role", "core") and RS().MARKER_KEY == "ids" and tuple(RS().IDS_READ) == (1, 2)
@@ -151,9 +173,8 @@ def main():
         and RS().R("role", "generalist") == "generalist", ""))
 
     failed = [r for r in results if not r[2]]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
-          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
-    sys.exit(1 if failed else 0)
+    print(f"\nfailing rows: {', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

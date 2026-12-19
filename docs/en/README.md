@@ -1,4 +1,4 @@
-# swarmer: the universal agent swarm for coding agents (version 5.4)
+# swarmer: the universal agent swarm for coding agents (version 5.5)
 
 A swarm of specialist professionals and sub-professionals, which a coordinator convenes for a request with
 one of eight strategies. The coordinator is the session of the coding agent open in the project (Claude Code, Codex,
@@ -133,7 +133,7 @@ the juries as a graph, commits by concern, and the way back to an upstream fork 
 | `docs/<language>/` | the documents in the skill's languages |
 | `i18n/<language>.json` | the texts of the generator and of the commands, and the names of each language |
 | `engine/` | the code: `swarmer.py` (the command line), `generate.py` (the generators of every target), `professionals.py`, `convene.py`, `jury.py`, `compat.py` (the Italian names of 4.0) |
-| `tests/` | the test batteries: `bash swarmer/swarmer.sh tests` |
+| `tests/` | the test batteries: `bash swarmer/swarmer.sh tests`: one line per suite, PASS, FAIL, ERROR or SKIP; a skipped check is never a pass; exit 1 on FAIL or ERROR, and with `--strict` also on SKIP |
 | `AGENTS.md`, `PIPELINE.md`, `PREAMBLE.md`, `JURY.md`, `ENVIRONMENT.md`, `COORDINATOR_INSTRUCTIONS.md`, `HYPOTHESIS_CARD.md` | generated in the chosen language |
 | `convene.py`, `jury.py`, `generate_agents.py` | the usual commands, which hand over to the engine |
 | `catalog.json`, `VERSION`, `LANGUAGE`, `ROOT`, `FACTORY.json` | generated and state files |

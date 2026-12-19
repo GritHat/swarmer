@@ -721,6 +721,58 @@ Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None 
 - The answer to the user begins with a line "Swarm: <strategy>. Roles: <roles>.". Then comes the result, with
   the status of what it claims, the open items and at most three decisions that are theirs to make.
 
+## Earlier rounds, the arbiter's folder, the criteria as of a time (5.5)
+
+- `gate C f4_<k>/H-NNN --verify` and `gate C f5_<k> --verify` verify an earlier round (f4_1/H-NNN is round 1); without
+  `--verify` an earlier round is refused. Declared limit: an earlier closure is checked against today's convening-wide
+  conditions (for example a K# allocated after it), not as of its own time.
+- `gate C X --verify` is a recheck of X itself: it replays the rules and the roles not delivered recorded in X's gate
+  (an explicit `--rules` or `--not-delivered`, even empty, wins), it refuses when X's own files differ from its record,
+  and it refuses a fingerprint of the record that contradicts the last seal of that file in `SEALS.jsonl` (a file with
+  no seal cannot be cross-checked). A gate fingerprint of a symbolic link holds the text of its target, so a convening
+  whose gated files hold an absolute link cannot be moved or copied elsewhere and still verify: the recheck names each
+  such entry «not relocatable».
+- The arbiter's folder in two spellings is repaired with `merge-arbiter C H` (5.4's printed `mkdir -p … && mv -n …` line
+  is gone): every check comes first, and a collision is refused with 0 files changed.
+- `criteria C --as-of T` (T an ISO time with its ±HH:MM offset) is a replay snapshot; `criteria C --check SNAPSHOT` names
+  the sources it leaves out.
+- The whole Countersigns line is ASCII-only: a U+00A0 before or after it is refused.
+- `tests [--strict]`: one line per suite, PASS, FAIL, ERROR or SKIP; a skipped check is never a pass; exit 1 on FAIL or
+  ERROR, and with `--strict` also on SKIP.
+
+## CHECKS (5.5): learned gate checks, `gate C <phase> --notes … --checks ROWS`
+
+`--checks ROWS` runs the check rows of a CHECKS.tsv over the lane folders of the phase (engine/ecc_core/checks.py,
+H-049, pin bbc31c90). A row is data in a closed vocabulary (`id kind scope arg1 arg2 from since`); it never reaches a
+brief. Findings are gate warnings; the exit code of the gate does not change. Without `--checks` nothing of this runs.
+
+- **Only certified rows run** (H-049 §6 proposal 1): every row needs a CHECKCERT.json written by
+  `checks.py cert ROWS LAB <folder of ROWS> --conv C --created T`, admissible, admitted, and an owner record of the
+  U-2 channel that names `ADMITS <id>`, attested again at the gate. Otherwise the gate prints `checks: rows not
+  certified` and runs nothing.
+- `--checks ""` prints `checks: rows not read`, and the gate's log line says the checks did not run (proposal 5).
+- An approved gate appends one chained line to `<state>/checks/FIRES.jsonl` and seals it; `seal` refuses files under
+  `<state>/checks/`. A failed log step prints one line `checks: not logged (<Word>)` and logs nothing (K-117).
+- Python 3.10 or later: below it `gate --checks` is refused (rc 1, nothing written).
+- **The statement and its grammar (X-7):** H-049's statement is f3/H-049/H-049.md as AMENDMENT_26 restates it; every
+  line `--checks` prints matches `checks.GRAMMAR` (fullmatch).
+
+### Row fidelity: the known misses of c-stdlib and c-no-network (declared, printed as `declared miss`)
+| K# | row(s) | what is missed | printed |
+|---|---|---|---|
+| K-111 | c-stdlib (`stdlib-imports-only`) | a non-stdlib import served by a `.py` of the same name in the file's folder (the exemption) | `check <id> (…) declared miss: K-111 <path>` |
+| K-112 | c-stdlib, c-no-network | a sourceless `.pyc` outside `__pycache__` (the rows read `**/*.py` only) | `… declared miss: K-112 <path>` |
+| K-114 | c-stdlib, c-no-network | a subfolder holding a non-empty TASK.md that is not an enumerated lane is pruned, nothing in it is read | `… declared miss: K-114 <folder>` |
+No «0 fail-open» claim is made without this set.
+
+### Declared limits (H-049 §6 proposals 2, 3, 4, 6, 7, 8; U-c3ccc34f3134)
+2. «0 bytes reach a brief» does not cover the files a brief names (GATE_*.json holds the findings).
+3. AT-049-5 stays an 8 s wall on one host state (the budget is 15 s by construction).
+4. Named refusals and the «error», «withheld» and «line refused» lines have no cap.
+6. A rules-1 gate file under `--checks` may differ from 5.0's keys (it keeps the warnings).
+7. The gate does not read a seal file outside the state folder.
+8. No floor for k in admission; `replay --unbound` is unchanged.
+
 ## What changes
 
 **The rules 3 of the gates (5.3).**

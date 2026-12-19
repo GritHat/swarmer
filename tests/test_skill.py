@@ -19,6 +19,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs the interpreter under test
 ENGINE = SOURCE / "engine" / "swarmer.py"
 COPY_IGNORE = shutil.ignore_patterns(".git", "_work", "_lavoro", "_v31", "__pycache__")
 results = []
@@ -42,7 +44,7 @@ def check(name, ok, detail=""):
 
 
 def clean_env(**extra):
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
     e.update(extra)
     return e
 
@@ -122,6 +124,9 @@ def repo_copy_check(base: Path) -> None:
 
 def aligned(out):
     return any(t["cli_aligned"].split("{profiles}")[1].strip() in out for t in (EN, IT))
+
+
+REPOSITORY_CHECKS = 54   # S5.4: the checks of battery() that need the repository (G3 to the source's verify)
 
 
 def battery(base: Path):
@@ -388,6 +393,12 @@ def battery(base: Path):
     sk = (r / ".claude" / "skills" / "swarmer-classic" / "SKILL.md").read_text()
     check("G12: in the installation in skill/ the skills name skill/convene.py, not swarmer/convene.py",
           "skill/convene.py" in sk and "swarmer/convene.py" not in sk)
+    # S5.4 (D2): from here to the end of the battery every check works on a copy of the repository (repo_copy, build,
+    # verify --publication, the source's verify): an installed copy is not one, so the 54 checks are counted as skips
+    if not (SOURCE / ".claude-plugin" / "plugin.json").is_file():
+        skip("repository", "this is an installed copy, not the repository (G2-G26, N*, V*, W*, X*, Y*): not checked",
+             REPOSITORY_CHECKS)
+        return
     # G3: a copy of the repository without .git is not an installed copy
     copy = base / "repo-main"
     repo_copy(copy)
@@ -501,10 +512,13 @@ def battery(base: Path):
     rc3, out3 = py(rep / "engine" / "swarmer.py", "--swarm", rep, "verify", "--publication")
     check("G2 (M-2): verify --publication refuses the files of the targets at the root (.codex/, GEMINI.md)",
           rc3 == 1 and ".codex: a file of a target" in out3 and "GEMINI.md: a file of a target" in out3, out3)
-    gi = (SOURCE / ".gitignore").read_text(encoding="utf-8").splitlines()
-    check("G2 (M-2): .gitignore excludes the trees of the targets, anchored at the root (.claude-plugin stays)",
-          all(x in gi for x in ("/.claude/", "/.codex/", "/.agents/", "/.gemini/", "/AGENTS.md", "/GEMINI.md",
-                                "/CLAUDE.md")) and ".claude-plugin" not in "\n".join(gi))
+    if not (SOURCE / ".gitignore").is_file():   # S5.4 (D2): a repository file, absent in an installation
+        skip("G2 (M-2).gitignore", ".gitignore absent (an installation): not checked")
+    else:
+        gi = (SOURCE / ".gitignore").read_text(encoding="utf-8").splitlines()
+        check("G2 (M-2): .gitignore excludes the trees of the targets, anchored at the root (.claude-plugin stays)",
+              all(x in gi for x in ("/.claude/", "/.codex/", "/.agents/", "/.gemini/", "/AGENTS.md", "/GEMINI.md",
+                                    "/CLAUDE.md")) and ".claude-plugin" not in "\n".join(gi))
 
     # 11. the checks of the second pass
     rep = base / "rep2"
@@ -622,7 +636,9 @@ def battery(base: Path):
     subprocess.run(["git", "init", "-q", str(r)], check=True)
     subprocess.run(["git", "-C", str(r), "config", "user.name", "Local"], check=True)
     subprocess.run(["git", "-C", str(r), "config", "user.email", "local@example.org"], check=True)
-    rc, out = swarmer(r / "swarmer", "propose", "check-x6", "--send", env=clean_env(HOME=str(home)))
+    # 5.5 (merge step): the global file named, so a runner with GIT_CONFIG_GLOBAL=/dev/null does not hide it
+    rc, out = swarmer(r / "swarmer", "propose", "check-x6", "--send",
+                      env=clean_env(HOME=str(home), GIT_CONFIG_GLOBAL=str(home / ".gitconfig")))
     check("Y1: the identity shown before --yes is the global one that signs the commit",
           "Global" in out and "Local" not in out, out)
     forb = base / "v4.txt"
@@ -762,13 +778,35 @@ def battery(base: Path):
     check("verify of the source: no problems", rc == 0 and EN["verify_clean"] in out, out)
 
 
+DECLARED_M = 121   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     with tempfile.TemporaryDirectory() as base:
         battery(Path(base))
         repo_copy_check(Path(base))
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

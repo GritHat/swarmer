@@ -7,7 +7,9 @@ Codex, Antigravity, Gemini CLI e ogni strumento che legge `AGENTS.md` e le Agent
 per una richiesta, con una di otto strategie. I ruoli sono **professionisti** (le competenze generali) e
 **sottoprofessionisti** (le loro specializzazioni), in un database unico, in inglese e, se si vuole, nelle altre lingue della skill. Tutta la skill
 (documenti, database e motore) sta in un file solo, `swarmer.sh`, con la sola bash e la libreria standard di Python.
-La versione 5.4 aggiunge la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0
+La versione 5.5 aggiunge i controlli appresi dei cancelli (`cancello --verifiche`), un `cancello --verifica` che
+ricontrolla il cancello stesso e i suoi giri precedenti, `unisci-arbitro`, `criteri --alla-data` e uno stato SKIP in
+`prove`; la 5.4 ha aggiunto la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0
 e rifiuta, prima di ogni scrittura, quello che non sa leggere), la corsia rapida (`corsia`) con la scheda del
 generalista, l'istantanea `criteri` di un contratto e un avvio più breve dei comandi delle estensioni; la 5.3 ha aggiunto le regole 3 dei cancelli, che leggono dai sigilli l'ordine dei controlli di un ramo e legano
 ogni cancello al contratto, i giri nuovi di un ramo e della chiusura, le sentinelle di ogni fase con la consegna
@@ -104,6 +106,18 @@ destinazione attiva, solo quando lo si chiede.
 - **Onesto sull'ambiente**: senza sottoagenti, shell o scritture, il coordinatore tiene le fasi e dice che cosa si è
   ridotto (`AMBIENTE.md`). Sa come delega ogni strumento (Agent in Claude Code, l'avvio per nome in Codex,
   `invoke_subagent` in Antigravity, lo strumento del sottoagente in Gemini CLI, dove `@nome` è la scorciatoia dell'utente) e i suoi limiti.
+
+## I mancati noti dei controlli (fedeltà delle righe)
+
+Le righe di controllo ECC `stdlib-imports-only` (c-stdlib) e c-no-network hanno tre mancati noti dichiarati. Ognuno
+si stampa come `declared miss` e non conta mai come superato; nessuna affermazione «0 fail-open» si fa senza questo
+insieme (`docs/<lingua>/PIPELINE.md`, «Fedeltà delle righe»):
+
+| K# | riga/e | che cosa sfugge |
+|---|---|---|
+| K-111 | c-stdlib | un import non della libreria standard servito da un `.py` omonimo nella cartella del file (l'esenzione) |
+| K-112 | c-stdlib, c-no-network | un `.pyc` senza sorgente fuori da `__pycache__` (le righe leggono solo `**/*.py`) |
+| K-114 | c-stdlib, c-no-network | una sottocartella con un TASK.md non vuoto che non è una corsia enumerata: non se ne legge nulla |
 
 ## Lingue
 

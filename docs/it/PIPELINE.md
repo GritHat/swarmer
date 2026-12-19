@@ -732,6 +732,59 @@ La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nes
 - La risposta all'utente comincia con una riga «Sciame: <strategia>. Ruoli: <ruoli>.». Poi viene il risultato, con
   gli stati di ciò che afferma, gli aperti e al più tre decisioni che spettano a lui.
 
+## I giri precedenti, la cartella dell'arbitro, i criteri a una data (5.5)
+
+- `gate C f4_<k>/H-NNN --verify` e `gate C f5_<k> --verify` verificano un giro precedente (f4_1/H-NNN è il giro 1); senza
+  `--verify` un giro precedente è rifiutato. Limite dichiarato: una chiusura precedente si verifica con le condizioni
+  odierne di tutta la convocazione (per esempio una K# assegnata dopo), non con quelle del suo momento.
+- `gate C X --verify` ricontrolla X stesso: riapplica le regole e i ruoli non consegnati registrati nel cancello di X
+  (un `--rules` o `--not-delivered` esplicito, anche vuoto, prevale), rifiuta quando i file di X differiscono dal suo
+  registro, e rifiuta un'impronta del registro che contraddice l'ultimo sigillo di quel file in `SIGILLI.jsonl` (un file
+  senza sigillo non si può confrontare). L'impronta di un collegamento simbolico contiene il testo della sua
+  destinazione, quindi una convocazione i cui file approvati contengono un collegamento assoluto non si può spostare né
+  copiare altrove e verificare ancora: il ricontrollo nomina ogni voce del genere «non ricollocabile».
+- La cartella dell'arbitro in due grafie si ripara con `merge-arbiter C H` (la riga `mkdir -p … && mv -n …` stampata dalla
+  5.4 non c'è più): prima tutti i controlli, e una collisione è rifiutata senza cambiare alcun file.
+- `criteria C --as-of T` (T un'ora ISO con il suo scarto ±HH:MM) è un'istantanea di rilettura; `criteria C --check
+  ISTANTANEA` nomina le fonti che lascia fuori.
+- L'intera riga Countersigns è solo ASCII: un U+00A0 prima o dopo è rifiutato.
+- `tests [--strict]`: una riga per batteria, PASS, FAIL, ERROR o SKIP; un controllo saltato non è mai un successo; esce
+  con 1 su FAIL o ERROR e, con `--strict`, anche su SKIP.
+
+## VERIFICHE (5.5): verifiche apprese al cancello, `cancello C <fase> --note … --checks RIGHE`
+
+`--checks RIGHE` esegue le righe di verifica di un CHECKS.tsv sulle cartelle di corsia della fase
+(engine/ecc_core/checks.py, H-049, pin bbc31c90). Una riga è un dato in un vocabolario chiuso; non arriva mai a un
+brief. I riscontri sono avvisi del cancello; il codice d'uscita non cambia. Senza `--checks` non gira nulla.
+
+- **Girano solo righe certificate** (H-049 §6 proposta 1): ogni riga vuole un CHECKCERT.json scritto da
+  `checks.py cert RIGHE LAB <cartella di RIGHE> --conv C --created T`, ammissibile, ammesso, e un record del
+  proprietario del canale U-2 che nomina `ADMITS <id>`, riattestato al cancello. Altrimenti il cancello stampa
+  `checks: rows not certified` e non esegue nulla.
+- `--checks ""` stampa `checks: rows not read` e la riga di registro dice che le verifiche non sono girate (proposta 5).
+- Un cancello approvato aggiunge una riga concatenata a `<stato>/checks/FIRES.jsonl` e la sigilla; `sigilla` rifiuta i
+  file sotto `<stato>/checks/`. Un passo di registro fallito stampa una riga `checks: not logged (<Parola>)` e non
+  registra nulla (K-117).
+- Python 3.10 o successivo: sotto, `cancello --checks` è rifiutato (rc 1, nulla scritto).
+- **L'enunciato e la sua grammatica (X-7):** l'enunciato di H-049 è f3/H-049/H-049.md come lo riformula AMENDMENT_26;
+  ogni riga stampata da `--checks` soddisfa `checks.GRAMMAR` (fullmatch).
+
+### Fedeltà delle righe: i mancati noti di c-stdlib e c-no-network (dichiarati, stampati come `declared miss`)
+| K# | righe | cosa sfugge | stampa |
+|---|---|---|---|
+| K-111 | c-stdlib | un import non della libreria standard servito da un `.py` omonimo nella cartella del file (l'esenzione) | `… declared miss: K-111 <percorso>` |
+| K-112 | c-stdlib, c-no-network | un `.pyc` senza sorgente fuori da `__pycache__` (le righe leggono solo `**/*.py`) | `… declared miss: K-112 <percorso>` |
+| K-114 | c-stdlib, c-no-network | una sottocartella con un TASK.md non vuoto che non è una corsia enumerata è potata, nulla vi è letto | `… declared miss: K-114 <cartella>` |
+Nessun «0 fail-open» senza questo insieme.
+
+### Limiti dichiarati (H-049 §6 proposte 2, 3, 4, 6, 7, 8; U-c3ccc34f3134)
+2. «0 byte a un brief» non copre i file che un brief nomina (GATE_*.json contiene i riscontri).
+3. AT-049-5 resta un muro di 8 s su uno stato dell'host (il budget è 15 s per costruzione).
+4. I rifiuti nominati e le righe «error», «withheld» e «line refused» non hanno tetto.
+6. Un file di cancello delle regole 1 sotto `--checks` può differire dalle chiavi della 5.0 (tiene gli avvisi).
+7. Il cancello non legge un file di sigilli fuori dalla cartella di stato.
+8. Nessun minimo per k nell'ammissione; `replay --unbound` resta com'è.
+
 ## Che cosa cambia
 
 **Le regole 3 dei cancelli (5.3).**

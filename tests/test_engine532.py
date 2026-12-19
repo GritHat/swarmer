@@ -12,9 +12,10 @@
 Every launch form, with `python3 -I -B` (swarmer.sh finds `python3` in the PATH, here the interpreter under test):
 swarmer.sh (a command, help, an extension command through the loader extensions.entry), the engine's module scripts
 and the installed wrappers, crossroads.py run directly, the repository layout, and across swarms (the clean engine of
-one swarm with `--swarm` naming another one, which is planted). On sys.executable and on python3.8, python3.10 and
-python3.14 when the PATH has them. Installs the swarm with this tree's swarmer.sh, in a temporary folder. Exits with 1
-if a check fails.
+one swarm with `--swarm` naming another one, which is planted). On sys.executable, on the paths SWARMER_TEST_PYTHONS
+lists (5.5: an interpreter outside the PATH) and on python3.8, python3.10 and python3.14 when the PATH has them; a
+version not found prints a SKIP line, counted apart (5.5, K-007). Installs the swarm with this tree's swarmer.sh, in a
+temporary folder. Exits with 1 if a check fails.
 """
 from __future__ import annotations
 
@@ -31,8 +32,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
 sys.dont_write_bytecode = True
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs this interpreter
+
+WANTED = ("python3.8", "python3.10", "python3.14")
 
 results: list[tuple[str, bool]] = []
+skipped: list[str] = []
 # names of stdlib modules that the engine, or crossroads, imports at its top or later (none of them is imported by the
 # interpreter before a script runs, under -I)
 STDLIB_NAMES = ("argparse", "ast", "base64", "bisect", "calendar", "datetime", "difflib", "fnmatch", "hashlib", "heapq",
@@ -71,23 +77,41 @@ def check(name, ok, detail=""):
 
 
 def interpreters() -> list[tuple[str, str]]:
-    """(label, path) of sys.executable and of python3.8, python3.10 and python3.14 when found, each real one once."""
-    out, seen = [], set()
-    for n in (sys.executable, "python3.8", "python3.10", "python3.14"):
+    """(label, path) of sys.executable, of the paths in SWARMER_TEST_PYTHONS (os.pathsep between them: an explicit
+    list, for an interpreter outside the PATH) and of python3.8, python3.10 and python3.14 from the PATH, each real one
+    once. A wanted version that none of them is gives a SKIP line (5.5, K-007: counted apart, never a pass); a listed
+    path that is not a python >= 3.8 fails."""
+    listed = [x for x in os.environ.get("SWARMER_TEST_PYTHONS", "").split(os.pathsep) if x]
+    out, seen, versions, told = [], set(), set(), set()
+    for n in (sys.executable, *listed, *WANTED):
         p = n if os.sep in n else shutil.which(n)
         if not p:
-            print(f"skip {n}: not in the PATH")
             continue
         r = os.path.realpath(p)
         if r in seen:
+            if n in listed and n not in told:   # S5.4: each listed path is checked once, even when already seen
+                told.add(n)
+                check(f"SWARMER_TEST_PYTHONS: {n} is a python >= 3.8", True, "already seen")
             continue
-        v = subprocess.run([p, "-I", "-B", "-c", "import sys; print('%d.%d' % sys.version_info[:2]); "
-                            "sys.exit(sys.version_info < (3, 8))"], capture_output=True)
-        if v.returncode != 0:
-            print(f"skip {n}: not a python >= 3.8")
+        try:
+            v = subprocess.run([p, "-I", "-B", "-c", "import sys; print('%d.%d' % sys.version_info[:2]); "
+                                "sys.exit(sys.version_info < (3, 8))"], capture_output=True, timeout=60)
+            ok = v.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+        if n in listed and n not in told:
+            told.add(n)
+            check(f"SWARMER_TEST_PYTHONS: {n} is a python >= 3.8", ok)
+        if not ok:
             continue
         seen.add(r)
-        out.append((v.stdout.decode().strip(), p))
+        label = v.stdout.decode().strip()
+        versions.add(label)
+        out.append((label, p))
+    for n in WANTED:
+        if n[len("python"):] not in versions:
+            skipped.append(n)
+            print(f"interpreter.{n} SKIP not in the PATH nor in SWARMER_TEST_PYTHONS: not checked", flush=True)
     return out
 
 
@@ -133,8 +157,8 @@ class Lab:
 
     def sh_raw(self, argv, cwd=None):
         p = subprocess.run(argv, capture_output=True, stdin=subprocess.DEVNULL, cwd=cwd or self.base,
-                           env={k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))},
-                           timeout=600)
+                           env=PY.env({k: v for k, v in os.environ.items()
+                                       if not k.startswith(("SWARMER_", "SCIAME_"))}), timeout=600)
         return p.returncode, (p.stdout + p.stderr).decode("utf-8", "replace")
 
     def run(self, argv, cwd) -> tuple[int, str, str, str]:
@@ -238,16 +262,30 @@ def one_interpreter(lab: Lab, label: str, py: str) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.4.0", plugin.get("version") == "5.4.0", plugin.get("version"))
+    check("version: plugin.json is 5.5.0", plugin.get("version") == "5.5.0", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.4.0, then 5.3.6", heads[:2] == ["5.4.0", "5.3.6"], heads[:3])
+        check(f"version: {name} opens with 5.5.0, then 5.4.0", heads[:2] == ["5.5.0", "5.4.0"], heads[:3])
+
+
+PER_INTERPRETER = 86   # the checks of one_interpreter() for one interpreter (S5.4: declared, so M is fixed in advance)
+VERSION_CHECKS = 3     # version(): plugin.json and the two CHANGELOGs
 
 
 def main():
     if (SOURCE / ".claude-plugin" / "plugin.json").is_file():   # the repository (an installed swarm has none)
         version()
+    else:   # S5.4 (D2): counted, never dropped
+        for i in range(VERSION_CHECKS):
+            skipped.append("version")
+            print(f"version.{i + 1} SKIP plugin.json and the CHANGELOGs are absent in an installation: not checked")
     pys = interpreters()
+    missing = len(skipped) - (0 if (SOURCE / ".claude-plugin" / "plugin.json").is_file() else VERSION_CHECKS)
+    listed = [x for x in os.environ.get("SWARMER_TEST_PYTHONS", "").split(os.pathsep) if x]
+    # S5.4: M is a function of the interpreter list, declared before the per-interpreter checks run: the version
+    # checks, one per listed path, PER_INTERPRETER for every interpreter found and for every wanted one missing
+    declared = VERSION_CHECKS + len(set(listed)) + PER_INTERPRETER * (len(pys) + missing)
+    skipped.extend(["interpreter"] * ((PER_INTERPRETER - 1) * missing))   # a missing interpreter skips all its checks
     with tempfile.TemporaryDirectory() as b:
         try:
             lab = Lab(Path(b))
@@ -261,7 +299,11 @@ def main():
                 except Exception:  # noqa: BLE001
                     check(f"[python {label}] ran to the end", False, traceback.format_exc())
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+    if len(results) + len(skipped) != declared:
+        print(f"\nM.declared FAIL declared {declared}, counted {len(results) + len(skipped)}")
+        failed.append("M.declared")
+    print(f"\n{len(results) - len([n for n, ok in results if not ok])}/{declared} checks passed; FAIL {len(failed)}, "
+          f"ERROR 0, SKIP {len(skipped)}")
     sys.exit(1 if failed else 0)
 
 

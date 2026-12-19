@@ -256,9 +256,12 @@ class Convening:
             raise Error(f"{folder} is not a convening ({e})")
         c = cls(folder, lang)
         p = c.file("MANIFEST.json")
-        c.m = C.to_canonical(json.loads(p.read_text(encoding="utf-8")), C.MANIFEST_SCHEMA, p.name)
+        c.m = C.to_canonical(loads_capped(p.read_text(encoding="utf-8"), p.name, JSON_FILE_CAP), C.MANIFEST_SCHEMA,
+                             p.name)   # 5.5 (X-4)
         c.m.setdefault("selected", [])
         c.m.setdefault("radical", None)
+        if os.path.lexists(folder / "f0" / "ASSEMBLY_LOCK.json"):
+            _assemble()   # 5.5 (X-3): an unpinned engine/ecc_core/ refuses every command before its first write
         return c
 
     def save(self) -> None:
@@ -272,7 +275,8 @@ class Convening:
         return self.folder / self.name(canonical)
 
     def read_json(self, p: Path, kind: str) -> dict:
-        return C.to_canonical(json.loads(p.read_text(encoding="utf-8")), C.CONVENE_KEYS[kind], p.name)
+        return C.to_canonical(loads_capped(p.read_text(encoding="utf-8"), p.name, JSON_FILE_CAP),
+                              C.CONVENE_KEYS[kind], p.name)   # 5.5 (X-4)
 
     def write_json(self, p: Path, data: dict, kind: str, indent=1) -> None:
         """A JSON file of the convening (a gate, the snapshot, the map, an early closure), written whole or not at
@@ -294,6 +298,34 @@ class Convening:
 
 
 SURROGATE = re.compile("[\ud800-\udfff]")
+JSON_LINE_CAP = 1 << 20    # 5.5 (X-4, K-050): characters of one SEALS.jsonl line
+JSON_FILE_CAP = 64 << 20   # 5.5 (X-4): characters of one manifest or gate file
+JSON_DEPTH = 64            # 5.5 (X-4): the deepest nesting read
+JSON_DIGITS = 4300         # 5.5 (X-4): the longest digit run read (the int limit of 3.11+, on every Python)
+_JSON_DIGITS = re.compile("[0-9]{%d}" % (JSON_DIGITS + 1), re.ASCII)
+_JSON_STRS = re.compile(r'"(?:[^"\\]|\\.)*"', re.S)
+_JSON_BRACKETS = re.compile(r"[\[\]{}]")
+
+
+def loads_capped(text: str, where: str, cap: int = JSON_LINE_CAP):
+    """5.5 (X-4, K-050): json.loads behind three caps checked in linear time before the parser runs (length, digit run,
+    nesting), so a nesting bomb (200 000 brackets) or a digit bomb (2 million digits) is one refusal within a second on
+    every Python of the domain (3.8 parses such an int in quadratic time; a deep line exhausts the parser's recursion)."""
+    if len(text) > cap:
+        raise Error(f"{where}: a JSON text over {cap} characters, refused")
+    if _JSON_DIGITS.search(text):
+        raise Error(f"{where}: a JSON number over {JSON_DIGITS} digits, refused")
+    bare = _JSON_STRS.sub("", text)
+    if bare.count("[") + bare.count("{") > JSON_DEPTH:
+        d = 0
+        for m in _JSON_BRACKETS.finditer(bare):
+            d += 1 if m.group() in "[{" else -1
+            if d > JSON_DEPTH:
+                raise Error(f"{where}: JSON nested deeper than {JSON_DEPTH}, refused")
+    try:
+        return json.loads(text)
+    except RecursionError:
+        raise Error(f"{where}: JSON nested too deep, refused")
 
 
 def json_bytes(data, indent=1) -> bytes:
@@ -324,10 +356,12 @@ def brief(conv: Convening, folder: Path, role: str, phase: str, output: str, tex
           *, canary: str | None = None, minutes: int = LIMIT_F1, h: str | None = None,
           output_path: Path | None = None) -> Path:
     """TASK.md of an agent, in the language of the installation; the files keep the names of the dialect."""
+    body = brief_text(conv, folder, role, phase, output, text, inputs, canary=canary, minutes=minutes, h=h,
+                      output_path=output_path)   # 5.5: every refusal of the assembler comes before the first write
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / conv.name("TASK.md")
-    out.write_text(brief_text(conv, folder, role, phase, output, text, inputs, canary=canary, minutes=minutes, h=h,
-                              output_path=output_path), encoding="utf-8")
+    out.write_text(body, encoding="utf-8")
+    _assembly_emit(conv, folder, role, phase, body)
     BRIEFED.append(role)
     return out
 
@@ -351,6 +385,7 @@ def brief_text(conv: Convening, folder: Path, role: str, phase: str, output: str
         f"- **{T('question')}:** {m['question']}",
         f"- **{T('inputs')}**",
         *[f"  - `{p}`" for p in inputs],
+        *_assembly_lines(conv, folder, role, phase),
         f"- **{T('output')}:** `{output_path or folder / conv.name(output)}`, {T('output_tail')}",
         f"- **{T('time')}:** {T('at_most')} {minutes} {T('time_tail')}",
         f"- **{T('write')}** `{folder}`. {T('write_tail')}",
@@ -367,6 +402,88 @@ def brief_text(conv: Convening, folder: Path, role: str, phase: str, output: str
 
 
 BRIEFED: list[str] = []   # the roles that received a brief in this run
+
+
+# --- 5.5 (X-1..X-3, lane L3a): H-042's assembler, engine/ecc_core/assemble.py, behind brief() ---
+# A convening that holds no f0/ASSEMBLY_LOCK.json gets 5.4's briefs byte for byte (the assembler is not even loaded).
+# With a lock (written by `python3 -I -B <swarm>/engine/ecc_core/assemble.py lock …` before G0), each brief gets the
+# lock's servable sources for its role and phase: brief_text adds the launch line (INPUTS.md's path and sha12, computed
+# from the lock and the blobs alone, so close_branch's comparison stays pure) and brief() writes INPUTS.md and
+# ASSEMBLY.json beside TASK.md (assemble.emit), then checks that the files on disk give the same line.
+ASSEMBLE_MODULE = "swarmer_ecc_assemble"
+
+
+def _assemble():
+    """engine/ecc_core/assemble.py, compiled from its source (K-100), once; its folder must be exactly the pinned
+    MANIFEST.tsv (K-081, X-3), else Error: no brief is written with an unpinned assembler."""
+    m = sys.modules.get(ASSEMBLE_MODULE)
+    if m is None:
+        p = HERE / "ecc_core" / "assemble.py"
+        if not p.is_file() or p.is_symlink():
+            raise Error(f"{p}: the assembler is not installed (a convening with f0/ASSEMBLY_LOCK.json needs it)")
+        m = type(sys)(ASSEMBLE_MODULE)
+        m.__file__ = str(p)
+        exec(compile(p.read_bytes(), str(p), "exec", dont_inherit=True), m.__dict__)
+        sys.modules[ASSEMBLE_MODULE] = m
+    hits = m.unpinned()
+    if hits:
+        raise Error(f"engine/ecc_core: {len(hits)} entr{'y' if len(hits) == 1 else 'ies'} not as MANIFEST.tsv lists "
+                    f"them (first: {hits[0]}): the assembler is refused; reinstall the engine")
+    return m
+
+
+def _assembly_where(conv: Convening, folder: Path, role: str, phase: str):
+    """(assemble, root, conv path, brief path, role, phase) when the convening has a lock, else None."""
+    if not os.path.lexists(conv.folder / "f0" / "ASSEMBLY_LOCK.json"):
+        return None
+    AS = _assemble()
+    root = conv.folder.parent.parent
+    rel = f"{conv.folder.parent.name}/{conv.folder.name}"
+    try:
+        brief_rel = (Path(folder) / conv.name("TASK.md")).relative_to(conv.folder).as_posix()
+    except ValueError:
+        raise Error(f"{folder} is outside the convening {conv.folder}: no inputs can be assembled for it")
+    role_id = RS.R_or_none("role", role) or role             # INTERFACES §5: the id R gives (5.x ids)
+    return AS, str(root), rel, brief_rel, role_id, phase
+
+
+def _assembly_lines(conv: Convening, folder: Path, role: str, phase: str) -> list[str]:
+    """The launch line of a brief (none without a lock): assemble.launch_line's text, from build() in memory."""
+    w = _assembly_where(conv, folder, role, phase)
+    if w is None:
+        return []
+    AS, root, rel, brief_rel, role_id, phase = w
+    inputs = f"{rel}/{os.path.dirname(brief_rel)}/INPUTS.md"
+    if not re.fullmatch(AS.PHASE_RE, phase):
+        return [f"- Inputs: none for {rel}/{brief_rel} (phase {phase} is not assembled)"]
+    lk, finds = AS.read_bound_lock(root, rel)
+    if finds:
+        return [f"- Inputs: none for {rel}/{brief_rel} ({finds[0].split(chr(9))[0]})"]
+    try:
+        text, asm = AS.build(root, lk, brief_rel, role_id, phase, None, AS.withdrawals(root, AS.NAMES))
+    except (AS.Refused, KeyError, TypeError, ValueError) as e:
+        raise Error(f"assemble: {rel}/{brief_rel}: {e}")
+    if text is None:
+        return [f"- Inputs: none for {rel}/{brief_rel}"]
+    return [f"- Inputs: {inputs} sha12 {AS.H(text.encode())[:12]} assembly {AS.H(asm.encode())[:12]} (read it with "
+            f"TASK.md; if its sha12 differs, stop and report BLOCKED)"]
+
+
+def _assembly_emit(conv: Convening, folder: Path, role: str, phase: str, body: str) -> None:
+    """brief()'s write of INPUTS.md and ASSEMBLY.json (assemble.emit), only where brief_text gave a served line."""
+    w = _assembly_where(conv, folder, role, phase)
+    if w is None:
+        return
+    AS, root, rel, brief_rel, role_id, phase = w
+    want = next((ln[2:] for ln in body.split("\n") if ln.startswith(f"- Inputs: {rel}/")), None)
+    if want is None:
+        return
+    try:
+        AS.emit(root, rel, brief_rel, role_id, phase)
+    except AS.Refused as e:
+        raise Error(f"assemble: {rel}/{brief_rel}: {e}")
+    if AS.launch_line(root, rel, brief_rel) != want:
+        raise Error(f"assemble: {rel}/{brief_rel}: INPUTS.md on disk differs from the launch line of TASK.md")
 
 
 def translation_notice(cat: dict, roles_: list[str]) -> str | None:
@@ -591,6 +708,12 @@ def seal(ns) -> None:
         why = revision_order_refusal(conv, p)
         if why:
             raise Error(why)
+        # R6-4 (K-024, vm-5, AMENDMENT_5), 5.5 (H-049): the check log is sealed by the gate alone; seal refuses
+        # <state>/checks/ (dbg5-F4 (K7): anything under it, nested too), before any write
+        st = conv.folder.parent.resolve()
+        if (p.parent.name == "checks" and (p.parent.parent.name in STATE_DIRS or p.parent.parent == st)) or (
+                st in p.parents and p.relative_to(st).parts[0] == "checks"):
+            raise Error(f"{p}: the gate seals the files under checks/, seal refuses them")
         files.append(p)
     with conv.file("SEALS.jsonl").open("a", encoding="utf-8") as f:
         for p in files:
@@ -632,7 +755,7 @@ def seals(conv: Convening) -> dict[str, dict]:
     p = conv.file("SEALS.jsonl")
     found = {}
     for line in p.read_text(encoding="utf-8").splitlines() if p.exists() else []:
-        s = C.to_canonical(json.loads(line), C.CONVENE_KEYS["seal"], p.name)
+        s = C.to_canonical(loads_capped(line, p.name), C.CONVENE_KEYS["seal"], p.name)   # 5.5 (X-4)
         found.setdefault(s["file"], s)
     return found
 
@@ -643,7 +766,7 @@ def seal_rows(conv: Convening) -> dict[str, list[dict]]:
     p = conv.file("SEALS.jsonl")
     found: dict[str, list[dict]] = {}
     for line in p.read_text(encoding="utf-8").splitlines() if p.exists() else []:
-        s = C.to_canonical(json.loads(line), C.CONVENE_KEYS["seal"], p.name)
+        s = C.to_canonical(loads_capped(line, p.name), C.CONVENE_KEYS["seal"], p.name)   # 5.5 (X-4)
         found.setdefault(s["file"], []).append(s)
     return found
 
@@ -1105,6 +1228,72 @@ def valid(conv: Convening, phase: str, drop=()) -> bool:
     return old == new
 
 
+def _seal_after_gate(seal_time, gate_time) -> bool:
+    """Whether a seal is not provably earlier than the gate: later, the same second, or a time that does not parse
+    (fail closed)."""
+    try:
+        return _iso(str(seal_time)) >= _iso(str(gate_time))
+    except (TypeError, ValueError):
+        return True
+
+
+def gate_seal_conflicts(conv: Convening, g: dict) -> tuple[list, list]:
+    """5.5 (S5.4, DBG-3, F-1; U-05755ee4a4ba): a GATE record is not bound by any seal, so a rewritten fingerprint
+    passes valid(). A recheck reads the last seal of every file the record names (SEALS.jsonl) and returns (errors,
+    warnings). A fingerprint that contradicts a last seal made after the gate's time (or at the same second, or when a
+    time does not parse) is an error and refuses the recheck: the record no longer matches what was sealed after it. A
+    contradicting last seal earlier than the gate is a warning, the exit code unchanged: the file changed between its
+    seal and the gate, which the gate then bound as it was. A file with no seal cannot be cross-checked (the stated
+    limit)."""
+    rows = seal_rows(conv)
+    errors, warnings = [], []
+    for path, fp in sorted((g.get("fingerprints") or {}).items()):
+        last = (rows.get(path) or [None])[-1]
+        if last is not None and isinstance(fp, str) and fp != last.get("sha256"):
+            text = (f"{path}: its fingerprint in the gate record ({fp[:12]}) contradicts its last seal in "
+                    f"{conv.name('SEALS.jsonl')} ({str(last.get('sha256'))[:12]}, {last.get('time')})")
+            if _seal_after_gate(last.get("time"), g.get("time")):
+                errors.append(text)
+            else:
+                warnings.append(f"{text}, earlier than the gate ({g.get('time')})")
+    return errors, warnings
+
+
+def _absolute_link(entry: str):
+    """(link, target) of the first symbolic link under a fingerprint entry (a link, or a tree «folder/») whose target
+    is an absolute path, else None."""
+    p = Path(entry.rstrip("/"))
+    try:
+        if p.is_symlink():
+            t = os.readlink(p)
+            return (str(p), t) if os.path.isabs(t) else None
+        if not entry.endswith("/") or not p.is_dir():
+            return None
+        for root, dirs, files in os.walk(p):
+            dirs.sort()
+            for x in sorted(dirs) + sorted(files):
+                q = os.path.join(root, x)
+                if os.path.islink(q):
+                    t = os.readlink(q)
+                    if os.path.isabs(t):
+                        return q, t
+    except OSError:
+        return None
+    return None
+
+
+def not_relocatable(g: dict) -> list:
+    """5.5 (S5.4, DBG-4, U-ea3797e7b79c option a): the fingerprint of a link holds its target's text (_link), so an
+    entry with an absolute link cannot be reproduced by a copy of the convening elsewhere; a recheck names each such
+    entry «not relocatable». No change to _link."""
+    out = []
+    for entry in sorted(g.get("fingerprints") or {}):
+        hit = _absolute_link(entry)
+        if hit:
+            out.append(T("gate_not_relocatable", entry=entry, link=hit[0], target=hit[1]))
+    return out
+
+
 def g3_holds(conv: Convening, h: str, lvl: int) -> bool:
     """G3 of `h` as a prerequisite: under the rules 2 a G3 of the rules 1 holds without its dossier (ENG-1)."""
     if valid(conv, f"f3/{h}"):
@@ -1252,6 +1441,55 @@ def f5_gate_round(conv: Convening, verify: bool = False) -> tuple[int, bool]:
     return k, False
 
 
+GATE_ROUND_RE = re.compile(r"(f[45])_([1-9][0-9]*)(/H-[0-9]{3})?", re.ASCII)   # 5.5 (E-3): f4_<k>/H-NNN, f5_<k>
+
+
+def gate_label(conv: Convening, phase: str, verify: bool) -> tuple[str, bool]:
+    """The gate label of a phase as typed, and whether its gate file is new (5.5, E-3; INTERFACES §1). A<n> or <n> is
+    A<n>; f4/<H#> is the branch's latest round and f5 the closure that is open, as 5.4. f4_<k>/<H#> and f5_<k> (k from 1,
+    ASCII digits, no leading zero; f4_1/<H#> is round 1, folder f4/<H#>) name that round exactly: a round above the
+    latest is refused, and an earlier round is read only with --verify, so no earlier gate is ever written over.
+    `new` is True only for a G5 of a new closure. Pure: reads the folders, writes nothing."""
+    mt = re.fullmatch(r"[Aa]?(\d+)", phase, re.ASCII)
+    if mt:
+        phase = f"A{int(mt.group(1))}"
+    rd = GATE_ROUND_RE.fullmatch(phase)
+    if rd and (rd.group(1) == "f4") == bool(rd.group(3)):
+        k = int(rd.group(2))
+        if rd.group(1) == "f4":
+            h = rd.group(3)[1:]
+            latest = f4_round(conv, h)
+            if k > latest:
+                raise Error(f"{phase}: no round {k} of the f4 of {h} (its latest round is {g4_label(conv, h)})")
+            if k < latest and not verify:
+                raise Error(f"{phase}: an earlier round (the latest is {g4_label(conv, h)}): only --verify, its gate is "
+                            f"never written over")
+            return round_label(f"f4/{h}", k), False
+        ks = g5_ordinals(conv)
+        if ks and k < ks[-1]:
+            if not verify:
+                raise Error(f"{phase}: an earlier closure (the latest gate f5 is {round_label('f5', ks[-1])}): only "
+                            f"--verify, its gate is never written over")
+            return round_label("f5", k), False
+        cur, new = f5_gate_round(conv, verify=verify)
+        if k > cur:
+            raise Error(f"{phase}: no closure {k} (the closure a gate f5 checks now is {round_label('f5', cur)})")
+        if k < cur:
+            if not verify:
+                raise Error(f"{phase}: an earlier closure (the open one is {round_label('f5', cur)}): only --verify, "
+                            f"its gate is never written over")
+            return round_label("f5", k), False
+        return round_label("f5", cur), new
+    if not re.fullmatch(r"f[0125]|f[34]/H-\d{3}|A\d+", phase, re.ASCII):
+        raise Error(f"unknown phase: {phase}")
+    if phase.startswith("f4/"):   # f4/<H#>: the branch's latest round (5.3)
+        return g4_label(conv, phase[3:]), False
+    if phase == "f5":             # f5: the closure that is open (5.3)
+        k, new = f5_gate_round(conv, verify=verify)
+        return round_label("f5", k), new
+    return phase, False
+
+
 def _section(text: str, field: str):
     for title in (field, C.CONVENE_LINES["contract_fields"][field]):
         s = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", text, re.S | re.M)
@@ -1323,19 +1561,85 @@ def arbiter_verdict(conv: Convening, h: str, d: Path | None = None) -> Path:
     # sort order; the message ends with the one command that merges them: the other spelling goes, whole, into the
     # workspace of the folder that stays (the one 5.4 briefs), which no reader takes for a verdict. Its bytes are kept;
     # a gate that bound it is no longer valid, so the round is re-pinned.
+    # 5.5 (E-4, K-008, U-3568174dec8a): the message names the engine command merge-arbiter, which refuses on a
+    # collision, instead of 5.4's sh line (a no-op on a collision, sh only).
     spellings = sorted({ROLE_DIR.sub("", x.name, count=1) for x in folders})
     if len(spellings) > 1:
-        keep = next((x for x in folders if ROLE_DIR.sub("", x.name, count=1) == C.ROLES["arbiter"]), folders[0])
-        work = keep / conv.name("work")
-        import shlex
-        moves = " && ".join(f"mv -n {shlex.quote(str(x))} {shlex.quote(str(work) + '/')}" for x in folders if x != keep)
+        k = split_label(f"{d.parent.name}/{h}")[1] if d.parent.name.startswith("f4") else 1
+        target = h if k == f4_round(conv, h) else f"f4_{k}/{h}"
         raise Error(f"{d.parent.name}/{d.name}: the arbiter's folder in two "
                     f"spellings ({', '.join(x.name for x in folders)}): refused. Merge them with: "
-                    f"mkdir -p {shlex.quote(str(work))} && {moves}")
+                    f"merge-arbiter C {target}")
     for x in folders:
         if (x / conv.name("VERDICT.md")).is_file():
             return x / conv.name("VERDICT.md")
     return d / f"09-{C.ROLES['arbiter']}" / conv.name("VERDICT.md")
+
+
+def _merge_round(conv: Convening, token: str) -> tuple[str, Path]:
+    """The branch and the round folder that merge-arbiter acts on: <H#> or f4/<H#> is the latest round, f4_<k>/<H#>
+    round k (f4_1/<H#> is f4/<H#>)."""
+    mt = re.fullmatch(r"(?:f4/)?(H-[0-9]{3})", token, re.ASCII)
+    rd = GATE_ROUND_RE.fullmatch(token)
+    if mt:
+        h = mt.group(1)
+        d = f4_dir(conv, h)
+    elif rd and rd.group(1) == "f4" and rd.group(3):
+        h, k = rd.group(3)[1:], int(rd.group(2))
+        if k not in f4_rounds(conv, h):
+            raise Error(f"{token}: no round {k} of the f4 of {h}")
+        d = f4_dir(conv, h, k)
+    else:
+        raise Error(f"{token}: not a branch (H-NNN) nor a round of f4 (f4_<k>/H-NNN)")
+    if not d.is_dir() or d.is_symlink():
+        raise Error(f"{d.relative_to(conv.folder)}: no such round folder")
+    return h, d
+
+
+def merge_arbiter(ns) -> None:
+    """`merge-arbiter C H` (5.5, E-4): the arbiter's folder in two spellings goes, whole, into the workspace of the
+    folder that stays (the one 5.4 briefs), as 5.4's printed line did, but run by the engine: every check comes before
+    the first write, and a destination that exists (a collision) is refused with 0 files changed, never skipped."""
+    conv = Convening.load(Path(ns.C).resolve())
+    h, d = _merge_round(conv, ns.hypothesis)
+    arbiter = _role_of(C.ROLES["arbiter"])
+    folders = [x for x in sorted(d.iterdir()) if x.is_dir() and role_dir(x.name) and _role_of(x.name) == arbiter]
+    where = f"{d.parent.name}/{d.name}"
+    if len({ROLE_DIR.sub("", x.name, count=1) for x in folders}) < 2:
+        print(T("merge_nothing", folder=where, n=len(folders)))
+        return
+    keep = next((x for x in folders if ROLE_DIR.sub("", x.name, count=1) == C.ROLES["arbiter"]), folders[0])
+    work = keep / conv.name("work")
+    moves = [(x, work / x.name) for x in folders if x != keep]
+    for x in [keep] + [x for x, _ in moves]:
+        if x.is_symlink():
+            raise Error(f"{where}/{x.name} is a link: refused, nothing moved")
+    if work.is_symlink() or (os.path.lexists(work) and not work.is_dir()):
+        raise Error(f"{where}/{keep.name}/{work.name} is not a folder: refused, nothing moved")
+    for x, dst in moves:
+        if os.path.lexists(dst):
+            raise Error(f"{where}: collision: {keep.name}/{work.name}/{x.name} exists: refused, nothing moved "
+                        f"(merge by hand, then merge-arbiter C {ns.hypothesis} again)")
+    made, done = not work.exists(), []
+    try:
+        if made:
+            work.mkdir()
+        for x, dst in moves:
+            dst.mkdir()     # claims the name: fails if anything took it since the check
+            try:
+                os.rename(x, dst)   # a folder over the empty folder just made
+            except OSError:
+                dst.rmdir()
+                raise
+            done.append((x, dst))
+    except OSError as e:
+        for x, dst in reversed(done):
+            os.rename(dst, x)
+        if made:
+            work.rmdir()
+        raise Error(f"{where}: {e}: refused, nothing moved")
+    print(T("merge_done", folder=where, keep=keep.name, n=len(done),
+            moved=", ".join(f"{x.name} -> {keep.name}/{work.name}/{x.name}" for x, _ in done)))
 
 
 def _correctness(conv: Convening, h: str, d: Path | None = None) -> str | None:
@@ -1875,47 +2179,177 @@ def _tail_only(p: Path, s: dict) -> bool:
     return n is not None and len(data) >= n and hashlib.sha256(data[:n]).hexdigest() == s["sha256"]
 
 
+CHECKS_FLOOR = (3, 10)   # 5.5 (L3b, PINS_ECC.md req. 1): engine/ecc_core/checks.py's floor; the engine's stays 3.8
+_CACHE_OFF: list = []   # R12-3 (K-049): why this process runs without the code cache (one gate line, read by checks.run)
+
+
+def _code_cache_dir() -> "int | None":
+    """R10-4, R12-3 (K-049): an fd of $XDG_CACHE_HOME/swarmer (or ~/.cache/swarmer), created 0700 and opened
+    without following a link; None (the reason kept in _CACHE_OFF) when it is not a folder of this user that only
+    this user can write. The parent's mode does not matter: every later open is relative to this fd, so a parent
+    others can write (~/.cache 0775 under umask 002, V2 HB-7) cannot swap the folder after the check."""
+    try:
+        base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)   # R11-8: a new parent is 0700, not the umask's
+        try:
+            (base / "swarmer").mkdir(mode=0o700)
+        except FileExistsError:
+            pass
+        fd = os.open(base / "swarmer", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except (OSError, RuntimeError, KeyError) as e:
+        _CACHE_OFF[:] = [type(e).__name__]
+        return None
+    st = os.fstat(fd)
+    if st.st_uid != os.geteuid() or st.st_mode & 0o022:
+        os.close(fd)
+        _CACHE_OFF[:] = ["owner" if st.st_uid != os.geteuid() else "mode"]
+        return None
+    return fd
+
+
+def _checks_module():
+    """R10-4 (T40, AMENDMENT_7): engine/ecc_core/checks.py (5.5: its own folder) is loaded only when a gate has
+    --checks, never for a gate without it, and its compiled code is cached under the sha256 of its bytes, the
+    interpreter's bytecode magic and its path, so a gate does not compile it again (-B writes no __pycache__). The
+    cache is code, so it is read only from a regular file of a folder of this user that nobody else can write; any
+    doubt, or any failure, compiles the source. The module is `checks` in sys.modules."""
+    if "checks" in sys.modules:
+        return sys.modules["checks"]
+    import importlib.util
+    import marshal
+    import stat
+    import types
+    src = HERE / "ecc_core" / "checks.py"
+    data = src.read_bytes()
+    key = (hashlib.sha256(data).hexdigest() + "-" + importlib.util.MAGIC_NUMBER.hex() + "-"
+           + hashlib.sha256(os.fsencode(str(src))).hexdigest()[:16])   # dbg7: co_filename is part of the code
+    dfd = _code_cache_dir()
+    cp = f"checks-{key}.code"
+    code = None
+    try:
+        if dfd is not None:
+            try:
+                rfd = os.open(cp, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dfd)   # R12-3: relative to the checked folder
+                with os.fdopen(rfd, "rb") as fh:
+                    st = os.fstat(fh.fileno())
+                    if stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid() and not st.st_mode & 0o022:
+                        code = marshal.loads(fh.read())
+                if not isinstance(code, types.CodeType) or code.co_filename != str(src):
+                    code = None
+            except (OSError, ValueError, EOFError, TypeError):
+                code = None
+        if code is None:
+            code = compile(data, str(src), "exec", dont_inherit=True)
+            if dfd is not None:
+                tmp = f"{cp}.{os.getpid()}.tmp"
+                try:
+                    wfd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dfd)
+                    with os.fdopen(wfd, "wb") as fh:
+                        fh.write(marshal.dumps(code))
+                    os.replace(tmp, cp, src_dir_fd=dfd, dst_dir_fd=dfd)
+                except OSError:
+                    try:
+                        os.unlink(tmp, dir_fd=dfd)
+                    except OSError:
+                        pass
+    finally:
+        if dfd is not None:
+            os.close(dfd)
+    mod = types.ModuleType("checks")
+    mod.__file__ = str(src)
+    sys.modules["checks"] = mod
+    try:
+        exec(code, mod.__dict__)
+    except BaseException:
+        del sys.modules["checks"]
+        raise
+    return mod
+
+
+def _check_run(conv: Convening, label: str, lvl: int, rows: str, commit) -> list:
+    """5.5 (INTERFACES §2): checks.run under the gate; a module that fails to load is one GRAMMAR line, and the gate
+    goes on as without rows (D-arch-3)."""
+    try:
+        K = _checks_module()
+    except Exception as e:
+        w = [f"checks: not run ({re.sub(r'[^A-Za-z]', '', type(e).__name__)[:40] or 'Error'})"]
+        commit(w)
+        return w
+    return K.run(conv, label, lvl, rows, commit=commit)[0]
+
+
 def gate(ns) -> None:
     conv = Convening.load(Path(ns.C).resolve())
-    phase = ns.phase
-    mt = re.fullmatch(r"[Aa]?(\d+)", phase, re.ASCII)
-    if mt:
-        phase = f"A{int(mt.group(1))}"
-    if not re.fullmatch(r"f[0125]|f[34]/H-\d{3}|A\d+", phase, re.ASCII):
-        raise Error(f"unknown phase: {phase}")
+    # 5.5 (E-3): gate_label resolves the phase; f4_<k>/<H#> and f5_<k> name a round, an earlier one only with --verify.
+    label, new = gate_label(conv, ns.phase, ns.verify)
+    phase = split_label(label)[0]
+    # 5.5 (S5.4, DBG-1, DBG-2; debugger of 55-verify H-003): a recheck replays the rules and the roles not delivered
+    # its gate was approved with, unless the caller names them (an explicit value, even empty, wins), and checks the
+    # gate's own fingerprints, which before only a later gate's conditions read (the last gate was checked by nothing).
+    rec = read_gate(conv, label) if ns.verify else None
+    if rec is not None:
+        if ns.rules is None:
+            ns.rules = gate_rules(rec)
+        if ns.not_delivered is None:
+            ns.not_delivered = ",".join(rec.get("not_delivered") or [])
     lvl = max(level(conv), ns.rules or 1)
-    # f4/<H#> is the branch's latest round; f5 the closure that is open (5.3): the label names its folder and gate.
-    label, new = phase, False
-    if phase.startswith("f4/"):
-        label = g4_label(conv, phase[3:])
-    elif phase == "f5":
-        k, new = f5_gate_round(conv, verify=ns.verify)
-        label = round_label("f5", k)
     nd = {r.strip() for r in (ns.not_delivered or "").split(",") if r.strip()}
     errors, info = conditions(conv, label, nd, lvl)
     errors = errors + cost_checks(conv, label, lvl)   # 5.4, C-3
-    if errors:
-        print(T("gate_refused", phase=label))
-        for e in errors:
-            print(f"  - {e}")
-        sys.exit(1)
-    for w in info["warnings"]:
-        print(T("gate_warning", text=w))
-    if ns.verify:
-        print(T("gate_holds", phase=label))
-        return
-    g = {"phase": label, "time": now(), "notes": ns.notes, "not_delivered": sorted(nd),
-         "fingerprints": fingerprints(conv, label, lvl)}
-    if lvl >= 2:   # a gate of the rules 1 keeps the keys of 5.0, so that an engine of 5.x still reads it
-        g["rules"] = lvl
-        if phase == "f5":
-            g["closed"] = info.get("closed", False)
-        if info["warnings"]:
+    if rec is not None:
+        if not valid(conv, label):
+            errors = list(errors) + [f"the gate {label} itself no longer holds: its files differ from its record"]
+        later, earlier = gate_seal_conflicts(conv, rec)   # DBG-3 (F-1): a later seal refuses, an earlier one warns
+        errors = list(errors) + later
+        for w in earlier + not_relocatable(rec):   # DBG-4 (U-ea3797e7b79c, option a): named, the rc unchanged
+            print(T("gate_warning", text=w))
+    rows = getattr(ns, "checks", None)   # 5.5 (H-049): None without --checks; "" is proposal 5's case
+    if rows is not None and sys.version_info < CHECKS_FLOOR:   # R20-3 (P10-30): fail closed, never skip the rows
+        errors = list(errors) + ["checks: checks.py needs Python 3.10 or later (this is "
+                                 f"{sys.version.split()[0]}): no check row ran, so the gate is refused and nothing is "
+                                 "written; run it with Python 3.10-3.14, or without --checks"]
+        rows = None
+    g: dict = {}
+
+    def commit(cw: list) -> bool:
+        """The gate as 5.4 wrote it, with the check lines (cw) among the warnings: True only when the gate file was
+        written, so checks.run logs the fires of approved gates alone."""
+        info["warnings"] += cw
+        if errors:
+            print(T("gate_refused", phase=label))
+            for e in errors:
+                print(f"  - {e}")
+            for w in cw:   # R4-4 (P2-19): a refused gate still prints the check lines, withheld and findings included
+                print(T("gate_warning", text=w))
+            sys.exit(1)
+        for w in info["warnings"]:
+            print(T("gate_warning", text=w))
+        if ns.verify:
+            print(T("gate_holds", phase=label))
+            return False
+        g.update({"phase": label, "time": now(), "notes": ns.notes, "not_delivered": sorted(nd),
+                  "fingerprints": fingerprints(conv, label, lvl)})
+        if lvl >= 2:   # a gate of the rules 1 keeps the keys of 5.0, so that an engine of 5.x still reads it
+            g["rules"] = lvl
+            if phase == "f5":
+                g["closed"] = info.get("closed", False)
+            if info["warnings"]:
+                g["warnings"] = info["warnings"]
+        elif rows is not None and info["warnings"]:   # F-T20: --checks is opt-in, so its findings are kept
             g["warnings"] = info["warnings"]
-    if new:   # a G5 of a new closure never goes over a gate file, the record of a non-closure least of all
-        conv.create_json(gate_file(conv, label), g, "gate")
-    else:
-        conv.write_json(gate_file(conv, label), g, "gate")
+        if new:   # a G5 of a new closure never goes over a gate file, the record of a non-closure least of all
+            conv.create_json(gate_file(conv, label), g, "gate")
+        else:
+            conv.write_json(gate_file(conv, label), g, "gate")
+        return True
+
+    if rows is None:
+        written = commit([])
+    else:   # 5.5: checks.run computes the lines, calls commit, then logs the fires of a written gate
+        _check_run(conv, label, lvl, rows, commit)
+        written = bool(g)
+    if not written:
+        return
     if phase == "f5" and not info.get("closed", False):
         print(T("gate_approved_not_closed", phase=label, n=len(g["fingerprints"])))
     else:
@@ -2527,7 +2961,7 @@ def _crit_rows(conv: Convening) -> dict[str, list[tuple]]:
     p = conv.file("SEALS.jsonl")
     rows: dict[str, list[tuple]] = {}
     for n, line in enumerate(p.read_text(encoding="utf-8").splitlines() if p.exists() else [], 1):
-        s = C.to_canonical(json.loads(line), C.CONVENE_KEYS["seal"], p.name)
+        s = C.to_canonical(loads_capped(line, p.name), C.CONVENE_KEYS["seal"], p.name)   # 5.5 (X-4)
         if not (s.get("time") and s.get("file") and s.get("sha256")):
             raise Error(f"{p.name}:{n} lacks time, file or sha256")
         rows.setdefault(str(Path(s["file"])), []).append((_iso(s["time"]), s["sha256"], n))
@@ -2609,7 +3043,8 @@ def _crit_marks(conv: Convening, marks: str | None, rows: dict, srcs: list) -> t
             body = q.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        if any((_COUNTERSIGNS.match(x.strip()) or [None, None])[1] == mh for x in body.split("\n")):
+        # 5.5 (E-6, U-98e3fab014f0): the whole line ASCII-only: strip(" \t\r"), never strip(), which takes U+00A0
+        if any((_COUNTERSIGNS.match(x.strip(" \t\r")) or [None, None])[1] == mh for x in body.split("\n")):
             c = _crit_sealed(rows, q, q.read_bytes())
             if c and c[1] > s[1]:
                 cs = (q, sha(q))
@@ -2632,9 +3067,70 @@ def _crit_marks(conv: Convening, marks: str | None, rows: dict, srcs: list) -> t
     return out, f"Marks: {mp} {mh} countersigned by {cs[0].resolve()} {cs[1]}"
 
 
-def _crit_body(conv: Convening, branch: str, marks: str | None) -> str:
+def _crit_as_of(value: str) -> str:
+    """--as-of: an ISO time with its offset ±HH:MM (2026-12-14T11:42:55+01:00), as the seals write it; a date, a time
+    without an offset or with «Z» is a usage error (exit 2) on every Python (3.8 reads no «Z»). Returns its canonical
+    form."""
+    try:
+        t = datetime.datetime.fromisoformat(value)
+    except ValueError:
+        t = None
+    if t is None or t.tzinfo is None or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,6})?)?[+-]\d\d:\d\d", value, re.ASCII):
+        raise argparse.ArgumentTypeError(f"{value!r}: an ISO time with its offset, e.g. 2026-12-14T11:42:55+01:00")
+    return t.isoformat()
+
+
+def _crit_items_as_of(conv: Convening, as_of: str) -> tuple[list[tuple[str, str, str, int, str]], list[str]]:
+    """criteria_items as of `as_of` (5.5, E-8): only the sources first sealed by then count (CONTRACT.md must be);
+    the others are left out, and returned by name. A counted source is still read as it is now and must be sealed with
+    its current sha256; a Supersedes line counts only between counted sources (criteria_items' rules)."""
+    t = _iso(as_of)
     rows = _crit_rows(conv)
-    srcs = criteria_items(conv)
+    amds = amendments(conv)
+    paths = [conv.file("CONTRACT.md")] + [amds[k] for k in sorted(amds, key=lambda x: int(x[1:]))]
+    out, left = [], []
+    for p in paths:
+        if not p.is_file():
+            raise Error(f"{p.name} not found in {conv.folder}")
+        rs = rows.get(str(p.resolve()))
+        if not rs or rs[0][0] > t:
+            if p == paths[0]:
+                raise Error(f"{p.name}: not sealed by --as-of {as_of}")
+            left.append(p.name)
+            continue
+        data = p.read_bytes()
+        if _crit_sealed(rows, p, data) is None:
+            raise Error(f"{p.name}: not sealed with its current sha256 (a source must be sealed as it is)")
+        text = data.decode("utf-8")
+        for i, ln in enumerate(text.split("\n"), 1):
+            if ln.startswith(_CRIT_OPEN) or ln.startswith(_CRIT_CLOSE):
+                raise Error(f"{p.name}:{i} starts with a block delimiter; refusing")
+        out.append([p.name, text, hashlib.sha256(data).hexdigest(), len(data), "live"])
+    idx = {x[0]: i for i, x in enumerate(out)}
+    for j, (n, text, _h, _b, _s) in enumerate(out):
+        for i, ln in enumerate(text.split("\n"), 1):
+            s = ln.strip()
+            if not re.match(r"(?:Supersedes|Sostituisce):", s):
+                continue
+            mt = SUPERSEDES_RE.fullmatch(s)
+            if not mt:
+                raise Error(f"{n}:{i} is not «Supersedes: <source> <sha256 prefix of 12+ hex>»")
+            tgt, pre = mt.groups()
+            if tgt not in idx:
+                raise Error(f"{n}:{i}: Supersedes names {tgt}, not a counted source")
+            if idx[tgt] >= j:
+                raise Error(f"{n}:{i}: Supersedes names {'itself' if tgt == n else 'a later source ' + tgt}")
+            if tgt == conv.name("CONTRACT.md"):
+                raise Error(f"{n}:{i}: the contract never leaves the binding text")
+            if not out[idx[tgt]][2].startswith(pre):
+                raise Error(f"{n}:{i}: Supersedes {tgt} {pre}: sha256 differs ({out[idx[tgt]][2][:12]})")
+            out[idx[tgt]][4] = "superseded by " + n
+    return [tuple(x) for x in out], left
+
+
+def _crit_body(conv: Convening, branch: str, marks: str | None, as_of: str | None = None) -> str:
+    rows = _crit_rows(conv)
+    srcs = criteria_items(conv) if as_of is None else _crit_items_as_of(conv, as_of)[0]
     mk, mline = _crit_marks(conv, marks, rows, srcs)
     a = [f"- {n} {h} {b} {st}" for n, _t, h, b, st in srcs]
     bl, cl = [], []
@@ -2648,13 +3144,13 @@ def _crit_body(conv: Convening, branch: str, marks: str | None) -> str:
             else:
                 bl.append(ln)
         bl.append(_CRIT_CLOSE + n)
-    head = [f"Convening: {conv.folder.name}", f"Branch: {branch}", "As of: every sealed source", mline]
+    head = [f"Convening: {conv.folder.name}", f"Branch: {branch}", f"As of: {as_of or 'every sealed source'}", mline]
     return "\n".join(head + ["", "## Part A: sources (id, sha256, bytes, state)"] + a +
                      ["", "## Part B: the binding text, verbatim (each live source, marked lines removed)"] + bl +
                      ["", "## Part C: lines marked not binding (countersigned)"] + (cl or ["- none"])) + "\n"
 
 
-def _crit_check(conv: Convening, snap: Path) -> None:
+def _crit_check(conv: Convening, snap: Path) -> list[str]:
     try:
         text = snap.read_text(encoding="utf-8")
         lines = text.split("\n")
@@ -2667,10 +3163,19 @@ def _crit_check(conv: Convening, snap: Path) -> None:
                     return x[len(key) + 2:]
             raise Error(f"snapshot lacks «{key}:»")
         branch, as_of, mline = field("Branch"), field("As of"), field("Marks")
-        if as_of != "every sealed source":
-            raise Error(f"As of: {as_of}: --as-of is not part of 5.4 (U-816b98bdf31c)")
+        left: list[str] = []
+        if as_of == "every sealed source":
+            as_of = None
+        else:   # 5.5 (E-8): a snapshot as of a time; check names the sources it leaves out
+            try:
+                canon = _crit_as_of(as_of)
+            except argparse.ArgumentTypeError as e:
+                raise Error(f"As of: {e}")
+            if canon != as_of:
+                raise Error(f"As of: {as_of} is not in its canonical form {canon}")
+            left = _crit_items_as_of(conv, as_of)[1]
         want = _CRIT_TITLE.format(b=branch) + lines[1] + "\n" + \
-            _crit_body(conv, branch, None if mline.split(" ")[0] == "none" else mline.split(" ")[0])
+            _crit_body(conv, branch, None if mline.split(" ")[0] == "none" else mline.split(" ")[0], as_of)
     except (ValueError, KeyError, IndexError, UnicodeDecodeError, OSError) as e:
         raise Error(f"{snap}: {type(e).__name__}: {e}")
     if text != want:
@@ -2678,20 +3183,28 @@ def _crit_check(conv: Convening, snap: Path) -> None:
         k = next((i for i in range(min(len(a), len(b))) if a[i] != b[i]), min(len(a), len(b)))
         raise Error(f"{snap}:{k + 1} differs from its sources: has {a[k] if k < len(a) else 'EOF'!r}, the sources give "
                     f"{b[k] if k < len(b) else 'EOF'!r}")
+    return left
 
 
 def criteria(ns) -> None:
-    """`criteria C [BRANCH] [--marks TSV]` prints the snapshot (redirect it into CRITERIA_<branch>.md and seal it);
-    `criteria C --check SNAPSHOT` re-derives it from the sources and fails closed on any difference. Writes nothing."""
+    """`criteria C [BRANCH] [--marks TSV] [--as-of T]` prints the snapshot (redirect it into CRITERIA_<branch>.md and
+    seal it); with --as-of only the sources first sealed by T count (a replay snapshot). `criteria C --check SNAPSHOT`
+    re-derives it from the sources and fails closed on any difference, and names the sources an As of leaves out.
+    Writes nothing."""
     conv = Convening.load(Path(ns.C).resolve())
     if ns.check:
-        _crit_check(conv, Path(ns.check).resolve())
+        if ns.as_of:
+            raise Error("--check reads the As of from the snapshot: no --as-of with --check")
+        left = _crit_check(conv, Path(ns.check).resolve())
         print(f"check: ok {Path(ns.check).resolve()}")
+        if left:
+            print(T("crit_as_of_left_out", n=len(left), names=", ".join(left)))
         return
     branch = ns.branch or "all"
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", branch, re.ASCII):
         raise Error(f"branch {branch!r}: letters, digits, «_», «.», «-» only")
-    sys.stdout.write(_CRIT_TITLE.format(b=branch) + f"Generated: {now()}\n" + _crit_body(conv, branch, ns.marks))
+    sys.stdout.write(_CRIT_TITLE.format(b=branch) + f"Generated: {now()}\n" + _crit_body(conv, branch, ns.marks,
+                                                                                         ns.as_of))
 
 
 # --- C-1: the fast lane ---
@@ -3002,6 +3515,8 @@ def build_parser(al: dict) -> argparse.ArgumentParser:
     A.arg(q, al, "--verify", action="store_true")
     A.arg(q, al, "--rules", type=int, choices=(1, 2, 3),
           help="the rules of this gate, when higher than the convening's (gate_rules in the manifest)")
+    A.arg(q, al, "--checks", metavar="FILE",
+          help="5.5: the certified check rows (CHECKS.tsv) run over the lanes of the phase; findings are warnings")
     q = add("seal")
     q.add_argument("C")
     q.add_argument("file", nargs="+")
@@ -3035,6 +3550,11 @@ def build_parser(al: dict) -> argparse.ArgumentParser:
     q.add_argument("branch", nargs="?")
     A.arg(q, al, "--marks", help="a sealed TSV «source TAB line TAB reason», countersigned by a later sealed file")
     A.arg(q, al, "--check", metavar="SNAPSHOT", help="re-derive the snapshot from its sources; fail on any difference")
+    A.arg(q, al, "--as-of", metavar="T", type=_crit_as_of,
+          help="only the sources first sealed by T, an ISO time with its offset (a replay snapshot)")
+    q = add("merge-arbiter")   # 5.5 (E-4)
+    q.add_argument("C")
+    q.add_argument("hypothesis", metavar="H")
     q = add("lane")
     q.add_argument("action", choices=("check", "record"))
     q.add_argument("diff")
@@ -3048,7 +3568,7 @@ def main(argv=None) -> None:
     ns = build_parser(al).parse_args(sys.argv[1:] if argv is None else argv)
     commands = {"roles": roles, "prepare": prepare, "snapshot": snapshot, "gate": gate, "seal": seal,
                 "contradiction": contradiction, "select": select, "fund": fund, "close-branch": close_branch,
-                "repin": repin, "status": status, "criteria": criteria, "lane": lane}
+                "repin": repin, "status": status, "criteria": criteria, "lane": lane, "merge-arbiter": merge_arbiter}
     try:
         commands[ns.command](ns)
     except (C.Error, OSError, ValueError) as e:

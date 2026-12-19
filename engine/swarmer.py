@@ -1286,6 +1286,91 @@ def build(swarm: Path, output: Path, extra_words: list[str] | None = None, updat
     return output
 
 
+# 5.5 (K-007, U-ad7f39194307): the last line of a suite, `N/M checks passed; FAIL f, ERROR e, SKIP k` (SKIP counted)
+# or the old `N/M checks passed…` (k = 0); read without a regex, ASCII digits only
+def _suite_numbers(text: str) -> int | None:
+    return int(text) if text and all(c in "0123456789" for c in text) else None
+
+
+def suite_summary(last: str) -> int | None:
+    """The skipped checks the summary line names (0 in the old form), None when `last` is no summary line."""
+    head, sep, rest = last.partition(" checks passed")
+    n, slash, m = head.partition("/")
+    if not sep or not slash or _suite_numbers(n) is None or _suite_numbers(m) is None:
+        return None
+    if rest[:1].isalnum() or rest[:1] == "_":
+        return None
+    if rest.startswith("; FAIL "):
+        words = rest[2:].split(", ")
+        if len(words) >= 3 and [w.split(" ")[0] for w in words[:3]] == ["FAIL", "ERROR", "SKIP"]:
+            k = words[2].split(" ")
+            if len(k) >= 2 and _suite_numbers(k[1]) is not None:
+                return _suite_numbers(k[1])
+    return 0
+
+
+def suite_state(rc: int, last: str) -> tuple[str, int]:
+    """(PASS|FAIL|ERROR|SKIP, skipped checks) of one suite from its exit code and its last non-empty line."""
+    k = suite_summary(last)
+    if rc != 0:
+        return "FAIL", k or 0
+    if k is None:
+        return "ERROR", 0
+    return ("SKIP" if k > 0 else "PASS"), k
+
+
+def strict_count_error(last: str) -> str | None:
+    """5.5 (S5.4 round 3, U-05755ee4a4ba's recheck, agent-3 c3_post): under --strict a passing or skipping suite must
+    end on the full INTERFACES §3 line `N/M checks passed; FAIL f, ERROR e, SKIP k` (a remark may follow after a space)
+    with N + k = M (M the declared one) and f = e = 0; the reason it does not, else None. Parsed without a regex, with
+    suite_summary's rule for numbers (ASCII digits only)."""
+    bad = "the last line is not `N/M checks passed; FAIL f, ERROR e, SKIP k`"
+    head, sep, rest = last.partition(" checks passed; FAIL ")
+    n, slash, total = head.partition("/")
+    words = rest.split(", ", 2)
+    if not sep or not slash or len(words) != 3 or not words[1].startswith("ERROR ") or not words[2].startswith("SKIP "):
+        return bad
+    k = words[2][len("SKIP "):].partition(" ")[0]
+    nums = [_suite_numbers(x) for x in (n, total, words[0], words[1][len("ERROR "):], k)]
+    if any(x is None for x in nums):
+        return bad
+    n, total, f, e, k = nums
+    if f or e or n + k != total:
+        return f"{n} passed + {k} skipped != {total} declared, or FAIL {f}, ERROR {e} with exit 0"
+    return None
+
+
+def run_tests(swarm: Path, strict: bool = False) -> int:
+    """`tests [--strict]`: every tests/test_*.py with this interpreter (-I -B), its output passed through, one state
+    line per suite and a total. Exit 1 on a FAIL or ERROR suite, and with --strict on a SKIP one: a skip is never a
+    pass. With --strict a PASS or SKIP suite whose last line is not the full form, or whose passed and skipped checks
+    do not add up to its declared M, is a FAIL (S5.4 round 3)."""
+    states, checks = [], 0
+    for t in sorted((swarm / "tests").glob("test_*.py")):
+        last = b""
+        sys.stdout.flush()
+        p = subprocess.Popen([sys.executable, "-I", "-B", str(t)], stdout=subprocess.PIPE)
+        for line in p.stdout:
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+            if line.strip():
+                last = line
+        rc = p.wait()
+        state, k = suite_state(rc, last.decode("utf-8", "replace").strip())
+        if strict and state in ("PASS", "SKIP"):
+            why = strict_count_error(last.decode("utf-8", "replace").strip())
+            if why:
+                print(f"tests: {t.name} --strict: {why}", flush=True)
+                state = "FAIL"
+        states.append(state)
+        checks += k
+        print(f"tests: {t.name} {state} {k}", flush=True)
+    n = {s: states.count(s) for s in ("PASS", "FAIL", "ERROR", "SKIP")}
+    print(f"tests: {len(states)} suites; PASS {n['PASS']}, FAIL {n['FAIL']}, ERROR {n['ERROR']}, SKIP {n['SKIP']} "
+          f"({checks} checks)", flush=True)
+    return 1 if n["FAIL"] + n["ERROR"] or (strict and n["SKIP"]) else 0
+
+
 def build_check(swarm: Path, output: Path) -> int:
     """`build --check`: the block of engine/head.sh, swarmer.sh and (in the repository) its 4.0-named copy are up
     to date."""
@@ -1760,7 +1845,8 @@ def build_parser(al: dict, swarm: Path = SWARM) -> argparse.ArgumentParser:
     A.arg(q, al, "--check", action="store_true", help="exits with 1 if swarmer.sh is not up to date")
     q = add("verify")
     A.arg(q, al, "--publication", action="store_true", help="also: no work folder in the tree")
-    add("tests")
+    q = add("tests")
+    A.arg(q, al, "--strict", action="store_true", help="exits with 1 also when a check was skipped")
     q = add("import-cards")
     q.add_argument("file", type=Path)
     q = add("translate")
@@ -1770,7 +1856,7 @@ def build_parser(al: dict, swarm: Path = SWARM) -> argparse.ArgumentParser:
     q = add("extensions")
     A.arg(q, al, "--add")
     A.arg(q, al, "--remove")
-    for c in ("lane", "criteria"):   # 5.4 (C-1, C-2): commands of convene.py, forwarded as they are
+    for c in ("lane", "criteria", "merge-arbiter"):   # 5.4 (C-1, C-2), 5.5 (E-4): convene.py's, forwarded as they are
         q = add(c)
         q.add_argument("args", nargs=argparse.REMAINDER)
     sub = next(a for a in p._actions if isinstance(a, argparse._SubParsersAction))
@@ -1883,7 +1969,7 @@ def main(argv=None) -> None:
                     ensure_alias_stubs(swarm)
                 regenerate(swarm)
                 print(msg(swarm, "cli_language_changed", language=ns.code))
-        elif c in ("lane", "criteria"):   # C-1, C-2: convene.py's commands; nothing is parsed here
+        elif c in ("lane", "criteria", "merge-arbiter"):   # C-1, C-2, E-4: convene.py's commands; nothing parsed here
             import convene
             convene.main([c] + list(ns.args))
         elif c == "roles":
@@ -1994,10 +2080,7 @@ def main(argv=None) -> None:
             print("\n".join(errors) if errors else msg(swarm, "verify_clean"))
             sys.exit(1 if errors else 0)
         elif c == "tests":
-            rc = 0
-            for t in sorted((swarm / "tests").glob("test_*.py")):
-                rc = subprocess.run([sys.executable, "-I", "-B", str(t)]).returncode or rc
-            sys.exit(1 if rc else 0)
+            sys.exit(run_tests(swarm, ns.strict))
         elif c == "extensions":
             require_installed(swarm)
             root = root_of(swarm)

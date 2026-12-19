@@ -2,6 +2,61 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.5.0
+
+La versione che chiude i limiti noti della 5.4 e porta nel nucleo due prototipi ECC: l'assemblatore dei brief e i
+controlli appresi dei cancelli. Compatibile all'indietro per i file che un'installazione scrive: nessun id scritto
+cambia. incroci resta 1.1, swarmer-ecc 1.0.1 e swarmer-propolis 1.0. Costruita e verificata nelle convocazioni del
+laboratorio swarmer-55-baseline, -build, -merge, -verify (chiusa), -fix, -merge2, -recheck (chiusa) e -gates48; 26
+batterie piene su Python 3.8, 3.10, 3.11, 3.13 e 3.14.
+
+### Novità
+- **`cancello --verifiche`** (`gate --checks`, `engine/ecc_core/checks.py`): i controlli appresi dei cancelli girano solo
+  su righe certificate, con dei tetti. Un file di righe non certificato non viene eseguito e stampa una riga; ogni avviso
+  rispetta la GRAMMAR documentata, e un passo di log fallito stampa una riga GRAMMAR e non registra nulla (K-117). La
+  tabella di fedeltà delle righe nomina i tre mancati dichiarati di c-stdlib e c-no-network: K-111, K-112 e K-114.
+- **`cancello X --verifica` ricontrolla X stesso**: riapplica le regole e i ruoli non consegnati registrati, rifiuta se i
+  file di X differiscono dal registro, e funziona sui round precedenti di un ramo (`f4_1/H-004` mentre esiste `f4_2`).
+  Un'impronta che contraddice un sigillo posteriore al cancello è rifiutata; se il sigillo che la contraddice è
+  anteriore al cancello avvisa e il codice d'uscita non cambia. Le voci con collegamenti assoluti sono nominate «non
+  ricollocabile».
+- **`unisci-arbitro C H`** (`merge-arbiter`) sostituisce la riga di shell stampata per due cartelle
+  dell'arbitro (P04): rifiuta una collisione nominandola, cambia 0 file e non richiede una shell.
+- **`criteri --alla-data T`** (`criteria --as-of`) tiene solo le fonti sigillate per la prima volta entro T;
+  `criteri C --check SNAPSHOT` elenca quelle escluse.
+- **`tests` ha un terzo stato, SKIP**: una batteria saltata non conta più come superata; ogni batteria dichiara la sua M
+  e il totale mostra i salti. `tests --strict` esce con un codice diverso da zero a ogni salto, quando l'ultima riga non è
+  nella forma piena «N/M checks passed; FAIL f, ERROR e, SKIP k», o quando controlli superati e saltati non fanno la M
+  dichiarata.
+- I lettori di sigilli, cancelli e manifest limitano la lunghezza delle righe prima di leggerle, così le bombe di
+  annidamento e di cifre rispondono entro 1 s su Python 3.8 come su 3.14 (K-050).
+- Alias italiani `--verifiche`, `--alla-data`, `unisci-arbitro`.
+
+### Correzioni
+- `Countersigns:` è letta come riga solo ASCII (uno spazio non separabile davanti è rifiutato).
+- test_engine531_diff fa fallire una chiave Unicode nominata che non corrisponde a nessuna voce (la vecchia eccezione
+  non c'è più).
+- test_engine532 trova un Python 3.8 fuori dal PATH tramite `SWARMER_TEST_PYTHONS`; ogni batteria che esegue
+  `bash swarmer.sh` usa lo shim 3.8 quando gira sotto 3.8.
+
+### Modifiche dichiarate
+- `cancello X --verifica` può ora dare rc 1 su una convocazione che la 5.4 accettava, quando i file di X si sono
+  scostati dal registro.
+- L'assemblatore ECC (`engine/ecc_core/assemble.py`) è solo nel motore: nessun blocco del coordinatore, skill o aiuto lo
+  nomina; è pensato per il canale del proprietario della 5.6.
+
+### Limiti noti
+- R-jury, R-check e R-block di AT-042-6 in tests/test_assemble.py sono controlli di regressione semplici, non un
+  confronto fra stati ECC; R-ext.validate non ha un morso indipendente e R-agensi.on è un'approssimazione.
+  tests/test_checks.py è la batteria che discrimina X-7 e X-8..X-10.
+- Le convocazioni i cui cancelli vincolano collegamenti assoluti non sono ricollocabili.
+- `tests --strict` fa passare una batteria che stampa «0/0 checks passed»; un'ora di sigillo scritta senza fuso orario
+  viene letta nel fuso dell'host invece di essere rifiutata (solo righe di sigillo scritte a mano); il messaggio di
+  fallimento di --strict ha una formulazione fissa «o … o». Il totale `(N checks)` conta solo i controlli saltati.
+- `tests` scrive sotto `~/.cache/swarmer`.
+- `cancello --verifica` fa passare una chiusura (G5) il cui G1 non regge più, come nella 5.4 (una domanda per la 5.6).
+- Il canale del proprietario e la configurazione agent-uid non sono nella 5.5: passano alla 5.6.
+
 ## 5.4.0
 
 La versione lettrice degli identificativi inglesi, e incroci 1.1. Legge entrambe le grafie di ogni ruolo e nucleo
