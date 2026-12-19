@@ -798,6 +798,8 @@ def t11_compatibility(s: Swarm, base: Path):
     check(f"{L}: G5 of the rules 1: «proven» taken from the G4 of the rules 1, with a warning",
           rc == 0 and "rules 1" in out, out)
     src = FIXTURES / "convening-4.0"
+    if s.it and not src.is_dir():   # S5.4 (D2): an installed copy has no tests/fixtures/: counted, never dropped
+        skip(f"{L}: the 4.0 fixture still shows f0 approved", f"{src} absent (an installation): not checked")
     if s.it and src.is_dir():
         work = base / "fixture40"
         for p in sorted(src.rglob("*")):
@@ -812,6 +814,28 @@ def t11_compatibility(s: Swarm, base: Path):
         check(f"{L}: the 4.0 fixture still shows f0 approved", s.st("status_approved", phase="f0") in out, out)
 
 
+DECLARED_M = 233   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     with tempfile.TemporaryDirectory() as b:
         base = Path(b)
@@ -822,8 +846,8 @@ def main():
                 t(s)
             t11_compatibility(s, base)
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

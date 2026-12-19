@@ -1,4 +1,4 @@
-# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.4)
+# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.5)
 
 Uno sciame di professionisti e sottoprofessionisti specialistici, che un coordinatore convoca per una richiesta con
 una di otto strategie. Il coordinatore è la sessione dell'agente di programmazione aperta nel progetto (Claude Code,
@@ -137,7 +137,7 @@ giurie come grafo, i commit per area, e la strada per tornare a un bivio a monte
 | `docs/<lingua>/` | i documenti nelle lingue della skill |
 | `i18n/<lingua>.json` | i testi del generatore e dei comandi, e i nomi di ogni lingua |
 | `engine/` | il codice: `swarmer.py` (la riga di comando), `generate.py`, `professionals.py`, `convene.py`, `jury.py`, `compat.py` (i nomi italiani della 4.0) |
-| `tests/` | le batterie: `bash sciame/sciame.sh prove` |
+| `tests/` | le batterie: `bash sciame/sciame.sh prove`: una riga per batteria, PASS, FAIL, ERROR o SKIP; un controllo saltato non è mai un successo; esce con 1 su FAIL o ERROR e, con `--strict`, anche su SKIP |
 | `AGENTI.md`, `PIPELINE.md`, `PREAMBOLO.md`, `GIURIA.md`, `AMBIENTE.md`, `ISTRUZIONI_COORDINATORE.md`, `SCHEDA_IPOTESI.md` | generati nella lingua scelta |
 | `convoca.py`, `giuria.py`, `genera_agenti.py` | i comandi di sempre, che passano al motore |
 | `catalog.json`, `VERSION`, `LANGUAGE`, `ROOT`, `FACTORY.json` | generati e di stato (nella 4.0 `catalogo.json`, `VERSIONE`, `LINGUA`, `RADICE`, `FABBRICA.json`) |

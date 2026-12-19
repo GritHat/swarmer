@@ -662,16 +662,24 @@ def a7(s: T.Swarm):
 
 def a6():
     L = "A6"
-    plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json is 5.4.0 (5.3.1, the patches 5.3.2 to 5.3.6, then 5.4)", plugin.get("version") == "5.4.0",
-          plugin.get("version"))
+    repo = (SOURCE / ".claude-plugin" / "plugin.json").is_file()   # an installed copy has no repository files (S5.4, D2)
+    why = "absent in an installation (repository file): not checked"
+    if repo:
+        plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        check(f"{L}: plugin.json is 5.5.0 (5.3.1, the patches 5.3.2 to 5.3.6, 5.4, then 5.5)", plugin.get("version") == "5.5.0",
+              plugin.get("version"))
+    else:
+        skip(f"{L}: plugin.json is 5.5.0", why)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
+        if not repo:
+            skip(f"{L}: {name} has 5.4.0 first", why)
+            continue
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} has 5.4.0 first, then 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:8] == ["5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:8])
+        check(f"{L}: {name} has 5.5.0 first, then 5.4.0, 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:9] == ["5.5.0", "5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:9])
     import generate as G
-    check(f"{L}: the engine version is 5.4 (5.4 adds the ids marker and the gate cost lines)", G.VERSION == "5.4", G.VERSION)
+    check(f"{L}: the engine version is 5.5 (5.5 adds the brief assembler, gate --checks and gate --verify rechecks)", G.VERSION == "5.5", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
     check(f"{L}: build --check: swarmer.sh is up to date", rc == 0, out)
 
@@ -705,6 +713,28 @@ ACC_TESTS = (acc_once, acc_a1, acc_a2, acc_a5, acc_a7)
 TESTS = (d1, d2, d2_spaces, d2_ktoken, d2_closed, d5, *ACC_TESTS)
 
 
+DECLARED_M = 192   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     only = set(sys.argv[1:])
     with tempfile.TemporaryDirectory() as b:
@@ -719,8 +749,11 @@ def main():
                 except Exception:  # noqa: BLE001
                     check(f"{t.__name__} [{lang}] ran to the end", False, traceback.format_exc())
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    if only:   # a subset run by name (debugging): its M is not the declared one
+        print(f"{len(results) - len(failed)}/{len(results)} checks passed; FAIL {len(failed)}, ERROR 0, SKIP 0")
+        sys.exit(1 if failed else 0)
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

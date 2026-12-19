@@ -13,6 +13,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs the interpreter under test
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SOURCE / "engine"))
 import compat as C  # noqa: E402
@@ -31,7 +33,7 @@ def check(row, name, fn):
 
 
 def env(base):
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
     e.update(GIT_CEILING_DIRECTORIES=str(base), PYTHONDONTWRITEBYTECODE="1")
     return e
 
@@ -73,6 +75,28 @@ CASES = [  # (name, diff, expected verdict)
     ("whitespace in a Limits section is not auto", diff("docs/en/GUIDE.md", ["## Limits", "a b"], ["## Limits", "a  b"]),
      "user"),
 ]
+
+
+DECLARED_M = 26   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
 
 
 def main():
@@ -166,9 +190,8 @@ def main():
             return head not in g.read_text(encoding="utf-8") and head in other.read_text(encoding="utf-8"), ""
         check("C-1", "the generalist card is generated, without the shared «rules in brief»", card)
     failed = [r for r in results if not r[2]]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
-          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
-    sys.exit(1 if failed else 0)
+    print(f"\nfailing rows: {', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

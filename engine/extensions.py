@@ -44,7 +44,8 @@ _MODULES: dict = {}
 RESERVED = frozenset({"install", "update", "single", "fan-out", "classic", "jury", "light-jury", "full", "plenary",
                       "expert", "auto", "help", "language", "roles", "professionals", "check", "regenerate", "remove",
                       "targets", "instructions", "models", "requests", "count", "approve", "propose", "build", "verify",
-                      "tests", "import-cards", "translate", "extensions", "lane", "criteria"})   # 5.4: C-1, C-2
+                      "tests", "import-cards", "translate", "extensions", "lane", "criteria",   # 5.4: C-1, C-2
+                      "merge-arbiter"})   # 5.5: E-4 (L1); «owner» (INTERFACES §0) comes with L4's parser
 
 
 class Error(C.Error):

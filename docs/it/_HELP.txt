@@ -18,7 +18,7 @@ COMANDI (bash sciame/sciame.sh <comando>; fra parentesi il nome inglese, che val
                                gemini (.gemini/agents), agents (AGENTS.md e .agents/skills, lo standard aperto);
                                senza argomenti le mostra
   controlla (check) | rigenera (regenerate) [--destinazioni …] | rimuovi (remove) | istruzioni (instructions)
-      [--togli] | prove (tests)
+      [--togli] | prove (tests) [--strict]
   modelli (models) [ruolo=modello …]  il modello di un ruolo, di un nucleo o di tutti (--tutti=modello)
   richieste (requests)         le competenze mancanti arrivate alla soglia di creazione
   conta (count) CARTELLA GIRO  il conto di una giuria
@@ -36,7 +36,12 @@ COMANDI (bash sciame/sciame.sh <comando>; fra parentesi il nome inglese, che val
   corsia (lane) check|record DIFF [--user U-… --pin COMMIT]  la corsia rapida (convene.py lane): check dice auto,
                                user o convene per un diff; record ne iscrive uno ammesso nel registro dei debiti;
                                mai un verdetto, un cancello o un sigillo
-  criteri (criteria) CONVOCAZIONE  i criteri vivi e sostituiti del contratto di una convocazione (convene.py criteria)
+  criteri (criteria) CONVOCAZIONE [--alla-data T]  i criteri vivi e sostituiti del contratto di una convocazione
+                               (convene.py criteria); --alla-data (--as-of): solo le fonti sigillate la prima volta
+                               entro T
+  unisci-arbitro (merge-arbiter) CONVOCAZIONE H  la cartella dell'arbitro in due grafie in una sola (convene.py
+                               merge-arbiter);
+                               rifiuta su una collisione
 
 Le opzioni abbreviate non si accettano più: si scrivono per intero. I nomi inglesi dei comandi e delle opzioni
 (install, update, --folder, …) valgono anche qui; sciame.sh passa a swarmer.sh, che contiene tutto.

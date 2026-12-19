@@ -954,7 +954,8 @@ def migration(base):
     check("M12: «plenaria» and «plenary» need 5", not a["y"]["to_create"] and not b["y"]["to_create"], (a, b))
     # M5: every 4.0 jury of the fixtures is recounted byte for byte
     if not (FIXTURES / "EXPECTED.json").is_file():
-        print("skipped M5: tests/fixtures/juries-4.0/ is not here (an installed copy does not carry the fixtures)")
+        # S5.4 (D2): the 36 checks of M5, B4 and B3 below (12 juries of the fixture) are counted as skips, never dropped
+        skip("M5", "tests/fixtures/juries-4.0/ is not here (an installed copy does not carry the fixtures)", 36)
         return
     exp = json.loads((FIXTURES / "EXPECTED.json").read_text(encoding="utf-8"))
     ag = base / "m5_agents"
@@ -1037,6 +1038,28 @@ def migration(base):
     check("M5 (B3): an unknown key in a jury.json (5.0 only) stays an error", rc == 2 and "note" in out, out)
 
 
+DECLARED_M = 292   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     global FAKE_AGENTS, D
     with tempfile.TemporaryDirectory() as base:
@@ -1057,8 +1080,8 @@ def main():
         d.mkdir()
         migration(d)
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

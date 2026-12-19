@@ -1,0 +1,477 @@
+#!/usr/bin/env python3
+"""Test battery of H-042's brief assembler in the core (swarmer 5.5, rows X-1..X-4, lane L3a):
+python3 -I -B tests/test_assemble.py
+
+Installs the swarm from this source in a temporary folder and drives `<swarm>/convene.py` and
+`<swarm>/engine/ecc_core/assemble.py` by subprocess, with the interpreter running this file:
+- X-1: a classic convening whose f0/ASSEMBLY_LOCK.json is bound by G0 gets, for every brief written after G0 (select's
+  f3 briefs), INPUTS.md and ASSEMBLY.json beside TASK.md and the launch line in TASK.md; `assemble verify-brief` gives
+  the same line and `check-launch` accepts it; the role in INPUTS.md is the id resolver.R gives;
+- X-2: the two ECC states. Off (no lock): no INPUTS.md and no launch line anywhere (5.4's briefs). On (an ECC pack and
+  the contract as candidates): the pack, with `hooks:` front matter, is refused (not admitted) and no front matter or
+  hook key reaches INPUTS.md (R-D7); nothing is written under the swarm folder (R-agensi);
+- X-3: engine/ecc_core/ is its own folder with MANIFEST.tsv; the pyc a launch without -B writes for assemble.py is
+  accepted; a planted extra .py, or a pyc of an unlisted name, refuses the brief (exit 1, the convening unchanged);
+- X-4: a 200 000-deep JSON line and a 2-million-digit number, in SEALS.jsonl, in a gate and in MANIFEST.json, are a
+  named refusal within 1 s (never exit 139, never a traceback), for convene's readers and for assemble's lock.
+- AT-042-6 (K-004, U-028d031017e2): the regressions of H-042's APPENDIX §E, in both ECC states (off: the convening
+  without a lock; on: an ECC pack and a lock bound by G0), as §E designs them:
+  R-close: `close-branch` on a branch whose briefs carry INPUTS.md (on) or not (off): every brief folder the engine
+  wrote compares equal and is removed (TASK.md byte-equal; INPUTS.md and ASSEMBLY.json are derived views);
+  R-jury: `jury.py count` on the same jury gives byte-equal output and outcome file in the two states;
+  R-check: `swarmer.py check` exits 0 and the role files' front-matter keys (name, description, model) are unchanged;
+  R-ext: every extension manifest validates (extensions.validate, the interface the code has: the CLI has no `validate`
+  verb; `extensions` exits 0) and `extensions --add crossroads` then `--remove crossroads` leaves every project file
+  equal but the project config, whose one change is the key `extensions` (H-031's 198/199);
+  R-block: the assembler's share of the coordinator blocks (the lines of COORDINATOR_INSTRUCTIONS.md's blocks naming
+  assembl*, INPUTS.md or ecc_core) is at most 460 bytes in en and it, the same in both states;
+  R-agensi: nothing is written under the swarm folder (the package's file list): R-agensi.off, and x2.on.agensi (on).
+Output: one line per check `<id> PASS|FAIL|ERROR|SKIP <detail>`; the last line
+`N/M checks passed; FAIL f, ERROR e, SKIP k` (INTERFACES §3). Exits with 1 if a check fails or errs.
+"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent
+sys.dont_write_bytecode = True
+RESULTS = []
+POLICY = {"default": {"cap": 2048, "class": "U", "kind": "other", "render": "verbatim", "tier": "T3"},
+          "format": "swarmer-assembly-policy/2",
+          "rules": [
+              {"cap": 65536, "class": "L", "kind": "owner_record", "re": "{state}/{crossroads}/records/U-[0-9a-f]{12}\\.md",
+               "render": "pointer", "tier": "T0"},
+              {"cap": 65536, "class": "L", "kind": "contract", "re": "{state}/[0-9]{8}-[^/]+/(?:{contract}|<AMEND>)",
+               "render": "pointer", "tier": "T1"},
+              {"cap": 8192, "class": "U", "kind": "ecc_pack", "re": "{state}/{ecc}/packs/[A-Za-z0-9_.-]+\\.md",
+               "render": "verbatim", "tier": "T3"}]}
+
+
+def check(cid, ok, detail=""):
+    state = "PASS" if ok is True else ("SKIP" if ok == "skip" else ("ERROR" if ok == "error" else "FAIL"))
+    RESULTS.append(state)
+    print(f"{cid} {state} {str(detail).replace(chr(10), ' | ')[:600]}".rstrip())
+
+
+def env():
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e["PYTHONDONTWRITEBYTECODE"] = "1"
+    return e
+
+
+def run(*args, cwd=None, bytecode=False, timeout=300):
+    cmd = [sys.executable, "-I"] + ([] if bytecode else ["-B"]) + [str(a) for a in args]
+    e = env()
+    if bytecode:
+        e.pop("PYTHONDONTWRITEBYTECODE", None)
+    t0 = time.monotonic()
+    p = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=e, cwd=cwd,
+                       timeout=timeout)
+    return p.returncode, p.stdout + p.stderr, time.monotonic() - t0
+
+
+def tree(p: Path) -> dict:
+    return {str(q.relative_to(p)): hashlib.sha256(q.read_bytes()).hexdigest()
+            for q in sorted(p.rglob("*")) if q.is_file() and not q.is_symlink()}
+
+
+def classic(root: Path, sw: Path, tag: str) -> Path:
+    """A classic convening under <root>/.swarmer, up to an approved G2 (the steps of tests/test_convene.py)."""
+    cv = sw / "convene.py"
+    rc, out, _ = run(cv, "prepare", "--name", tag, "--strategy", "classic", "--profile", "data", "--question", "q",
+                     "--seed", "3", "--dest", root / ".swarmer")
+    assert rc == 0, out
+    c = sorted(p for p in (root / ".swarmer").iterdir() if p.name[:8].isdigit() and p.name.endswith(tag))[-1]
+    ct = c / "CONTRACT.md"
+    ct.write_text(ct.read_text(encoding="utf-8").replace("<to fill in>", "filled"), encoding="utf-8")
+    return c
+
+
+def to_g2(c: Path, sw: Path):
+    cv = sw / "convene.py"
+    sys.path.insert(0, str(sw / "engine"))
+    import compat as C  # noqa: E402
+    for p in sorted(c.parent.glob(".*/*.json")):           # the lane map prepare wrote beside the convening
+        m = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(m, dict) or not all(isinstance(v, dict) and str(v.get("folder", "")).startswith(str(c))
+                                              for v in m.values()):
+            continue
+        for role, v in m.items():
+            Path(v["folder"], "DELIVERABLE.md").write_text(
+                f"{C.CONVENE_LINES['canary']['en']} {v.get('canary')}\nDONE\nidea of {role}\n", encoding="utf-8")
+    assert run(cv, "snapshot", c)[0] == 0
+    rc, out, _ = run(cv, "gate", c, "f1", "--notes", "x")
+    assert rc == 0, out
+    f2 = c / "f2"
+    (f2 / "01-translation" / "CARDS.md").write_text("cards\n", encoding="utf-8")
+    tp = f2 / "03-triage" / "TRIAGE.md"
+    tp.write_text("H-001 TEST\nH-002 TEST\n", encoding="utf-8")
+    assert run(cv, "seal", c, tp)[0] == 0
+    sig = f2 / "02-signatures" / "logico.md"
+    sig.write_text("faithful\n", encoding="utf-8")
+    os.utime(sig, (1, 1))
+    (f2 / "04-tournament" / "TOURNAMENT.md").write_text("ok\n", encoding="utf-8")
+    (f2 / "05-selection" / "SELECTION.md").write_text(f"H-001 H-002\n{C.CONVENE_LINES['countersign']['en']}\n",
+                                                      encoding="utf-8")
+    if (f2 / "00-sentinel" / "TASK.md").is_file():
+        (f2 / "00-sentinel" / "SENTINEL.md").write_text("checked\n", encoding="utf-8")
+    rc, out, _ = run(cv, "gate", c, "f2", "--notes", "x")
+    assert rc == 0, out
+
+
+def role_of(task: Path) -> str:
+    """The role a brief is written for, from its «Agent» line (`swarmer-<role>`)."""
+    for ln in task.read_text(encoding="utf-8").split("\n"):
+        if ln.startswith("- **Agent:** `swarmer-"):
+            return ln.split("`swarmer-", 1)[1].split("`", 1)[0]
+    return "?"
+
+
+def inputs_lines(c: Path) -> list:
+    return [(p, ln) for p in sorted(c.rglob("TASK.md")) for ln in p.read_text(encoding="utf-8").split("\n")
+            if ln.startswith("- Inputs:")]
+
+
+def main() -> int:
+    base = Path(tempfile.mkdtemp(prefix="t_assemble_"))
+    try:
+        root = base / "root"
+        root.mkdir()
+        rc, out, _ = run(SOURCE / "engine" / "swarmer.py", "install", "--from", SOURCE, "--root", root,
+                         "--language", "en")
+        if rc != 0:
+            check("setup.install", False, out)
+            return finish()
+        sw = root / "swarmer"
+        asm = sw / "engine" / "ecc_core" / "assemble.py"
+        swarm_installed = tree(sw)
+        have = asm.is_file()
+        check("x1.module", have, f"{asm} {'present' if have else 'absent'} in the install")
+        check("x3.manifest", (asm.parent / "MANIFEST.tsv").is_file() and have and
+              hashlib.sha256((asm.parent / "MANIFEST.tsv").read_bytes()).hexdigest() in asm.read_text(encoding="utf-8"),
+              "engine/ecc_core/MANIFEST.tsv installed, its sha256 pinned in assemble.py")
+
+        # --- X-2, ECC off: a convening without a lock ---
+        c0 = classic(root, sw, "off")
+        rc, out, _ = run(sw / "convene.py", "gate", c0, "f0", "--notes", "ok")
+        to_g2(c0, sw)
+        rc, out, _ = run(sw / "convene.py", "select", c0, "H-001")
+        check("x2.off.select", rc == 0, out[-300:])
+        got = inputs_lines(c0) + [(p, "file") for p in c0.rglob("INPUTS.md")]
+        check("x2.off.no_inputs", not got, f"{len(got)} launch lines or INPUTS.md without a lock")
+        # AT-042-6, ECC off
+        check("R-agensi.off", tree(sw) == swarm_installed,
+              f"{sorted({k for k, _ in set(tree(sw).items()) ^ set(swarm_installed.items())})[:4]} changed under swarm/")
+        keys_off = r_check(root, sw, "off", None)
+        r_ext(root, sw, "off")
+        jury_off = jury_count(root, sw, base / "jury")
+        check("R-jury.off", jury_off[0] == 0 and bool(jury_off[2]), f"rc {jury_off[0]} {jury_off[1].strip()[:160]}")
+        block_off = block_bytes(sw)
+
+        # --- X-1 and X-2, ECC on ---
+        c = classic(root, sw, "on")
+        rel = f".swarmer/{c.name}"
+        (root / ".swarmer" / "ecc" / "packs").mkdir(parents=True)
+        pack = root / ".swarmer" / "ecc" / "packs" / "p1.md"
+        pack.write_text("---\nname: p1\nhooks:\n  PreToolUse: run-me\n---\nUse the pack.\n", encoding="utf-8")
+        pol = root / ".swarmer" / "assemble" / "policy.json"
+        pol.parent.mkdir(parents=True)
+        pol.write_text(json.dumps(POLICY, sort_keys=True) + "\n", encoding="utf-8")
+        cands = base / "cands.tsv"
+        cands.write_text(f"{rel}/CONTRACT.md\t*\t*\n.swarmer/ecc/packs/p1.md\t*\t*\n", encoding="utf-8")
+        rc, out, _ = run(sw / "convene.py", "seal", c, c / "CONTRACT.md")   # T1: a sealed contract is servable
+        check("x1.seal_contract", rc == 0, out[-200:])
+        swarm_before = tree(sw)
+        if have:
+            rc, out, _ = run(asm, "lock", root, rel, ".swarmer/assemble/policy.json", cands)
+        else:
+            rc, out = 2, "no assembler"
+        check("x1.lock", rc == 0 and (c / "f0" / "ASSEMBLY_LOCK.json").is_file(), out[-400:])
+        lk = {}
+        try:
+            lk = json.loads((c / "f0" / "ASSEMBLY_LOCK.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        st = {s.get("path"): s.get("status") for s in lk.get("sources", [])}
+        check("x2.on.pack_refused", st.get(".swarmer/ecc/packs/p1.md") == "refused" and
+              st.get(f"{rel}/CONTRACT.md") == "data", f"statuses {st}")
+        rc, out, _ = run(sw / "convene.py", "gate", c, "f0", "--notes", "ok")
+        check("x1.g0", rc == 0, out[-300:])
+        to_g2(c, sw)
+
+        # X-3: the pyc of a launch without -B is accepted; a plant refuses the brief with 0 files changed
+        if have:
+            run("-c", f"import sys; sys.path.insert(0, {str(asm.parent)!r}); import assemble", bytecode=True)
+        pyc = list((asm.parent / "__pycache__").glob("assemble.*.pyc")) if have else []
+        check("x3.pyc_written", bool(pyc), f"{[p.name for p in pyc]}")
+        plants = [asm.parent / "tokenize.py", asm.parent / "__pycache__" / "tokenize.cpython-38.pyc"]
+        mpath = c / "MANIFEST.json"
+        m_before = hashlib.sha256(mpath.read_bytes()).hexdigest() if mpath.is_file() else None
+        for i, plant in enumerate(plants):
+            plant.parent.mkdir(exist_ok=True)
+            plant.write_text("raise SystemExit('PLANT RAN')\n", encoding="utf-8")
+            before = tree(c)
+            rc, out, _ = run(sw / "convene.py", "select", c, "H-001")
+            after = tree(c)
+            plant.unlink()
+            check(f"x3.plant{i + 1}.refused", rc == 1 and "PLANT RAN" not in out and "ecc_core" in out,
+                  f"rc {rc}: {out.strip()[-300:]}")
+            check(f"x3.plant{i + 1}.unchanged", before == after,
+                  f"{sorted({k for k, _ in set(before.items()) ^ set(after.items())})[:4]} changed")
+            if before != after:                            # put the convening back for the next steps
+                for q in sorted(set(after) - set(before), reverse=True):
+                    (c / q).unlink()
+                for d in sorted((p for p in c.rglob("*") if p.is_dir()), reverse=True):
+                    if not any(d.iterdir()) and str(d.relative_to(c)) not in {str(Path(k).parent) for k in before}:
+                        d.rmdir()
+        # S5.4: counted always (it was a check only on failure, so M depended on the engine): after the two refused
+        # selects (and the put-back), MANIFEST.json is the one before the plants
+        m_after = hashlib.sha256(mpath.read_bytes()).hexdigest() if mpath.is_file() else None
+        check("x3.restore", True if m_after == m_before else "error",
+              "MANIFEST.json unchanged by the refused selects" if m_after == m_before
+              else "MANIFEST.json changed by a refused select")
+        rc, out, _ = run(sw / "convene.py", "select", c, "H-001")
+        check("x3.pyc_accepted.select", rc == 0, out[-300:])
+        briefs = sorted((c / "f3" / "H-001").rglob("TASK.md"))
+        lines = inputs_lines(c / "f3")
+        check("x1.launch_lines", bool(briefs) and len(lines) == len(briefs),
+              f"{len(lines)} launch lines in {len(briefs)} f3 briefs")
+        served = [(p, ln) for p, ln in lines if " sha12 " in ln]
+        pairs = [p.parent for p, _ in served if (p.parent / "INPUTS.md").is_file() and
+                 (p.parent / "ASSEMBLY.json").is_file()]
+        check("x1.pairs_written", bool(served) and len(pairs) == len(served),
+              f"{len(pairs)} INPUTS.md+ASSEMBLY.json pairs for {len(served)} served briefs")
+        ok_v, ok_l, det = bool(served), bool(served), []
+        for p, ln in served:
+            b = p.relative_to(c).as_posix()
+            rc, out, _ = run(asm, "verify-brief", root, rel, b, role_of(p), b.split("/")[0])
+            if rc != 0 or out.strip() != ln[2:]:
+                ok_v = False
+                det.append(f"{b}: rc {rc} {out.strip()[:160]}")
+            rc, out, _ = run(asm, "check-launch", root, rel, b, ln[2:])
+            if rc != 0:
+                ok_l = False
+                det.append(f"{b}: check-launch rc {rc} {out.strip()[:120]}")
+        check("x1.verify_brief", ok_v, "; ".join(det[:3]) or f"{len(served)} briefs rebuilt byte for byte")
+        check("x1.check_launch", ok_l, "; ".join(det[:3]) or f"{len(served)} launch lines accepted")
+        text = "".join((p / "INPUTS.md").read_text(encoding="utf-8") for p in pairs)
+        check("x1.data_fenced", "--- data " in text and "--- end " in text and f"decision {rel}/CONTRACT.md" in text,
+              "the contract is served as an L pointer inside the fence")
+        check("x2.on.d7", bool(pairs) and "hooks:" not in text and "run-me" not in text and
+              not any(ln.strip() == "---" for ln in text.split("\n")),
+              "no front matter, hook key or bare --- line reaches INPUTS.md")
+        sys.path.insert(0, str(sw / "engine"))
+        try:
+            import resolver as RS                          # noqa: E402  the ids through R (INTERFACES §5)
+            want = {RS.R_or_none("role", role_of(p / "TASK.md")) for p in pairs}
+            heads = {ln.split(": ", 1)[1].split(",")[0] for p in pairs
+                     for ln in (p / "INPUTS.md").read_text(encoding="utf-8").split("\n") if ln.startswith("# Inputs: ")}
+            check("x1.ids_through_R", bool(pairs) and heads == want and None not in want, f"{sorted(heads)}")
+        except Exception as e:  # noqa: BLE001
+            check("x1.ids_through_R", "error", f"{type(e).__name__}: {e}")
+        check("x2.on.agensi", tree(sw) == swarm_before or set(tree(sw)) - set(swarm_before) <= {
+            str(q.relative_to(sw)) for q in (asm.parent / "__pycache__").glob("*.pyc")},
+            "nothing written under the swarm folder but assemble's own pyc (X-3)")
+        alls = [(p, ln) for p, ln in inputs_lines(c) if " sha12 " in ln]
+        rc, out, _ = run(asm, "verify", root, rel, write_briefs(base, c, alls))
+        check("x1.verify_all", rc == 0 and "0 findings" in out, out.strip()[-300:])
+        # AT-042-6, ECC on (the pack and the lock in place, the f3 briefs served)
+        r_check(root, sw, "on", keys_off)
+        r_ext(root, sw, "on")
+        jury_on = jury_count(root, sw, base / "jury")
+        check("R-jury.on", jury_on[0] == 0 and jury_on == jury_off,
+              f"rc {jury_on[0]}; stdout equal {jury_on[1] == jury_off[1]}, outcome equal {jury_on[2] == jury_off[2]}")
+        block_on = block_bytes(sw)
+        for lang in ("en", "it"):
+            check(f"R-block.{lang}", block_off.get(lang) is not None and block_off.get(lang) == block_on.get(lang)
+                  and block_on[lang] <= 460, f"assembler lines in the coordinator blocks: off {block_off.get(lang)} B, "
+                                             f"on {block_on.get(lang)} B (budget 460)")
+
+        # --- X-4: the bombs, each answered within 1 s by a named refusal ---
+        deep = "[" * 200000 + "]" * 200000
+        digits = '{"file": "x", "sha256": "' + "0" * 64 + '", "bytes": ' + "7" * 2000000 + "}"
+        x4 = base / "x4"
+        for name, bomb in (("deep", deep), ("digits", digits)):
+            for where in ("seals", "gate", "manifest"):
+                d = x4 / f"{name}_{where}" / ".swarmer"
+                shutil.copytree(c, d / c.name, symlinks=True)
+                cd = d / c.name
+                if where == "seals":
+                    with open(cd / "SEALS.jsonl", "a", encoding="utf-8") as f:
+                        f.write(bomb + "\n")
+                    code = "import convene as V; V.seals(V.Convening.load(sys.argv[1]))"
+                elif where == "gate":
+                    (cd / "GATE_f2.json").write_text(bomb, encoding="utf-8")
+                    code = "import convene as V; c = V.Convening.load(sys.argv[1]); V.read_gate(c, 'f2')"
+                else:
+                    (cd / "MANIFEST.json").write_text(bomb, encoding="utf-8")
+                    code = "import convene as V; V.Convening.load(sys.argv[1])"
+                prog = (f"import sys; sys.path.insert(0, {str(sw / 'engine')!r})\ntry:\n    {code}\n"
+                        f"except Exception as e:\n    import convene as V\n"
+                        f"    print('REFUSED' if isinstance(e, V.Error) else 'RAW', type(e).__name__, str(e)[:100])\n"
+                        f"    sys.exit(1)\nprint('READ')")
+                rc, out, dt = run("-c", prog, cd)
+                check(f"x4.convene.{name}.{where}", rc == 1 and out.startswith("REFUSED") and dt < 1.0,
+                      f"rc {rc} {dt:.2f} s {out.strip()[:160]}")
+                if where != "manifest" and have:
+                    rc, out, dt = run(asm, "lock", d.parent, f".swarmer/{c.name}", ".swarmer/assemble/policy.json",
+                                      cands_for(d.parent, c.name, pol), timeout=60)
+                    check(f"x4.lock.{name}.{where}", rc in (0, 2) and rc != -11 and dt < 1.0 and
+                          "Traceback" not in out, f"rc {rc} {dt:.2f} s {out.strip()[-160:]}")
+                elif where != "manifest":
+                    check(f"x4.lock.{name}.{where}", False, "no assembler")
+        # AT-042-6 R-close, last (it removes the briefs of H-001): off, then on
+        for state, cv_ in (("off", c0), ("on", c)):
+            r_close(sw, cv_, state)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        check("suite", "error", f"{type(e).__name__}: {e} {traceback.format_exc()[-400:]}")
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    return finish()
+
+
+def r_check(root: Path, sw: Path, state: str, keys_before):
+    """R-check: `swarmer.py check` exits 0; the role files keep the D7 front-matter keys, equal in both states."""
+    rc, out, _ = run(sw / "engine" / "swarmer.py", "check", cwd=root)
+    keys = {}
+    for p in sorted((root / ".claude" / "agents").glob("*.md")):
+        t = p.read_text(encoding="utf-8").split("\n")
+        front = t[1:t.index("---", 1)] if t[:1] == ["---"] and "---" in t[1:] else []
+        keys[p.name] = tuple(sorted(ln.split(":", 1)[0] for ln in front if ln and not ln.startswith((" ", "\t"))))
+    bad = sorted(n for n, k in keys.items() if k != ("description", "model", "name"))
+    same = keys_before is None or keys == keys_before
+    check(f"R-check.{state}", rc == 0 and bool(keys) and not bad and same,
+          f"check rc {rc}; {len(keys)} role files, {len(bad)} with other keys {bad[:3]}; equal to off {same}; "
+          f"{out.strip()[-160:] if rc else ''}")
+    return keys
+
+
+def r_ext(root: Path, sw: Path, state: str):
+    """R-ext: every manifest validates and `extensions` exits 0; add then remove of crossroads changes no project file
+    but the key «extensions» of the project config."""
+    try:
+        sys.path.insert(0, str(sw / "engine"))
+        import extensions as E                             # noqa: E402
+        probs = []
+        for d in sorted(p for p in (sw / "extensions").iterdir() if p.is_dir()):
+            probs += E.validate(sw, d, json.loads((d / "extension.json").read_text(encoding="utf-8")))
+        rc, out, _ = run(sw / "engine" / "swarmer.py", "extensions", cwd=root)
+        check(f"R-ext.{state}.validate", rc == 0 and not probs and "crossroads" in out,
+              f"extensions rc {rc}; problems {probs[:3]}")
+    except Exception as e:  # noqa: BLE001
+        check(f"R-ext.{state}.validate", "error", f"{type(e).__name__}: {e}")
+    cfg = root / ".swarmer" / "config.json"
+    before, cfg0 = tree(root), json.loads(cfg.read_text(encoding="utf-8"))
+    rc1, o1, _ = run(sw / "engine" / "swarmer.py", "extensions", "--add", "crossroads", cwd=root)
+    rc2, o2, _ = run(sw / "engine" / "swarmer.py", "extensions", "--remove", "crossroads", cwd=root)
+    after, cfg1 = tree(root), json.loads(cfg.read_text(encoding="utf-8"))
+    diff = sorted({k for k, _ in set(before.items()) ^ set(after.items())})
+    rest = [k for k in diff if k != ".swarmer/config.json"]
+    other = lambda d: {k: v for k, v in d.items() if k != "extensions"}  # noqa: E731
+    cfg_ok = other(cfg1) == other(cfg0) \
+        and cfg1.get("extensions") == [x for x in cfg0.get("extensions", []) if x != "crossroads"]
+    check(f"R-ext.{state}.add_remove", rc1 == 0 and rc2 == 0 and not rest and cfg_ok,
+          f"add rc {rc1}, remove rc {rc2}; {len(before) - len(rest)}/{len(before)} files equal, other than the config "
+          f"{rest[:4]}; config's one change the key extensions {cfg_ok}; "
+          f"{(o1 + o2).strip()[-160:] if rc1 or rc2 else ''}")
+
+
+def jury_count(root: Path, sw: Path, j: Path):
+    """R-jury: a G1.1 jury of five (the batteries' variable SWARMER_G11_TESTS, as tests/test_jury.py), built the same
+    way at the same path each time, counted by `jury.py count`: (rc, stdout+stderr, the outcome file's bytes)."""
+    shutil.rmtree(j, ignore_errors=True)
+    j.mkdir()
+    seal = "sha256 of the bytes before this line: "
+
+    def sealed(p: Path, body: str) -> str:
+        p.write_text(body + seal + hashlib.sha256(body.encode("utf-8")).hexdigest() + "\n", encoding="utf-8")
+        return f"SEAL {p.relative_to(j).as_posix()} {hashlib.sha256(body.encode('utf-8')).hexdigest()}"
+
+    roles = ["garante", "avversario", "logico", "debugger", "statistico"]
+    (j / "jury.json").write_text(json.dumps({
+        "protocol": "G1.1", "lexicon": 5, "subject": "r-jury", "rapporteur": "formalista", "clerk": "arbitro",
+        "touches_code": True, "touches_numbers": True, "authority": "binding", "delegation": "test",
+        "classification": "ordinary", "jurors": [{"role": r, "fresh_on_subject": True} for r in roles]}),
+        encoding="utf-8")
+    (j / "round_0").mkdir()
+    lines = ["# reported seals", sealed(j / "round_0" / "PROPOSAL.md", "# proposal\nOPTION D1 (d1)\n"
+                                        "OPTIONS D1 (d1) | (z)\nOPERATIVE D1 one does (d1)\n")]
+    for i, r in enumerate(roles):
+        yes = i < 4
+        lines.append(sealed(j / "round_0" / f"VOTE_{r}.md", f"VOTE D1 {'yes' if yes else 'no'}\n"
+                            + ("CONDITION D1 none\n" if yes else "REVISION D1 remove clause 2\n")
+                            + "CLASS D1 ordinary\n"))
+    (j / "SEALS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    e = env()
+    e["SWARMER_G11_TESTS"] = "1"
+    p = subprocess.run([sys.executable, "-I", "-B", str(sw / "engine" / "jury.py"), "count", str(j), "0"],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL, env=e, cwd=root, timeout=300)
+    o = j / "OUTCOME_round_0.json"
+    return p.returncode, p.stdout + p.stderr, o.read_bytes() if o.is_file() else b""
+
+
+def block_bytes(sw: Path) -> dict:
+    """R-block: per language, the bytes of the lines of COORDINATOR_INSTRUCTIONS.md's blocks that name the assembler."""
+    sys.path.insert(0, str(sw / "engine"))
+    import generate as G                                   # noqa: E402
+    out = {}
+    for lang in ("en", "it"):
+        p = sw / "docs" / lang / "COORDINATOR_INSTRUCTIONS.md"
+        if p.is_file():
+            out[lang] = sum(len(ln.encode("utf-8")) + 1 for b in G.blocks(p.read_text(encoding="utf-8")).values()
+                            for ln in b.split("\n") if "assembl" in ln.lower() or "INPUTS.md" in ln or "ecc_core" in ln)
+    return out
+
+
+def r_close(sw: Path, c: Path, state: str):
+    """R-close: `close-branch H-001 --deciding-test` removes every brief folder of H-001 the engine wrote and nobody
+    touched, the served ones (INPUTS.md, ASSEMBLY.json beside TASK.md) as the plain ones: TASK.md compares equal."""
+    dirs = sorted({p.parent for ph in ("f3", "f4") for p in (c / ph / "H-001").rglob("TASK.md")})
+    served = [d for d in dirs if (d / "INPUTS.md").is_file() and (d / "ASSEMBLY.json").is_file()]
+    rc, out, _ = run(sw / "convene.py", "close-branch", c, "H-001", "--reason", "r-close", "--deciding-test", "t")
+    left = [d.relative_to(c).as_posix() for d in dirs if d.exists()]
+    want_served = bool(served) if state == "on" else not served
+    check(f"R-close.{state}", rc == 0 and bool(dirs) and want_served and not left,
+          f"rc {rc}; {len(dirs)} brief folders ({len(served)} with INPUTS.md), {len(left)} left {left[:3]}; "
+          f"{out.strip()[-160:] if rc else ''}")
+
+
+def write_briefs(base: Path, c: Path, served) -> Path:
+    p = base / "briefs.tsv"
+    p.write_text("".join(f"{q.relative_to(c).as_posix()}\t{role_of(q)}\t{q.relative_to(c).parts[0]}\n"
+                         for q, _ in served),
+                 encoding="utf-8")
+    return p
+
+
+def cands_for(root: Path, name: str, pol: Path) -> Path:
+    (root / ".swarmer" / "assemble").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(pol, root / ".swarmer" / "assemble" / "policy.json")
+    p = root.parent / f"{root.name}.cands.tsv"
+    p.write_text(f".swarmer/{name}/CONTRACT.md\t*\t*\n", encoding="utf-8")
+    return p
+
+
+DECLARED_M = 47   # S5.4: the M this suite declares before it runs (round 2: +13, the R-* of AT-042-6); else a FAIL
+
+
+def finish() -> int:
+    n, m = RESULTS.count("PASS"), len(RESULTS)
+    f, e, k = RESULTS.count("FAIL"), RESULTS.count("ERROR"), RESULTS.count("SKIP")
+    if m != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {m}")
+        f += 1
+    print(f"{n}/{DECLARED_M} checks passed; FAIL {f}, ERROR {e}, SKIP {k}")
+    return 1 if f or e else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -3,6 +3,7 @@
 the line-anchored countersign through R (K-003), arbiter_verdict and the printed repair line for two arbiter folders,
 the `requires`/"ids": 2 refusals before any write, giuria.json refusing the marker key, and a gate --verify with an
 AMENDMENT under python 3.8 (K-007). python3 -I -B tests/test_reader54.py. Exit 1 if a check fails."""
+import argparse
 import hashlib
 import importlib
 import json
@@ -16,6 +17,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs the interpreter under test
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SOURCE / "engine"))
 import compat as C  # noqa: E402
@@ -23,8 +26,22 @@ C.engine_path(SOURCE / "engine")
 sys.path.insert(0, str(HERE))
 import test_convene as TC  # noqa: E402  (the Swarm helper only; its main() does not run)
 results = []
+SKIPPED = []   # not runnable here: counted in the summary, so `tests --strict` sees it
+DECLARED_M = 22   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+
+
+def _py38():
+    """python 3.8 for E-2: SWARMER_TEST_PY38, this interpreter when it is 3.8, the first SWARMER_TEST_PYTHONS entry named
+    python3.8 that can run, python3.8 from the PATH (S5.4, D4: no machine path)."""
+    listed = [x for x in os.environ.get("SWARMER_TEST_PYTHONS", "").split(os.pathsep) if x]
+    for x in listed:
+        if os.path.basename(x).startswith("python3.8") and os.path.isfile(x) and os.access(x, os.X_OK):
+            return x
+    return shutil.which("python3.8") or ""
+
+
 PY38 = Path(os.environ.get("SWARMER_TEST_PY38") or (sys.executable if sys.version_info[:2] == (3, 8) else "")
-            or shutil.which("python3.8") or Path.home() / ".local/bin/python3.8")
+            or _py38() or "/nonexistent/python3.8")
 FIX = HERE / "fixtures" / "juries-4.0"
 
 
@@ -34,6 +51,7 @@ def check(row, name, fn):
     except Exception as e:
         ok, detail = False, f"{type(e).__name__}: {e}"
     if ok is None:   # not runnable here (no python 3.8 on this machine): said, not counted
+        SKIPPED.append((row, name))
         print(f"skip {row} {name}: {detail}")
         return
     results.append((row, name, bool(ok)))
@@ -46,7 +64,7 @@ def tree(root: Path) -> dict:
 
 
 def env(base, **kw):
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
     e.update(GIT_CEILING_DIRECTORIES=str(base), PYTHONDONTWRITEBYTECODE="1", **kw)
     return e
 
@@ -114,19 +132,23 @@ def main():
                 got = V.arbiter_verdict(conv, "H-009", d)
                 return False, f"no error, got {got}"
             except C.Error as e:
-                # L2a's interface (INTERFACE_DELTA 6): the error's last line ends with «Merge them with: mkdir -p
-                # '<keep>/work' && mv -n '<other>' '<keep>/work/'». The line is run, and must make the verdict readable.
+                # 5.5 (E-4, merge step S5.2): the error's last line ends with «Merge them with: merge-arbiter C <H>»
+                # (5.4's printed mkdir/mv line is gone). The engine command is run, and must make the verdict readable.
                 last = str(e).strip().splitlines()[-1]
-                m = re.search(r"Merge them with: (mkdir -p \S+ && mv -n \S+ \S+)$", last)
+                m = re.search(r"Merge them with: merge-arbiter C (\S+)$", last)
                 if not m:
                     return False, str(e)
-                q = subprocess.run(["bash", "-c", m.group(1)], capture_output=True, text=True, timeout=60)
+                try:
+                    V.merge_arbiter(argparse.Namespace(C=str(c), hypothesis=m.group(1)))
+                    rc = 0
+                except C.Error as e2:
+                    rc = f"1 ({e2})"
                 after = V.arbiter_verdict(conv, "H-009", d)
-                return (q.returncode == 0 and "arbit" in last and after is not None and after.is_file()
-                        and after.parent.parent == d), f"{e} | rc {q.returncode} | after {after}"
+                return (rc == 0 and "arbit" in last and after is not None and after.is_file()
+                        and after.parent.parent == d), f"{e} | rc {rc} | after {after}"
             finally:
                 shutil.rmtree(c / "f4" / "H-009")
-        check("R-3", "two arbiter folders: an error ending with the exact mv line (R-7 repair line)", two)
+        check("R-3", "two arbiter folders: an error ending with the merge-arbiter command (R-7 repair, E-4)", two)
 
         # R-4: refusals before any write
         for where in ("FACTORY.json", "db/professionals.json"):
@@ -179,37 +201,45 @@ def main():
         check("E-2", "seal, gate A1 and gate f2 --verify of an AMENDMENT, all under python 3.8: rc 0 (K-007)", py38)
 
         # R-6: giuria.json refuses the marker key only
-        ag = base / "agents"
-        ag.mkdir()
-        exp = json.loads((FIX / "EXPECTED.json").read_text(encoding="utf-8"))
-        for r in exp["roles"]:
-            (ag / f"sciame-{r}.md").write_text("finto\n", encoding="utf-8")
-        for key, refused in (("ids", True), ("unknown_4_0_key", False)):
-            def jury(key=key, refused=refused):
-                w = base / f"jury-{key}"
-                shutil.copytree(FIX / "leggera_approvata", w)
-                g = w / "giuria.json"
-                d = json.loads(g.read_text(encoding="utf-8"))
-                d[key] = 1
-                old = hashlib.sha256(g.read_bytes()).hexdigest()
-                g.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                seals = w / "SIGILLI.md"   # the jury is sealed before round 0: the edited giuria.json is sealed again
-                seals.write_text(seals.read_text(encoding="utf-8").replace(
-                    old, hashlib.sha256(g.read_bytes()).hexdigest()), encoding="utf-8")
-                (w / "ESITO_giro_0.json").unlink()   # it binds the hash of the jury file: the edited jury is recounted
-                q = subprocess.run([sys.executable, "-I", "-B", str(SOURCE / "engine/jury.py"), "count", str(w), "0"],
-                                   capture_output=True, text=True, env=env(base, SWARMER_AGENTS_DIR=str(ag)),
-                                   stdin=subprocess.DEVNULL, timeout=120)
-                made = (w / "ESITO_giro_0.json").exists()
-                # jury.py's documented refusal code is 2 (L3 INTERFACE_DELTA 2, kept by the S4.2 contract)
-                ok = (q.returncode == 2 and not made) if refused else (q.returncode == 0 and made)
-                return ok, f"rc {q.returncode} {(q.stdout + q.stderr)[-300:]}"
-            check("R-6", f"giuria.json with «{key}»: {'refused, rc 2, no outcome written' if refused else 'tolerated, counted'}",
-                  jury)
+        if not (FIX / "EXPECTED.json").is_file():   # an installed copy does not carry the fixtures
+            for key in ("ids", "unknown_4_0_key"):   # the two R-6 checks below, so M stays the same
+                check("R-6", f"giuria.json with «{key}»", lambda: (None, f"{FIX} absent (an installation): not checked"))
+        else:
+            ag = base / "agents"
+            ag.mkdir()
+            exp = json.loads((FIX / "EXPECTED.json").read_text(encoding="utf-8"))
+            for r in exp["roles"]:
+                (ag / f"sciame-{r}.md").write_text("finto\n", encoding="utf-8")
+            for key, refused in (("ids", True), ("unknown_4_0_key", False)):
+                def jury(key=key, refused=refused):
+                    w = base / f"jury-{key}"
+                    shutil.copytree(FIX / "leggera_approvata", w)
+                    g = w / "giuria.json"
+                    d = json.loads(g.read_text(encoding="utf-8"))
+                    d[key] = 1
+                    old = hashlib.sha256(g.read_bytes()).hexdigest()
+                    g.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                    seals = w / "SIGILLI.md"   # the jury is sealed before round 0: the edited giuria.json is sealed again
+                    seals.write_text(seals.read_text(encoding="utf-8").replace(
+                        old, hashlib.sha256(g.read_bytes()).hexdigest()), encoding="utf-8")
+                    (w / "ESITO_giro_0.json").unlink()   # it binds the hash of the jury file: the edited jury is recounted
+                    q = subprocess.run([sys.executable, "-I", "-B", str(SOURCE / "engine/jury.py"), "count", str(w), "0"],
+                                       capture_output=True, text=True, env=env(base, SWARMER_AGENTS_DIR=str(ag)),
+                                       stdin=subprocess.DEVNULL, timeout=120)
+                    made = (w / "ESITO_giro_0.json").exists()
+                    # jury.py's documented refusal code is 2 (L3 INTERFACE_DELTA 2, kept by the S4.2 contract)
+                    ok = (q.returncode == 2 and not made) if refused else (q.returncode == 0 and made)
+                    return ok, f"rc {q.returncode} {(q.stdout + q.stderr)[-300:]}"
+                check("R-6", f"giuria.json with «{key}»: {'refused, rc 2, no outcome written' if refused else 'tolerated, counted'}",
+                      jury)
     failed = [r for r in results if not r[2]]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
-          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
-    sys.exit(1 if failed else 0)
+    print(f"\nfailing rows: {', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    nf = len(failed)
+    if len(results) + len(SKIPPED) != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {len(results) + len(SKIPPED)}")
+        nf += 1
+    print(f"{len(results) - len(failed)}/{DECLARED_M} checks passed; FAIL {nf}, ERROR 0, SKIP {len(SKIPPED)}")
+    sys.exit(1 if nf else 0)
 
 
 if __name__ == "__main__":

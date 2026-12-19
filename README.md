@@ -6,8 +6,9 @@
 tool that reads `AGENTS.md` and Agent Skills — that a coordinator convenes for one request, with one of eight
 strategies. The roles are **professionals** (general skills) and **sub-professionals** (their
 specialisations), kept in one database, in English and optionally in the other languages of the skill. The whole skill — documents, database
-and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.4 adds
-the canonical reading of role ids (a 5.4 engine reads the ids of swarmer 6.0 and refuses, before any write,
+and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.5 adds
+the learned gate checks (`gate --checks`), a `gate --verify` that rechecks the gate itself and its earlier rounds,
+`merge-arbiter`, `criteria --as-of` and a SKIP state in `tests`; 5.4 added the canonical reading of role ids (a 5.4 engine reads the ids of swarmer 6.0 and refuses, before any write,
 what it cannot read), the fast lane (`lane`) with the generalist card, the `criteria` snapshot of a contract and a
 shorter start for extension commands; 5.3 added the gate rules 3, which read the order of a branch's checks from the seals and tie every gate to the contract, new
 rounds of a branch and of the closure, the sentinels of every phase briefed by the engine and one numbering of the
@@ -100,6 +101,18 @@ each active target, only when asked.
 - **Honest about the host**: no sub-agents, no shell or no writes? The coordinator keeps the steps and says what was
   reduced (`ENVIRONMENT.md`). It knows how each tool delegates (Agent in Claude Code, spawning by name in Codex,
   `invoke_subagent` in Antigravity, the subagent's tool in Gemini CLI, where `@name` is the user's own shortcut) and its limits.
+
+## Known misses of the checks (row fidelity)
+
+The ECC check rows `stdlib-imports-only` (c-stdlib) and c-no-network have three declared known misses. Each is
+printed as `declared miss` and never counted as a pass; no «0 fail-open» claim is made without this set
+(`docs/<lang>/PIPELINE.md`, «Row fidelity»):
+
+| K# | row(s) | what is missed |
+|---|---|---|
+| K-111 | c-stdlib | a non-stdlib import served by a `.py` of the same name in the file's folder (the exemption) |
+| K-112 | c-stdlib, c-no-network | a sourceless `.pyc` outside `__pycache__` (the rows read `**/*.py` only) |
+| K-114 | c-stdlib, c-no-network | a subfolder holding a non-empty TASK.md that is not an enumerated lane: nothing in it is read |
 
 ## Languages
 

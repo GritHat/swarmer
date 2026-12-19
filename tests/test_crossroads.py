@@ -30,6 +30,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs the interpreter under test
 EXT = SOURCE / "extensions" / "crossroads"
 ENGINE = SOURCE / "engine" / "swarmer.py"
 sys.dont_write_bytecode = True
@@ -65,7 +67,7 @@ def check(name, ok, detail=""):
 
 # --- running things ---
 def clean_env(**extra):
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
     e.update(extra)
     return e
 
@@ -2075,6 +2077,28 @@ def make_fixture(d):
     return 0
 
 
+DECLARED_M = 182   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     if "--make-fixture" in sys.argv:
         return make_fixture(Path(sys.argv[sys.argv.index("--make-fixture") + 1]))
@@ -2094,8 +2118,8 @@ def main():
                 check(f"{name}: no exception", False, "".join(traceback.format_exception(e))[-1500:])
             print(f"     ({name}: {time.time() - t:.1f} s)")
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed in {time.time() - t0:.0f} s")
-    sys.exit(1 if failed else 0)
+    print(f"\nin {time.time() - t0:.0f} s")
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 GROUPS = [("extensions", group_extensions), ("hunksha", group_hunksha), ("a", group_a), ("audit", group_audit),

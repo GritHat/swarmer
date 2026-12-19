@@ -49,6 +49,28 @@ def rows(out: str) -> dict:
     return {p[0]: p[1:] for p in (l.split("\t") for l in out.splitlines()) if len(p) >= 3}
 
 
+DECLARED_M = 12   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     V = importlib.import_module("convene")
     check("C-3", "COST_LINES and REPLAY_LINE as INTERFACES §7", lambda: (
@@ -103,7 +125,7 @@ def main():
                 f"rc {r} {o[-400:]}"
         check("C-2", "criteria: AMENDMENT_1 superseded by AMENDMENT_2, CONTRACT and AMENDMENT_2 live, rc 0, "
               "writes nothing", crit)
-        check("C-2", "criteria --as-of is not an option: rc 2", lambda: (
+        check("C-2", "criteria --as-of 2026-12-16 (no time, no offset): usage error rc 2", lambda: (
             s.run("criteria", c, "--as-of", "2026-12-16")[0] == 2, ""))
         for label, line in (("an unknown source", "Supersedes: " + s.N("AMENDMENT_9.md") + " " + "0" * 12),
                             ("itself", "Supersedes: " + s.N("AMENDMENT_2.md") + " " + "0" * 12)):
@@ -190,9 +212,8 @@ def main():
         check("C-3", "replay round, PREDICTIONS with the three lines, sealed first: gate rc 0 (holds)",
               lambda: gate_case(True, True, 0, False))
     failed = [r for r in results if not r[2]]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed; failing rows: "
-          f"{', '.join(sorted({r[0] for r in failed})) or 'none'}")
-    sys.exit(1 if failed else 0)
+    print(f"\nfailing rows: {', '.join(sorted({r[0] for r in failed})) or 'none'}")
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

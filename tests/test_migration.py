@@ -22,6 +22,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs the interpreter under test
 ENGINE = SOURCE / "engine" / "swarmer.py"
 FIXTURES = HERE / "fixtures"
 OLD_SH = FIXTURES / "sciame-4.0.sh"
@@ -50,14 +52,10 @@ def check(name, ok, detail=""):
     print(("ok   " if ok else "FAILED ") + name + ("" if ok or not detail else f"\n     {str(detail)[:700]}"))
 
 
-def skip(name, why):
-    print(f"skipped {name}: {why}")
-
-
 def clean_env(**extra):
     """The environment without the variables of the swarm and without claude on the PATH: no check of this battery
     may open a Claude session."""
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
     e["PATH"] = os.pathsep.join(d for d in e.get("PATH", "").split(os.pathsep)
                                 if d and not os.path.exists(os.path.join(d, "claude")))
     e.update(extra)
@@ -151,7 +149,7 @@ def project40(base: Path, name: str) -> Path:
 
 def migration(base: Path):
     if not OLD_SH.is_file():
-        skip("M1, M2, M6 (part), M7, M14, M15", "tests/fixtures/sciame-4.0.sh is not here")
+        skip("M1, M2, M6 (part), M7, M14, M15", "tests/fixtures/sciame-4.0.sh is not here", 41)   # S5.4 (D2): the 41 checks of the block, counted
         return
     # M1: an Italian 4.0 installation updated with swarmer.sh update
     r = project40(base, "m1")
@@ -571,6 +569,15 @@ def convening(base: Path, lang: str, sa: Path, sb: Path, same):
     both("status", ["status", ca], ["stato", cb])
     # 5.4 (C-1, C-2): the two new commands and their Italian aliases (criteri, corsia; INTERFACES §8)
     both("criteria", ["criteria", ca], ["criteri", cb])
+    # 5.5 (S5.4): the Italian aliases of the 5.5 options and command (--alla-data, --verifiche, unisci-arbitro)
+    import datetime
+    t55 = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    both("criteria --as-of", ["criteria", ca, "--as-of", t55], ["criteri", cb, "--alla-data", t55])
+    both("gate --checks", ["gate", ca, "f0", "--notes", "ok", "--verify", "--checks", ""],
+         ["cancello", cb, "f0", "--note", "ok", "--verifica", "--verifiche", ""],
+         expect=0 if sys.version_info >= (3, 10) else 1)   # below 3.10 --checks refuses with checks.py's floor
+    both("merge-arbiter (no f4 yet: refused alike)", ["merge-arbiter", ca, "H-001"], ["unisci-arbitro", cb, "H-001"],
+         expect=1)
     lane_diff = base / f"m3_lane_{lang}.diff"
     lane_diff.write_text("diff --git a/docs/en/GUIDE.md b/docs/en/GUIDE.md\n--- a/docs/en/GUIDE.md\n"
                          "+++ b/docs/en/GUIDE.md\n@@ -1,1 +1,1 @@\n-a\n+b\n", encoding="utf-8")
@@ -645,7 +652,7 @@ def without_54(db: dict) -> dict:
 def dialects_m6():
     """M6: the 4.0 database (format 1, from the 4.0 sciame.sh) and the tables of compat."""
     if not OLD_SH.is_file():
-        skip("M6 (format 1 database)", "tests/fixtures/sciame-4.0.sh is not here")
+        skip("M6 (format 1 database)", "tests/fixtures/sciame-4.0.sh is not here", 3)   # S5.4 (D2): the 3 checks of the block, counted
     else:
         text = OLD_SH.read_text(encoding="utf-8")
         found = {}
@@ -687,6 +694,8 @@ def variables_m8_m9(base: Path):
     LANGUAGE file (B.0). M9: a colliding alias makes verify fail."""
     rep = base / "m8_rep"
     shutil.copytree(SOURCE, rep, ignore=COPY_IGNORE)
+    if (rep / "LANGUAGE").is_file():   # S5.4 (D2b): an installed copy carries LANGUAGE; M8 needs a swarm without one
+        (rep / "LANGUAGE").unlink()
     fw = base / "m8_forbidden.txt"
     fw.write_text("kalman\n")
     for var in ("SWARMER_FORBIDDEN", "SCIAME_VIETATE"):
@@ -739,7 +748,7 @@ def unknown_config_b2(base: Path):
     """B2: a 4.0 config.json with a key the schema does not know (the 4.0 read a free dictionary) does not stop the
     migration: the key is kept, with a warning; a configuration that cannot be read stops update before any write."""
     if not OLD_SH.is_file():
-        skip("B2", "tests/fixtures/sciame-4.0.sh is not here")
+        skip("B2", "tests/fixtures/sciame-4.0.sh is not here", 4)   # S5.4 (D2): the 4 checks of the block, counted
         return
     r = project40(base, "b2")
     cp = r / ".sciame" / "config.json"
@@ -781,7 +790,7 @@ def italian_messages_c3(base: Path):
     rc, out = bash(sh, "-C", cwd=r)
     check("C3: bash: -C without a folder in Italian", rc == 1 and IT["sh_needs_folder"] in out, out)
     if not OLD_SH.is_file():
-        skip("C3 (4.0)", "tests/fixtures/sciame-4.0.sh is not here")
+        skip("C3 (4.0)", "tests/fixtures/sciame-4.0.sh is not here", 2)   # S5.4 (D2): the 2 checks of the block, counted
         return
     r4 = base / "c3_40"
     rc, out = install40(r4)
@@ -801,7 +810,7 @@ def convening_m10(base: Path):
     """M10: the 4.0 fan-out of the fixtures, half way through f1, carried to f5 by 5.0 in the Italian dialect."""
     src = FIXTURES / "convening-4.0"
     if not src.is_dir():
-        skip("M10", "tests/fixtures/convening-4.0/ is not here")
+        skip("M10", "tests/fixtures/convening-4.0/ is not here", 9)   # S5.4 (D2): the 9 checks of the block, counted
         return
     work = base / "m10"
     for p in sorted(src.rglob("*")):
@@ -1056,6 +1065,28 @@ def italian_words():
           "; ".join(hits[:15]))
 
 
+DECLARED_M = 281   # S5.4: the M this suite declares before it runs (+6: slice 2's M3 aliases join); a different count is a FAIL
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     with tempfile.TemporaryDirectory() as b:
         base = Path(b)
@@ -1069,8 +1100,8 @@ def main():
         translations_k4(base)
         italian_words()
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

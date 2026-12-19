@@ -17,8 +17,8 @@ probes on both engines, each in a process of its own:
   warning only at the one site whose 5.3.0 output is itself a warning), never the value, never silence; where 5.3.0
   did not match, 5.3.1 does not match either or refuses.
 
-Without the git history of the source tree (an installation) the test says so and checks nothing. Exits with 1 if a
-check fails.
+Without the git history of the source tree (an installation) the test says so in a SKIP line, counted apart (5.5,
+K-007), and checks nothing. Exits with 1 if a check fails.
 """
 from __future__ import annotations
 
@@ -193,13 +193,26 @@ SITES54 = [
     ("N14 resolver _words", "resolver.py", "_words", ("^\\| `([a-z-]+)`",), "new54", None),
     ("N15 _requires_level", "swarmer.py", "_requires_level", ("[0-9]+\\.[0-9]+",), "new54", None),
 ]
+# The regex items 5.5 adds to engine/ (merge step S5.2: lanes L1 E-3/E-4/E-8, L3a X-3, L3b X-4/X-11), claimed and judged
+# by the same 5.4 rule (re.ASCII on every class read, or a UNICODE54 name).
+SITES55 = [
+    ("M1 GATE_ROUND_RE", "convene.py", "<module>", ("(f[45])_([1-9][0-9]*)(/H-[0-9]{3})?",), "new55", None),
+    ("M2 the X-4 JSON caps", "convene.py", "<module>", ("[0-9]{%d}", "_JSON_DIGITS", "_JSON_STRS", "_JSON_BRACKETS",
+                                                        '"(?:[^"\\\\]|\\\\.)*"', "[\\[\\]{}]"), "new55", None),
+    ("M3 gate_label", "convene.py", "gate_label", ("[Aa]?(\\d+)", "f[0125]|f[34]/H-\\d{3}|A\\d+"), "new55", None),
+    ("M4 _merge_round", "convene.py", "_merge_round", ("(?:f4/)?(H-[0-9]{3})",), "new55", None),
+    ("M5 _crit_as_of", "convene.py", "_crit_as_of", ("\\d{4}-\\d\\d-\\d\\dT",), "new55", None),
+    ("M6 _crit_items_as_of", "convene.py", "_crit_items_as_of", ("Supersedes|Sostituisce",), "new55", None),
+    ("M7 _assembly_lines", "convene.py", "_assembly_lines", ("AS.PHASE_RE",), "new55", None),
+    ("M8 _check_run", "convene.py", "_check_run", ("[^A-Za-z]",), "new55", None),
+]
 # 5.4 items that read a Unicode class without re.ASCII, named one by one (H-004 f4, ruling C-R3: a K#, measured, not
-# patched in the test round). A new one fails the check until it is flagged or named here.
+# patched in the test round). A new one fails the check until it is flagged or named here. A key that names no flagged
+# item fails too (5.5, N2/I2, U-65eb049df391): the two _COUNTERSIGNS keys, stale since M1c made that regex ASCII, are
+# gone, so a return of `\s` there fails instead of being pre-authorised.
 UNICODE54 = {
     ("convene.py", "<module>", "SUPERSEDES_RE"): "\\S+ before the hex digest: a non-ASCII space is not a separator",
     ("convene.py", "<module>", "Supersedes|Sostituisce):[ \\t]*(\\S+)"): "the same pattern, as a call",
-    ("convene.py", "<module>", "_COUNTERSIGNS"): "\\s* around the digest: a Unicode space is accepted (ATTACK A4)",
-    ("convene.py", "<module>", "Countersigns:\\s*"): "the same pattern, as a call",
     ("convene.py", "cost_checks", "[ \\t]*\\S"): "\\S after an alias: any non-space, Unicode included",
     ("convene.py", "lane", "{digest}"): "\\b around a 64-hex digest: \\b is Unicode-aware",
     ("resolver.py", "_words", "\\s*$"): "\\s* before the end of a table row",
@@ -221,6 +234,12 @@ def unicode54(changed: list, sites54=SITES54) -> tuple[list, list]:
         flagged.append((f, w, t))
     named = [x for x in flagged if any(k[0] == x[0] and k[1] == x[1] and k[2] in x[2] for k in UNICODE54)]
     return flagged, named
+
+
+def unicode54_stale(flagged: list, allowed=None) -> list:
+    """The keys of UNICODE54 (or `allowed`) that name no flagged item: a stale allowance (5.5, N2/I2)."""
+    allowed = UNICODE54 if allowed is None else allowed
+    return sorted(k for k in allowed if not any(k[0] == x[0] and k[1] == x[1] and k[2] in x[2] for x in flagged))
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -776,6 +795,9 @@ def run_child(engine: Path, out: Path, tmp: Path) -> tuple[int, str]:
     return r.returncode, r.stdout + r.stderr
 
 
+DECLARED_M = 75   # S5.4: the M this suite declares before it runs (SITES54 + SITES55 in a clone)
+
+
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--child":
         child(sys.argv[2], sys.argv[3])
@@ -789,22 +811,27 @@ def main():
         tmp = Path(t)
         old = old_engine(tmp)
         if old is None:
-            print(f"skipped: no git history with {REV} (swarmer 5.3.0) beside {SOURCE}: nothing checked")
-            print("\n0/0 checks passed")
+            print(f"history SKIP no git history with {REV} (swarmer 5.3.0) beside {SOURCE}: nothing checked "
+                  f"({DECLARED_M} checks)")
+            print(f"\n0/{DECLARED_M} checks passed; FAIL 0, ERROR 0, SKIP {DECLARED_M}")   # S5.4: M is declared
             sys.exit(0)
         # the static part: every changed regex is a site, and every site names one
         changed = changed_regexes(old, new)
+        later = SITES54 + SITES55   # 5.5: the 5.5 items are claimed and judged by the 5.4 rule
         loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed
-                 if not claimed((side, f, w, x)) and not claimed((side, f, w, x), SITES54)]
+                 if not claimed((side, f, w, x)) and not claimed((side, f, w, x), later)]
         check(f"every regex the 5.3.1 diff changed in engine/ is a site of this test ({len(changed)} changed items, "
-              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4)", changed and not loose, loose)
-        named54 = {s[0] for item in changed for s in SITES54 if s[0] in claimed(item, SITES54)}
-        check("every 5.4 site names a changed regex", named54 == {s[0] for s in SITES54},
-              sorted({s[0] for s in SITES54} - named54))
-        flagged, named = unicode54(changed)
+              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4, {len(SITES55)} of 5.5)", changed and not loose, loose)
+        named54 = {s[0] for item in changed for s in later if s[0] in claimed(item, later)}
+        check("every 5.4 and 5.5 site names a changed regex", named54 == {s[0] for s in later},
+              sorted({s[0] for s in later} - named54))
+        flagged, named = unicode54(changed, later)
         check(f"every 5.4 regex that reads \\d \\w \\s \\S or \\b carries re.ASCII or is named ({len(flagged)} "
               f"without it, {len(named)} named in UNICODE54)", len(flagged) == len(named),
               [x for x in flagged if x not in named])
+        stale = unicode54_stale(flagged)
+        check(f"every key of UNICODE54 names a flagged item ({len(UNICODE54)} keys, {len(stale)} stale)", not stale,
+              stale)
         s1 = s1_probes(new, tmp)
         check("S-1: the 5.4 digit sites (_LANE_MARK, _LANE_HUNK, H-\\d{3}) match no non-ASCII digit, match the ASCII "
               "controls, and change no file", s1.get("ok") is True, s1)
@@ -849,8 +876,14 @@ def main():
                   f"{sum(1 for s in SITES if s[4] == 'new')} new in this round); strings: "
                   f"{sum(len(v) for v in a.values())} per engine")
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    m, nf = len(results), len(failed)
+    if new == SOURCE / "engine":   # S5.4: the declared M (an --engine run is evidence for another engine: its own M)
+        if m != DECLARED_M:
+            print(f"\nM.declared FAIL declared {DECLARED_M}, counted {m}")
+            nf += 1
+        m = DECLARED_M
+    print(f"\n{len(results) - len(failed)}/{m} checks passed; FAIL {nf}, ERROR 0, SKIP 0")
+    sys.exit(1 if nf else 0)
 
 
 if __name__ == "__main__":

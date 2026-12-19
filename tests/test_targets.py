@@ -22,6 +22,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402   5.5 (I3): `bash swarmer.sh` runs the interpreter under test
 ENGINE = SOURCE / "engine" / "swarmer.py"
 FIXTURES = HERE / "fixtures"
 SH50 = FIXTURES / "swarmer-5.0.sh"
@@ -57,7 +59,7 @@ def check(name, ok, detail=""):
 
 
 def clean_env(**extra):
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))}
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
     e.update(extra)
     return e
 
@@ -482,7 +484,8 @@ def battery(base: Path):
         check("T6: update --targets adds a target on request", rc == 0 and config(r).get("targets") == ["claude", "codex"]
               and (r / ".codex" / "agents").is_dir(), out)
     else:
-        check("T6: skipped: tests/fixtures/swarmer-5.0.sh is missing", True)
+        # S5.4 (D2): the 7 checks above are counted as skips, never as a pass (an installed copy has no fixtures)
+        skip("T6", "tests/fixtures/swarmer-5.0.sh is missing (an installation): not checked", 7)
 
     # T7. start with every tool, as a dry run (--show): nothing is ever started
     r = base / "start"
@@ -641,13 +644,35 @@ def battery(base: Path):
           and str(base / "bin_g") not in out, out)
 
 
+DECLARED_M = 127   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     tmp = os.environ.get("TMPDIR")
     with tempfile.TemporaryDirectory(dir=tmp if tmp and Path(tmp).is_dir() else None) as base:
         battery(Path(base))
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

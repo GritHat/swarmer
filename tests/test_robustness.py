@@ -224,15 +224,27 @@ def e8_sources():
         if re.search(r"swarmer \d+\.\d+", first):
             heads.append(f"{p.relative_to(SOURCE)}: {first[:60]}")
     check(f"{L}: no docstring of the engine or of a wrapper states a version of swarmer as its own", not heads, heads)
-    plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    check(f"{L}: plugin.json (the Claude Code plugin follows it) is {v}.<patch>",
-          re.fullmatch(rf"{re.escape(v)}\.\d+", plugin), plugin)
+    if not (SOURCE / ".claude-plugin" / "plugin.json").is_file():   # an installed copy: no repository files (S5.4, D2)
+        why = "absent in an installation (repository file): not checked"
+        skip(f"{L}: plugin.json is {v}.<patch>", why)
+        skip(f"{L}: sciame.sh states version {v}", why)
+        skip(f"{L}: README.md, README.it.md say what {v} adds", why, 2)
+        skip(f"{L}: CHANGELOG.md, CHANGELOG.it.md open with plugin.json's version", why, 2)
+        plugin = None
+    else:
+        plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+        check(f"{L}: plugin.json (the Claude Code plugin follows it) is {v}.<patch>",
+              re.fullmatch(rf"{re.escape(v)}\.\d+", plugin), plugin)
     for rel in ("engine/head.sh", "swarmer.sh", "sciame.sh"):
+        if plugin is None and rel == "sciame.sh":
+            continue
         second = (SOURCE / rel).read_text(encoding="utf-8").splitlines()[1]
         check(f"{L}: {rel} states version {v}", second.endswith(f", version {v}"), second)
     for rel, words in (("docs/en/README.md", f"(version {v})"), ("docs/it/README.md", f"(versione {v})")):
         first = (SOURCE / rel).read_text(encoding="utf-8").splitlines()[0]
         check(f"{L}: {rel} states {words} in its title", first.endswith(words), first)
+    if plugin is None:
+        return
     for rel, words in (("README.md", f"Version {v} adds"), ("README.it.md", f"La versione {v} aggiunge")):
         text = " ".join((SOURCE / rel).read_text(encoding="utf-8").split())
         check(f"{L}: {rel} says what {v} adds", words in text)
@@ -305,7 +317,11 @@ def e25_placeholder(s):
     contract.write_text(text.replace("filled", f"filled; the engine writes `{ph}` in a field to fill in", 1),
                         encoding="utf-8")
     rc, out = s.run("gate", c, "f0", "--notes", "x", "--verify")
-    check(f"{L}: the conditions of G0 hold with a contract that quotes the placeholder", rc == 0, out)
+    # 5.5 (S5.4, DBG-1): `--verify` also rechecks G0's own fingerprint, which the edited contract breaks; the
+    # condition under test holds when that is the only error left (no unfilled field is named)
+    errs = [ln for ln in out.splitlines() if ln.startswith("  - ")]
+    check(f"{L}: the conditions of G0 hold with a contract that quotes the placeholder",
+          rc == 0 or (rc == 1 and errs and all("itself no longer holds" in ln for ln in errs)), out)
     contract.write_text(text.replace("filled", ph, 1), encoding="utf-8")
     rc, out = s.run("gate", c, "f0", "--notes", "x", "--verify")
     check(f"{L}: refused with a section left as the placeholder", rc == 1 and s.N("CONTRACT.md") in out, out)
@@ -400,6 +416,28 @@ def e26_rules2_amendment(s):
     check(f"{L}: rules 2: {a1.name} changed after its gate: gate A2 checks only G0, as in 5.2", rc == 0, out)
 
 
+DECLARED_M = 158   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     with tempfile.TemporaryDirectory() as b:
         base = Path(b)
@@ -415,8 +453,8 @@ def main():
         left = not_utf8_names(base)
     check("no name that is not UTF-8 left after the battery", not left, left)
     failed = [n for n, ok in TC.results if not ok]
-    print(f"\n{len(TC.results) - len(failed)}/{len(TC.results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(TC.results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

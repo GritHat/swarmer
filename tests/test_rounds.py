@@ -533,6 +533,28 @@ def e12_rules1(s):
         check(f"{L}: rules 1: {args[0]} after a closed G5 of the rules 1: refused", rc == 1 and "f5" in out, out)
 
 
+DECLARED_M = 170   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     with tempfile.TemporaryDirectory() as b:
         base = Path(b)
@@ -541,8 +563,8 @@ def main():
             for t in (e1_seal_order, e7_revision_order, e4_repin, e12_second_closure, e12_ordinals, e12_rules1):
                 t(s)
     failed = [n for n, ok in TC.results if not ok]
-    print(f"\n{len(TC.results) - len(failed)}/{len(TC.results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(TC.results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

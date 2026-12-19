@@ -681,7 +681,11 @@ def e3(s: Swarm, base: Path):
     shutil.rmtree(s.f5(c) / SD)
     s.closure(c, closed=True, extra=s.declared_missing())
     rc, out = s.verify(c, "f5")
-    check(f"{L}: «Declared missing: sentinel» in the closure stands for the missing sentinels", rc == 0, out)
+    # 5.5 (S5.4, DBG-1): `--verify` also rechecks G5's own fingerprints, which the deleted sentinel folders break; the
+    # condition under test holds when that is the only error left (no sentinel is named missing)
+    errs = [ln for ln in out.splitlines() if ln.startswith("  - ")]
+    check(f"{L}: «Declared missing: sentinel» in the closure stands for the missing sentinels",
+          rc == 0 or (rc == 1 and errs and all("itself no longer holds" in ln for ln in errs)), out)
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -855,20 +859,25 @@ def e8(swarms: dict, base: Path):
     L = "E8"
     for lang, s in swarms.items():
         v = (s.swarm / "VERSION").read_text(encoding="utf-8").split()
-        check(f"{L} [{lang}]: the installed VERSION says 5.4", v[:1] == ["5.4"], v)
-        check(f"{L} [{lang}]: the catalog says 5.4", s.cat.get("version") == "5.4", s.cat.get("version"))
+        check(f"{L} [{lang}]: the installed VERSION says 5.5", v[:1] == ["5.5"], v)
+        check(f"{L} [{lang}]: the catalog says 5.5", s.cat.get("version") == "5.5", s.cat.get("version"))
         rc, out = s.run("--help")
-        check(f"{L} [{lang}]: convene --help says swarmer 5.4", "swarmer 5.4" in out, out[:300])
+        check(f"{L} [{lang}]: convene --help says swarmer 5.5", "swarmer 5.5" in out, out[:300])
         c, _ = s.prepare()
-        check(f"{L} [{lang}]: a new convening's manifest records 5.4", s.manifest(c).get("version") == "5.4",
+        check(f"{L} [{lang}]: a new convening's manifest records 5.5", s.manifest(c).get("version") == "5.5",
               s.manifest(c).get("version"))
         for w in ("convene.py", "jury.py"):
             t = (s.swarm / w).read_text(encoding="utf-8")
             check(f"{L} [{lang}]: the installed wrapper {w} states no older version",
                   not re.search(r"\b5\.[0-2]\b", t), t[:300])
-    plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check(f"{L}: plugin.json (the Claude Code plugin) is 5.4.0",
-          plugin.get("version") == "5.4.0", plugin.get("version"))
+    repo = (SOURCE / ".claude-plugin" / "plugin.json").is_file()   # an installed copy has no repository files (S5.4, D2)
+    why = "absent in an installation (repository file): not checked"
+    if repo:
+        plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        check(f"{L}: plugin.json (the Claude Code plugin) is 5.5.0",
+              plugin.get("version") == "5.5.0", plugin.get("version"))
+    else:
+        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.5.0", why)
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -879,15 +888,21 @@ def e8(swarms: dict, base: Path):
         check(f"{L}: the docstring of engine/{p.name} states no older swarmer version",
               not any(re.search(r"(swarmer|sciame)\s+5\.[0-2]\b", x) for x in head), head)
     for sh in ("swarmer.sh", "sciame.sh"):
+        if not repo and sh == "sciame.sh":
+            skip(f"{L}: {sh} says version 5.5 in its head", why)
+            continue
         t = (SOURCE / sh).read_text(encoding="utf-8").split("\n", 3)[1]
-        check(f"{L}: {sh} says version 5.4 in its head", "5.4" in t, t)
+        check(f"{L}: {sh} says version 5.5 in its head", "5.5" in t, t)
     for lang in ("en", "it"):
         t = (SOURCE / "docs" / lang / "README.md").read_text(encoding="utf-8").split("\n", 1)[0]
-        check(f"{L}: docs/{lang}/README.md says 5.4", "5.4" in t, t)
+        check(f"{L}: docs/{lang}/README.md says 5.5", "5.5" in t, t)
         t = (SOURCE / "docs" / lang / "PIPELINE.md").read_text(encoding="utf-8")[:600]
         check(f"{L}: docs/{lang}/PIPELINE.md's status says 5.3", re.search(r"(Version|Versione) 5\.3", t), t)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         p = SOURCE / name
+        if not repo:
+            skip(f"{L}: {name} has the 5.3.x entries", why)
+            continue
         t = p.read_text(encoding="utf-8") if p.is_file() else ""
         check(f"{L}: {name} has a 5.3.6, a 5.3.5, a 5.3.4, a 5.3.3, a 5.3.2, a 5.3.1 and a 5.3.0 entry",
               all(re.search(rf"^## 5\.3\.{n}\b", t, re.M) for n in (6, 5, 4, 3, 2, 1, 0)), t[:200])
@@ -1294,6 +1309,9 @@ def e12(s: Swarm, base: Path):
     if s.lang == "en":
         for name, words in (("CHANGELOG.md", ("5.2 engine", "GATE_f5.json")),
                             ("CHANGELOG.it.md", ("5.2", "GATE_f5.json"))):
+            if not (SOURCE / ".claude-plugin" / "plugin.json").is_file():   # an installed copy (S5.4, D2)
+                skip(f"E12: {name} says what a 5.2 engine sees", "absent in an installation (repository file): not checked")
+                continue
             t = (SOURCE / name).read_text(encoding="utf-8") if (SOURCE / name).is_file() else ""
             sec = re.search(r"^## 5\.3\.0\b(.*?)(?=^## |\Z)", t, re.M | re.S)
             heads = re.findall(r"^### .*$", sec.group(1), re.M) if sec else []
@@ -1481,6 +1499,28 @@ def eng26(s: Swarm, base: Path):
 TESTS = (e1, e2, e3, e4, e5, e6, e7, e9, e10, e11, e12, eng24, eng25, eng26)
 
 
+DECLARED_M = 471   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
+
+
+def skip(name, why, n=1):
+    """n checks that cannot run here: one SKIP line each, counted in the summary (a skip is never a pass)."""
+    cid = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "_.-") else "_" for ch in name)   # §3 id form
+    for i in range(n):
+        SKIPPED.append(name)
+        print(f"{cid}{'' if n == 1 else f'.{i + 1}'} SKIP {name}: {why}", flush=True)
+
+
+def declared_end(passed, failed, errors=0):
+    """The last line «N/M checks passed; FAIL f, ERROR e, SKIP k» with M the declared one, and the exit code."""
+    counted = passed + failed + errors + len(SKIPPED)
+    if counted != DECLARED_M:
+        print(f"M.declared FAIL declared {DECLARED_M}, counted {counted}", flush=True)
+        failed += 1
+    print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
+    return 1 if failed or errors else 0
+
+
 def main():
     only = set(sys.argv[1:])
     with tempfile.TemporaryDirectory() as b:
@@ -1502,8 +1542,8 @@ def main():
             except Exception:  # noqa: BLE001
                 check("e8 ran to the end", False, traceback.format_exc())
     failed = [n for n, ok in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
-    sys.exit(1 if failed else 0)
+    print()
+    sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
   targets [LIST|auto] [--add X] [--remove X]  the coding agents generated for: claude (.claude/), codex
                                (.codex/agents), antigravity (.agents/agents), gemini (.gemini/agents), agents
                                (AGENTS.md and .agents/skills, the open standard); without arguments it shows them
-  check | regenerate [--targets …] | remove | instructions [--remove] | tests
+  check | regenerate [--targets …] | remove | instructions [--remove] | tests [--strict]
   models [role=model …]        the model of a role, of a core, or of all (--all=model)
   requests                     the missing skills that have reached the creation threshold
   count FOLDER ROUND           the tally of a jury
@@ -32,7 +32,10 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
   lane check|record DIFF [--user U-… --pin COMMIT]  the fast lane (convene.py lane): check says auto, user or
                                convene for a diff; record enters an allowed one in the debt ledger; never a
                                verdict, a gate or a seal
-  criteria CONVENING           the live and superseded criteria of a convening's contract (convene.py criteria)
+  criteria CONVENING [--as-of T]  the live and superseded criteria of a convening's contract (convene.py criteria);
+                               --as-of: only the sources first sealed by T
+  merge-arbiter CONVENING H    the arbiter's folder in two spellings into one (convene.py merge-arbiter); refuses on a
+                               collision
 
 Abbreviated options are not accepted: write them in full. The Italian names of the commands and options
 (installa, aggiorna, --cartella, …) work in every installation.
