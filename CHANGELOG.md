@@ -12,6 +12,8 @@ Tests and CI only: the engine, the extensions and the installed agents are those
 - `test_open56`'s check of those SKIPs ran `test_owner` on a copy without `swarmer.sh`, where one row always failed, and that
   failure hid behind the expected exit 1. The copy is now whole, and no failure is accepted.
 - `test_owner` no longer fails on a host without `bwrap`: that lane check is a SKIP. The lane itself was, and is, refused there.
+- `test_owner`'s stand-in uid for `swarmer-agent` is never the uid that runs the suite: it was a fixed 1001, which is the CI
+  runner's own, so two rows on a foreign owner tested the owner against itself.
 - The CI installs `bubblewrap`, so the network isolation of a lane is really run there; it runs every suite even after a
   failure, and every Python version even if another fails.
 

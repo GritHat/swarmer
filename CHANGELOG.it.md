@@ -14,6 +14,8 @@ Solo test e CI: il motore, le estensioni e gli agenti installati sono quelli del
   accettato.
 - `test_owner` non fallisce più su una macchina senza `bwrap`: quel controllo della corsia è uno SKIP. La corsia in sé
   era, ed è, rifiutata.
+- L'uid finto di `swarmer-agent` in `test_owner` non è mai quello che esegue la batteria: era 1001 fisso, che è proprio
+  quello della macchina della CI, e due righe sul proprietario estraneo confrontavano il proprietario con sé stesso.
 - La CI installa `bubblewrap`, quindi l'isolamento di rete di una corsia lì viene provato davvero; esegue tutte le
   batterie anche dopo un fallimento, e tutte le versioni di Python anche se una fallisce.
 

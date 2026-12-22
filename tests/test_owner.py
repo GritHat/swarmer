@@ -100,6 +100,7 @@ def gitc(base, cwd, *a):
 
 ME = __import__("pwd").getpwuid(os.geteuid()).pw_name
 UID = os.geteuid()
+AGENT = 1001 if UID != 1001 else 1002   # the fixtures' agent uid, never the owner's own (a CI runner is uid 1001)
 
 
 def fixture_base(tmp: Path, owner_uid=None) -> str:
@@ -197,7 +198,7 @@ def main():
     @contextlib.contextmanager
     def account():
         """The agent account exists for the undo step (its getent passwd); setup's rows keep it absent."""
-        acct.write_text("swarmer-agent:x:1001:1001::/home/swarmer-agent:/bin/bash\n")
+        acct.write_text(f"swarmer-agent:x:{AGENT}:{AGENT}::/home/swarmer-agent:/bin/bash\n")
         try:
             yield
         finally:
@@ -212,7 +213,7 @@ def main():
         lg = f'printf "%s" "$(basename "$0")" >> {log}; for a in "$@"; do printf " [%s]" "$a" >> {log}; done; echo >> {log}\n'
         under = f'under() {{ case "$1" in {sysroot}/*) return 0;; *) return 1;; esac; }}\n'
         body = {
-            "id": 'case "$*" in "-u") echo 0;; "-u swarmer-agent") echo 1001;; "-g swarmer-agent") echo 1001;; '
+            "id": f'case "$*" in "-u") echo 0;; "-u swarmer-agent") echo {AGENT};; "-g swarmer-agent") echo {AGENT};; '
                   f'"-u {ME}") echo {UID};; "-g {ME}") echo {UID};; "-un") echo swarmer-agent;; *) exit 1;; esac\n',
             "getent": f'[ "$*" = "passwd swarmer-agent" ] && [ -f {acct} ] && exit 0; exit 2\n', "useradd": "exit 0\n", "userdel": "exit 0\n", "visudo": "exit 0\n",
             "chown": "exit 0\n", "chmod": "exit 0\n", "pkill": "exit 0\n", "pgrep": "exit 1\n", "crontab": "exit 0\n",
@@ -243,7 +244,7 @@ def main():
         sj = sysroot / "var/lib/swarmer" / ME / "setup.json"
         rec = json.loads(sj.read_text()) if sj.is_file() else {}
         ok = (p.returncode == 0 and 0 <= first("useradd") < first("install") and 0 <= vis < inst
-              and rec.get("owner_uid") == UID and rec.get("agent_uid") == 1001
+              and rec.get("owner_uid") == UID and rec.get("agent_uid") == AGENT
               and (sysroot / "usr/local/libexec/swarmer/agent-launch").is_file()
               and (sysroot / "usr/local/libexec/swarmer/lane-run").is_file()
               and (sysroot / "var/lib/swarmer" / ME / "owner" / "records").is_dir()
@@ -364,12 +365,12 @@ def main():
                 ("r755own", ("dir", "0:755", ("owner", f"{UID}:700"), ("owner/records", f"{UID}:700")), "is not root 0700"),
                 ("link", ("link", "0:700"), "is not a folder (or is a link)"),
                 ("ownlink", ("dir", "0:700", ("owner", "link")), "is not a folder of uid"),
-                ("agent", ("dir", "1001:700"), "is not root-owned"),
+                ("agent", ("dir", f"{AGENT}:700"), "is not root-owned"),
                 ("mine", ("dir", f"{UID}:700"), "is not root-owned"),
                 ("w777", ("dir", "0:777"), "group- or other-writable"),
                 ("w770", ("dir", "0:770"), "group- or other-writable"),
                 ("extra", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", f"{UID}:700"), ("setup.json", "file")), "holds more than owner/"),
-                ("recagent", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", "1001:700")), "is not a folder of uid"),
+                ("recagent", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", f"{AGENT}:700")), "is not a folder of uid"),
                 ("own755", ("dir", "0:700", ("owner", f"{UID}:755"), ("owner/records", f"{UID}:700")), "is not a folder of uid")):
             S, P = k2_fixture(name, shape)
             p, lines, priv = k2_run(S)
@@ -1235,7 +1236,7 @@ def main():
         """Q4(d) (BUILD k2x): owner/ at a foreign uid, a file at owner/, a file at owner/records: refused by name."""
         out = []
         for name, shape, at in (
-                ("ownagent", ("dir", "0:700", ("owner", "1001:700"), ("owner/records", "1001:700")), "owner"),
+                ("ownagent", ("dir", "0:700", ("owner", f"{AGENT}:700"), ("owner/records", f"{AGENT}:700")), "owner"),
                 ("ownfile", ("dir", "0:700", ("owner", "file")), "owner"),
                 ("recfile", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", "file")), "owner/records")):
             S, P = k2_fixture(name, shape)
