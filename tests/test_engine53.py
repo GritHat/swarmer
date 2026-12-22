@@ -874,10 +874,10 @@ def e8(swarms: dict, base: Path):
     why = "absent in an installation (repository file): not checked"
     if repo:
         plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        check(f"{L}: plugin.json (the Claude Code plugin) is 5.6.0",
-              plugin.get("version") == "5.6.0", plugin.get("version"))
+        check(f"{L}: plugin.json (the Claude Code plugin) is 5.6.1",
+              plugin.get("version") == "5.6.1", plugin.get("version"))
     else:
-        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.6.0", why)
+        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.6.1", why)
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """5.6 suite (PLAN_56 O-1, O-2, O-3 local, O-5..O-9; INTERFACES §0, §6, §7): the owner side of the agent uid.
 python3 -I -B tests/test_owner.py. Exit 1 if a check fails. Single uid only: every limb that needs two real uids is a
-SKIP line naming the AppArmor userns restriction (O-8), never a pass; they run in tests/real_uid/ (the user's S6.4u).
+SKIP line, never a pass (O-8), naming the AppArmor userns restriction only on a host that has it (5.6.1); they run in
+tests/real_uid/ (the user's S6.4u).
 No privileged command is ever run: the root steps run here only under PATH logging stubs, in a scratch sysroot.
 S6.2 (the merge): the rows «S6.2» load both owner modules in one process (F1), check the store hooks of both readers
 (F2), checks.lifecycle's owner/records/ (L4 K5), and owner approve -> crossroads -> checks.owner_bytes end to end."""
@@ -45,7 +46,8 @@ DECLARED = 77   # 5.6 S6.2 (swarmer-56-merge): 42 + 4 rows «S6.2»; S6.3 (swarm
                 # S6.4 (swarmer-56-fix4): + 3 rows K1 lock options, K2 by-name undo (U-9b9b8a6e58af), LOCK-TEXT
                 # S6.4 (swarmer-56-fix5): + 3 rows K2-a, K2-b subuid/subgid missing, K2-c a failing sed (U-585442f5c6df)
 results, skipped = [], []
-TWO_UID = "SKIP AppArmor userns restricted: needs two real uids (no role has a second uid), run by the user in tests/real_uid/ at S6.4u"
+TWO_UID = (("SKIP AppArmor userns restricted" if O.userns_state() == "restricted" else "SKIP no second uid for a role")
+           + ": needs two real uids (no role has a second uid), run by the user in tests/real_uid/ at S6.4u")
 NOT_SHIPPED = "tests/real_uid/ is not shipped (an installation: NOT_DISTRIBUTED)"   # S6.4 finish N2 (U-b1b1bfa21db7)
 PATHGUARD = "054e8bb3998aeec3bf213ca856e84a8cf465f1b0eb418fd9f74a9b3cc01cfd63"   # 5.5.0 (463431e), both files
 
@@ -98,6 +100,7 @@ def gitc(base, cwd, *a):
 
 ME = __import__("pwd").getpwuid(os.geteuid()).pw_name
 UID = os.geteuid()
+AGENT = 1001 if UID != 1001 else 1002   # the fixtures' agent uid, never the owner's own (a CI runner is uid 1001)
 
 
 def fixture_base(tmp: Path, owner_uid=None) -> str:
@@ -195,7 +198,7 @@ def main():
     @contextlib.contextmanager
     def account():
         """The agent account exists for the undo step (its getent passwd); setup's rows keep it absent."""
-        acct.write_text("swarmer-agent:x:1001:1001::/home/swarmer-agent:/bin/bash\n")
+        acct.write_text(f"swarmer-agent:x:{AGENT}:{AGENT}::/home/swarmer-agent:/bin/bash\n")
         try:
             yield
         finally:
@@ -210,7 +213,7 @@ def main():
         lg = f'printf "%s" "$(basename "$0")" >> {log}; for a in "$@"; do printf " [%s]" "$a" >> {log}; done; echo >> {log}\n'
         under = f'under() {{ case "$1" in {sysroot}/*) return 0;; *) return 1;; esac; }}\n'
         body = {
-            "id": 'case "$*" in "-u") echo 0;; "-u swarmer-agent") echo 1001;; "-g swarmer-agent") echo 1001;; '
+            "id": f'case "$*" in "-u") echo 0;; "-u swarmer-agent") echo {AGENT};; "-g swarmer-agent") echo {AGENT};; '
                   f'"-u {ME}") echo {UID};; "-g {ME}") echo {UID};; "-un") echo swarmer-agent;; *) exit 1;; esac\n',
             "getent": f'[ "$*" = "passwd swarmer-agent" ] && [ -f {acct} ] && exit 0; exit 2\n', "useradd": "exit 0\n", "userdel": "exit 0\n", "visudo": "exit 0\n",
             "chown": "exit 0\n", "chmod": "exit 0\n", "pkill": "exit 0\n", "pgrep": "exit 1\n", "crontab": "exit 0\n",
@@ -241,7 +244,7 @@ def main():
         sj = sysroot / "var/lib/swarmer" / ME / "setup.json"
         rec = json.loads(sj.read_text()) if sj.is_file() else {}
         ok = (p.returncode == 0 and 0 <= first("useradd") < first("install") and 0 <= vis < inst
-              and rec.get("owner_uid") == UID and rec.get("agent_uid") == 1001
+              and rec.get("owner_uid") == UID and rec.get("agent_uid") == AGENT
               and (sysroot / "usr/local/libexec/swarmer/agent-launch").is_file()
               and (sysroot / "usr/local/libexec/swarmer/lane-run").is_file()
               and (sysroot / "var/lib/swarmer" / ME / "owner" / "records").is_dir()
@@ -362,12 +365,12 @@ def main():
                 ("r755own", ("dir", "0:755", ("owner", f"{UID}:700"), ("owner/records", f"{UID}:700")), "is not root 0700"),
                 ("link", ("link", "0:700"), "is not a folder (or is a link)"),
                 ("ownlink", ("dir", "0:700", ("owner", "link")), "is not a folder of uid"),
-                ("agent", ("dir", "1001:700"), "is not root-owned"),
+                ("agent", ("dir", f"{AGENT}:700"), "is not root-owned"),
                 ("mine", ("dir", f"{UID}:700"), "is not root-owned"),
                 ("w777", ("dir", "0:777"), "group- or other-writable"),
                 ("w770", ("dir", "0:770"), "group- or other-writable"),
                 ("extra", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", f"{UID}:700"), ("setup.json", "file")), "holds more than owner/"),
-                ("recagent", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", "1001:700")), "is not a folder of uid"),
+                ("recagent", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", f"{AGENT}:700")), "is not a folder of uid"),
                 ("own755", ("dir", "0:700", ("owner", f"{UID}:755"), ("owner/records", f"{UID}:700")), "is not a folder of uid")):
             S, P = k2_fixture(name, shape)
             p, lines, priv = k2_run(S)
@@ -541,6 +544,8 @@ def main():
         if not ok:
             if why == "AppArmor userns restricted":
                 raise Skip("AppArmor userns restricted (bwrap cannot make the lane's namespace on this host)")
+            if why == "bwrap absent":   # 5.6.1: nothing to test here; the refusal itself is T21, below
+                raise Skip("bwrap absent: the lane is refused on this host")
             return False, why
         srv = socket.socket()
         srv.bind(("127.0.0.1", 0))
@@ -1231,7 +1236,7 @@ def main():
         """Q4(d) (BUILD k2x): owner/ at a foreign uid, a file at owner/, a file at owner/records: refused by name."""
         out = []
         for name, shape, at in (
-                ("ownagent", ("dir", "0:700", ("owner", "1001:700"), ("owner/records", "1001:700")), "owner"),
+                ("ownagent", ("dir", "0:700", ("owner", f"{AGENT}:700"), ("owner/records", f"{AGENT}:700")), "owner"),
                 ("ownfile", ("dir", "0:700", ("owner", "file")), "owner"),
                 ("recfile", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", "file")), "owner/records")):
             S, P = k2_fixture(name, shape)

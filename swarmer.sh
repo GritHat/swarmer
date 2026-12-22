@@ -34410,10 +34410,10 @@ def e8(swarms: dict, base: Path):
     why = "absent in an installation (repository file): not checked"
     if repo:
         plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        check(f"{L}: plugin.json (the Claude Code plugin) is 5.6.0",
-              plugin.get("version") == "5.6.0", plugin.get("version"))
+        check(f"{L}: plugin.json (the Claude Code plugin) is 5.6.1",
+              plugin.get("version") == "5.6.1", plugin.get("version"))
     else:
-        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.6.0", why)
+        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.6.1", why)
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -35754,18 +35754,18 @@ def a6():
     why = "absent in an installation (repository file): not checked"
     if repo:
         plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        check(f"{L}: plugin.json is 5.6.0 (5.3.1, the patches 5.3.2 to 5.3.6, 5.4, 5.5, then 5.6)", plugin.get("version") == "5.6.0",
+        check(f"{L}: plugin.json is 5.6.1 (5.3.1, the patches 5.3.2 to 5.3.6, 5.4, 5.5, 5.6, then 5.6.1)", plugin.get("version") == "5.6.1",
               plugin.get("version"))
     else:
-        skip(f"{L}: plugin.json is 5.6.0", why)
+        skip(f"{L}: plugin.json is 5.6.1", why)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         if not repo:
             skip(f"{L}: {name} has 5.4.0 first", why)
             continue
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} has 5.6.0 first, then 5.5.0, 5.4.0, 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:10] == ["5.6.0", "5.5.0", "5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:10])
+        check(f"{L}: {name} has 5.6.1 first, then 5.6.0, 5.5.0, 5.4.0, 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:11] == ["5.6.1", "5.6.0", "5.5.0", "5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:11])
     import generate as G
     check(f"{L}: the engine version is 5.6 (5.6 adds the owner channel and crossroads 1.2)", G.VERSION == "5.6", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
@@ -37050,10 +37050,10 @@ def converse(lab: Lab) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.6.0", plugin.get("version") == "5.6.0", plugin.get("version"))
+    check("version: plugin.json is 5.6.1", plugin.get("version") == "5.6.1", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.6.0, then 5.5.0", heads[:2] == ["5.6.0", "5.5.0"], heads[:3])
+        check(f"version: {name} opens with 5.6.1, then 5.6.0", heads[:2] == ["5.6.1", "5.6.0"], heads[:3])
 
 
 PER_INTERPRETER = 86   # the checks of one_interpreter() for one interpreter (S5.4: declared, so M is fixed in advance)
@@ -42183,11 +42183,13 @@ def t_o7_dist(base):
 def t_o8(base):
     """O-8 (sentinel-1): on a host where AppArmor restricts user namespaces, tests/test_owner.py prints its two-uid
     checks as «SKIP AppArmor userns restricted» (at least one, every SKIP line with that reason, never PASS for them),
-    and `tests --strict` on a swarm holding it exits 1. «Never PASS»: no PASS/ok line names the two real uids."""
+    and `tests --strict` on a swarm holding it exits 1. «Never PASS»: no PASS/ok line names the two real uids. On any
+    other host (5.6.1) the same checks are SKIP too, none with the AppArmor reason, and nothing fails."""
     if not (TREE / "tests" / "test_owner.py").is_file():
         return verdict(False, "tests/test_owner.py absent")
     sw = base / "o8"
-    shutil.copytree(str(TREE), str(sw), ignore=shutil.ignore_patterns("__pycache__", ".git", "swarmer.sh", "sciame.sh"))
+    shutil.copytree(str(TREE), str(sw), ignore=shutil.ignore_patterns("__pycache__", ".git"))
+    # 5.6.1: with swarmer.sh, which row F1 of test_owner runs: without it the exit 1 came from that FAIL, not from the SKIPs
     for p in (sw / "tests").glob("test_*.py"):
         if p.name != "test_owner.py":
             p.unlink()
@@ -42196,12 +42198,14 @@ def t_o8(base):
              and not re.match(r"^\d+/\d+ checks passed", ln)]
     aa = [ln for ln in skips if "AppArmor userns restricted" in ln]
     pass_aa = [ln for ln in out.splitlines() if re.match(r"^(ok|PASS)\b", ln) and "two real uid" in ln]
+    clean = re.search(r"checks passed; FAIL 0, ERROR 0\b", out) is not None
     if userns_restricted():
-        ok = rc == 1 and len(aa) >= 1 and len(aa) == len(skips) and not pass_aa
+        ok = rc == 1 and clean and len(aa) >= 1 and len(aa) == len(skips) and not pass_aa
     else:
-        ok = not aa
+        two = [ln for ln in skips if "two real uid" in ln]
+        ok = rc == 1 and clean and len(two) >= 1 and not aa and not pass_aa
     return verdict(ok, f"userns restricted {userns_restricted()}; --strict rc {rc}; SKIP lines {len(skips)}, with the "
-                       f"AppArmor reason {len(aa)}; PASS lines naming two real uids {len(pass_aa)}")
+                       f"AppArmor reason {len(aa)}; no FAIL {clean}; PASS lines naming two real uids {len(pass_aa)}")
 
 
 def t_o92a(base):
@@ -42612,7 +42616,8 @@ if __name__ == "__main__":
 #!/usr/bin/env python3
 """5.6 suite (PLAN_56 O-1, O-2, O-3 local, O-5..O-9; INTERFACES §0, §6, §7): the owner side of the agent uid.
 python3 -I -B tests/test_owner.py. Exit 1 if a check fails. Single uid only: every limb that needs two real uids is a
-SKIP line naming the AppArmor userns restriction (O-8), never a pass; they run in tests/real_uid/ (the user's S6.4u).
+SKIP line, never a pass (O-8), naming the AppArmor userns restriction only on a host that has it (5.6.1); they run in
+tests/real_uid/ (the user's S6.4u).
 No privileged command is ever run: the root steps run here only under PATH logging stubs, in a scratch sysroot.
 S6.2 (the merge): the rows «S6.2» load both owner modules in one process (F1), check the store hooks of both readers
 (F2), checks.lifecycle's owner/records/ (L4 K5), and owner approve -> crossroads -> checks.owner_bytes end to end."""
@@ -42656,7 +42661,8 @@ DECLARED = 77   # 5.6 S6.2 (swarmer-56-merge): 42 + 4 rows «S6.2»; S6.3 (swarm
                 # S6.4 (swarmer-56-fix4): + 3 rows K1 lock options, K2 by-name undo (U-9b9b8a6e58af), LOCK-TEXT
                 # S6.4 (swarmer-56-fix5): + 3 rows K2-a, K2-b subuid/subgid missing, K2-c a failing sed (U-585442f5c6df)
 results, skipped = [], []
-TWO_UID = "SKIP AppArmor userns restricted: needs two real uids (no role has a second uid), run by the user in tests/real_uid/ at S6.4u"
+TWO_UID = (("SKIP AppArmor userns restricted" if O.userns_state() == "restricted" else "SKIP no second uid for a role")
+           + ": needs two real uids (no role has a second uid), run by the user in tests/real_uid/ at S6.4u")
 NOT_SHIPPED = "tests/real_uid/ is not shipped (an installation: NOT_DISTRIBUTED)"   # S6.4 finish N2 (U-b1b1bfa21db7)
 PATHGUARD = "054e8bb3998aeec3bf213ca856e84a8cf465f1b0eb418fd9f74a9b3cc01cfd63"   # 5.5.0 (463431e), both files
 
@@ -42709,6 +42715,7 @@ def gitc(base, cwd, *a):
 
 ME = __import__("pwd").getpwuid(os.geteuid()).pw_name
 UID = os.geteuid()
+AGENT = 1001 if UID != 1001 else 1002   # the fixtures' agent uid, never the owner's own (a CI runner is uid 1001)
 
 
 def fixture_base(tmp: Path, owner_uid=None) -> str:
@@ -42806,7 +42813,7 @@ def main():
     @contextlib.contextmanager
     def account():
         """The agent account exists for the undo step (its getent passwd); setup's rows keep it absent."""
-        acct.write_text("swarmer-agent:x:1001:1001::/home/swarmer-agent:/bin/bash\n")
+        acct.write_text(f"swarmer-agent:x:{AGENT}:{AGENT}::/home/swarmer-agent:/bin/bash\n")
         try:
             yield
         finally:
@@ -42821,7 +42828,7 @@ def main():
         lg = f'printf "%s" "$(basename "$0")" >> {log}; for a in "$@"; do printf " [%s]" "$a" >> {log}; done; echo >> {log}\n'
         under = f'under() {{ case "$1" in {sysroot}/*) return 0;; *) return 1;; esac; }}\n'
         body = {
-            "id": 'case "$*" in "-u") echo 0;; "-u swarmer-agent") echo 1001;; "-g swarmer-agent") echo 1001;; '
+            "id": f'case "$*" in "-u") echo 0;; "-u swarmer-agent") echo {AGENT};; "-g swarmer-agent") echo {AGENT};; '
                   f'"-u {ME}") echo {UID};; "-g {ME}") echo {UID};; "-un") echo swarmer-agent;; *) exit 1;; esac\n',
             "getent": f'[ "$*" = "passwd swarmer-agent" ] && [ -f {acct} ] && exit 0; exit 2\n', "useradd": "exit 0\n", "userdel": "exit 0\n", "visudo": "exit 0\n",
             "chown": "exit 0\n", "chmod": "exit 0\n", "pkill": "exit 0\n", "pgrep": "exit 1\n", "crontab": "exit 0\n",
@@ -42852,7 +42859,7 @@ def main():
         sj = sysroot / "var/lib/swarmer" / ME / "setup.json"
         rec = json.loads(sj.read_text()) if sj.is_file() else {}
         ok = (p.returncode == 0 and 0 <= first("useradd") < first("install") and 0 <= vis < inst
-              and rec.get("owner_uid") == UID and rec.get("agent_uid") == 1001
+              and rec.get("owner_uid") == UID and rec.get("agent_uid") == AGENT
               and (sysroot / "usr/local/libexec/swarmer/agent-launch").is_file()
               and (sysroot / "usr/local/libexec/swarmer/lane-run").is_file()
               and (sysroot / "var/lib/swarmer" / ME / "owner" / "records").is_dir()
@@ -42973,12 +42980,12 @@ def main():
                 ("r755own", ("dir", "0:755", ("owner", f"{UID}:700"), ("owner/records", f"{UID}:700")), "is not root 0700"),
                 ("link", ("link", "0:700"), "is not a folder (or is a link)"),
                 ("ownlink", ("dir", "0:700", ("owner", "link")), "is not a folder of uid"),
-                ("agent", ("dir", "1001:700"), "is not root-owned"),
+                ("agent", ("dir", f"{AGENT}:700"), "is not root-owned"),
                 ("mine", ("dir", f"{UID}:700"), "is not root-owned"),
                 ("w777", ("dir", "0:777"), "group- or other-writable"),
                 ("w770", ("dir", "0:770"), "group- or other-writable"),
                 ("extra", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", f"{UID}:700"), ("setup.json", "file")), "holds more than owner/"),
-                ("recagent", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", "1001:700")), "is not a folder of uid"),
+                ("recagent", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", f"{AGENT}:700")), "is not a folder of uid"),
                 ("own755", ("dir", "0:700", ("owner", f"{UID}:755"), ("owner/records", f"{UID}:700")), "is not a folder of uid")):
             S, P = k2_fixture(name, shape)
             p, lines, priv = k2_run(S)
@@ -43152,6 +43159,8 @@ def main():
         if not ok:
             if why == "AppArmor userns restricted":
                 raise Skip("AppArmor userns restricted (bwrap cannot make the lane's namespace on this host)")
+            if why == "bwrap absent":   # 5.6.1: nothing to test here; the refusal itself is T21, below
+                raise Skip("bwrap absent: the lane is refused on this host")
             return False, why
         srv = socket.socket()
         srv.bind(("127.0.0.1", 0))
@@ -43842,7 +43851,7 @@ def main():
         """Q4(d) (BUILD k2x): owner/ at a foreign uid, a file at owner/, a file at owner/records: refused by name."""
         out = []
         for name, shape, at in (
-                ("ownagent", ("dir", "0:700", ("owner", "1001:700"), ("owner/records", "1001:700")), "owner"),
+                ("ownagent", ("dir", "0:700", ("owner", f"{AGENT}:700"), ("owner/records", f"{AGENT}:700")), "owner"),
                 ("ownfile", ("dir", "0:700", ("owner", "file")), "owner"),
                 ("recfile", ("dir", "0:700", ("owner", f"{UID}:700"), ("owner/records", "file")), "owner/records")):
             S, P = k2_fixture(name, shape)
