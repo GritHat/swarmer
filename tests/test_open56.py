@@ -949,11 +949,13 @@ def t_o7_dist(base):
 def t_o8(base):
     """O-8 (sentinel-1): on a host where AppArmor restricts user namespaces, tests/test_owner.py prints its two-uid
     checks as «SKIP AppArmor userns restricted» (at least one, every SKIP line with that reason, never PASS for them),
-    and `tests --strict` on a swarm holding it exits 1. «Never PASS»: no PASS/ok line names the two real uids."""
+    and `tests --strict` on a swarm holding it exits 1. «Never PASS»: no PASS/ok line names the two real uids. On any
+    other host (5.6.1) the same checks are SKIP too, none with the AppArmor reason, and nothing fails."""
     if not (TREE / "tests" / "test_owner.py").is_file():
         return verdict(False, "tests/test_owner.py absent")
     sw = base / "o8"
-    shutil.copytree(str(TREE), str(sw), ignore=shutil.ignore_patterns("__pycache__", ".git", "swarmer.sh", "sciame.sh"))
+    shutil.copytree(str(TREE), str(sw), ignore=shutil.ignore_patterns("__pycache__", ".git"))
+    # 5.6.1: with swarmer.sh, which row F1 of test_owner runs: without it the exit 1 came from that FAIL, not from the SKIPs
     for p in (sw / "tests").glob("test_*.py"):
         if p.name != "test_owner.py":
             p.unlink()
@@ -962,12 +964,14 @@ def t_o8(base):
              and not re.match(r"^\d+/\d+ checks passed", ln)]
     aa = [ln for ln in skips if "AppArmor userns restricted" in ln]
     pass_aa = [ln for ln in out.splitlines() if re.match(r"^(ok|PASS)\b", ln) and "two real uid" in ln]
+    clean = re.search(r"checks passed; FAIL 0, ERROR 0\b", out) is not None
     if userns_restricted():
-        ok = rc == 1 and len(aa) >= 1 and len(aa) == len(skips) and not pass_aa
+        ok = rc == 1 and clean and len(aa) >= 1 and len(aa) == len(skips) and not pass_aa
     else:
-        ok = not aa
+        two = [ln for ln in skips if "two real uid" in ln]
+        ok = rc == 1 and clean and len(two) >= 1 and not aa and not pass_aa
     return verdict(ok, f"userns restricted {userns_restricted()}; --strict rc {rc}; SKIP lines {len(skips)}, with the "
-                       f"AppArmor reason {len(aa)}; PASS lines naming two real uids {len(pass_aa)}")
+                       f"AppArmor reason {len(aa)}; no FAIL {clean}; PASS lines naming two real uids {len(pass_aa)}")
 
 
 def t_o92a(base):

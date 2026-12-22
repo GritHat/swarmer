@@ -2,6 +2,21 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.6.1
+
+Solo test e CI: il motore, le estensioni e gli agenti installati sono quelli della 5.6.0.
+
+- La CI della 5.6.0 è fallita su `main` e sul tag. Su una macchina dove AppArmor non limita gli user namespace,
+  `test_owner` dava comunque quella restrizione come motivo degli SKIP a due uid, e `test_open56` lo rifiuta. Il motivo
+  ora è letto dalla macchina.
+- Il controllo di quegli SKIP in `test_open56` eseguiva `test_owner` su una copia senza `swarmer.sh`, dove una riga falliva
+  sempre, e quel fallimento restava nascosto dietro l'uscita 1 attesa. Ora la copia è completa e nessun fallimento è
+  accettato.
+- `test_owner` non fallisce più su una macchina senza `bwrap`: quel controllo della corsia è uno SKIP. La corsia in sé
+  era, ed è, rifiutata.
+- La CI installa `bubblewrap`, quindi l'isolamento di rete di una corsia lì viene provato davvero; esegue tutte le
+  batterie anche dopo un fallimento, e tutte le versioni di Python anche se una fallisce.
+
 ## 5.6.0
 
 La versione del canale del proprietario: gli agenti possono girare sotto un utente Unix tutto loro (`swarmer-agent`), e i

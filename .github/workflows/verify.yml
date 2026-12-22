@@ -6,6 +6,7 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.8", "3.10", "3.12"]
     steps:
@@ -25,8 +26,12 @@ jobs:
           cd "$RUNNER_TEMP/empty"
           bash "$GITHUB_WORKSPACE/swarmer.sh" help > /dev/null
           bash "$GITHUB_WORKSPACE/sciame.sh" aiuto > /dev/null
+      - name: bubblewrap, for the lane isolation checks of test_owner and test_open56
+        run: sudo apt-get update -q && sudo apt-get install -y -q bubblewrap
       - name: test batteries
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.org
-          for t in tests/test_*.py; do python -I -B "$t" || exit 1; done
+          rc=0
+          for t in tests/test_*.py; do python -I -B "$t" || { echo "::error::$t failed"; rc=1; }; done
+          exit $rc

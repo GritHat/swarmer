@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """5.6 suite (PLAN_56 O-1, O-2, O-3 local, O-5..O-9; INTERFACES §0, §6, §7): the owner side of the agent uid.
 python3 -I -B tests/test_owner.py. Exit 1 if a check fails. Single uid only: every limb that needs two real uids is a
-SKIP line naming the AppArmor userns restriction (O-8), never a pass; they run in tests/real_uid/ (the user's S6.4u).
+SKIP line, never a pass (O-8), naming the AppArmor userns restriction only on a host that has it (5.6.1); they run in
+tests/real_uid/ (the user's S6.4u).
 No privileged command is ever run: the root steps run here only under PATH logging stubs, in a scratch sysroot.
 S6.2 (the merge): the rows «S6.2» load both owner modules in one process (F1), check the store hooks of both readers
 (F2), checks.lifecycle's owner/records/ (L4 K5), and owner approve -> crossroads -> checks.owner_bytes end to end."""
@@ -45,7 +46,8 @@ DECLARED = 77   # 5.6 S6.2 (swarmer-56-merge): 42 + 4 rows «S6.2»; S6.3 (swarm
                 # S6.4 (swarmer-56-fix4): + 3 rows K1 lock options, K2 by-name undo (U-9b9b8a6e58af), LOCK-TEXT
                 # S6.4 (swarmer-56-fix5): + 3 rows K2-a, K2-b subuid/subgid missing, K2-c a failing sed (U-585442f5c6df)
 results, skipped = [], []
-TWO_UID = "SKIP AppArmor userns restricted: needs two real uids (no role has a second uid), run by the user in tests/real_uid/ at S6.4u"
+TWO_UID = (("SKIP AppArmor userns restricted" if O.userns_state() == "restricted" else "SKIP no second uid for a role")
+           + ": needs two real uids (no role has a second uid), run by the user in tests/real_uid/ at S6.4u")
 NOT_SHIPPED = "tests/real_uid/ is not shipped (an installation: NOT_DISTRIBUTED)"   # S6.4 finish N2 (U-b1b1bfa21db7)
 PATHGUARD = "054e8bb3998aeec3bf213ca856e84a8cf465f1b0eb418fd9f74a9b3cc01cfd63"   # 5.5.0 (463431e), both files
 
@@ -541,6 +543,8 @@ def main():
         if not ok:
             if why == "AppArmor userns restricted":
                 raise Skip("AppArmor userns restricted (bwrap cannot make the lane's namespace on this host)")
+            if why == "bwrap absent":   # 5.6.1: nothing to test here; the refusal itself is T21, below
+                raise Skip("bwrap absent: the lane is refused on this host")
             return False, why
         srv = socket.socket()
         srv.bind(("127.0.0.1", 0))

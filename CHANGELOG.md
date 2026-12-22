@@ -2,6 +2,19 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.6.1
+
+Tests and CI only: the engine, the extensions and the installed agents are those of 5.6.0.
+
+- 5.6.0's CI failed on `main` and on the tag. On a host where AppArmor does not restrict user namespaces, `test_owner`
+  still gave that restriction as the reason of its two-uid SKIPs, and `test_open56` refuses that. The reason is now read
+  from the host.
+- `test_open56`'s check of those SKIPs ran `test_owner` on a copy without `swarmer.sh`, where one row always failed, and that
+  failure hid behind the expected exit 1. The copy is now whole, and no failure is accepted.
+- `test_owner` no longer fails on a host without `bwrap`: that lane check is a SKIP. The lane itself was, and is, refused there.
+- The CI installs `bubblewrap`, so the network isolation of a lane is really run there; it runs every suite even after a
+  failure, and every Python version even if another fails.
+
 ## 5.6.0
 
 The release of the owner channel: agents can run under a Unix user of their own (`swarmer-agent`), and the records that
