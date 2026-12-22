@@ -1947,7 +1947,7 @@ def _owner_dir() -> str | None:
 # R20-1 (K-071, AMENDMENT_15): the run-time allow-list of owner.py's folder, H-035's ENGINE_MANIFEST ported. It is in
 # this file, so it cannot be edited without editing checks.py, the trust root (K71-SELF (1)). One row per name:
 # (name, bytes, sha256); bytes None = by name only: a regular file of crossroads that checks.py never loads.
-ENGINE_MANIFEST = (("owner.py", 3283, "e7553f357c7d17903643a4290521da216c01af0682f8522f2c9ecdfe8f474275"),
+ENGINE_MANIFEST = (("owner.py", 6278, "7274189d06d20fd1ba10cc395e1ea17634c9eb762ded29a8846b1dc5301a75a8"),
                    ("crossroads.py", None, None), ("backtrack.py", None, None), ("hunksha.py", None, None))
 OWNER_MAX = 1 << 20
 
@@ -2066,12 +2066,31 @@ def owner_bytes(state: str, record) -> bytes | None:
     except Exception:
         return None
     mod = _u2() if sd is not None else None
+    if mod is not None and U2_OWNER_DIR is not None and hasattr(mod, "OWNER_DIR"):
+        mod.OWNER_DIR = U2_OWNER_DIR   # 5.6 (S6.2, tester-F2): INTERFACES §6's one hook; owner.py's OWNER_DIR follows it
     try:
         v, b = mod.verified_bytes(sd, record) if mod is not None else (None, None)   # R18-1: no hooks
     except Exception:
         return None
     b = b if isinstance(v, dict) and v.get("ok") is True else None
     return b if isinstance(b, bytes) else None
+def _approved_copy(rid: str) -> bytes | None:
+    """K-001 (S6.3, U-dca9c57ef775): the bytes of owner/records/<rid>.md only when owner.py's store reader vouches for
+    them (the same bytes approved.jsonl names); None otherwise, so an unapproved copy in the store demotes nothing."""
+    if not re.fullmatch(r"U-[0-9a-f]{12}", rid, re.ASCII):
+        return None
+    mod = _u2()
+    if mod is None:
+        return None
+    if U2_OWNER_DIR is not None and hasattr(mod, "OWNER_DIR"):
+        mod.OWNER_DIR = U2_OWNER_DIR
+    try:
+        v, b = mod.verified_bytes("", rid)
+    except Exception:
+        return None
+    return b if isinstance(v, dict) and v.get("ok") is True and isinstance(b, bytes) else None
+
+
 SUPERSEDE_KEYS = ("SUPERSEDES", "SOSTITUISCE")
 
 
@@ -2091,8 +2110,8 @@ def lifecycle(frm: str, root: str) -> str:
     the BOM (and flags «CR or BOM»); D4 SOSTITUISCE counts, crossroads' records know SUPERSEDES only; D5 a record whose
     name is not the sha256 of its bytes, or not a record id, counts, crossroads quarantines it (INTEGRITY); D6 a
     record that is not UTF-8 is read with replacement, crossroads reads none of it; D7 a value word «none» is no id in
-    either; D8 the root copies in the owner folder count too (dbg8-F1), crossroads does not read them. CR before LF
-    (CRLF) reads the same in both."""
+    either; D8 the approved copies in the owner store's records/ (INTERFACES §6, where `owner approve` writes them;
+    5.6, S6.2) count too (dbg8-F1), crossroads does not read them; only those the store reader vouches for (S6.3 K-001). CR before LF (CRLF) reads the same in both."""
     ref = frm.split(";")[0].rsplit("@", 1)[0]
     if ref.startswith(("lesson:", "ecc:")):
         return "not-a-record"
@@ -2104,18 +2123,25 @@ def lifecycle(frm: str, root: str) -> str:
         return "absent"
     rec = os.path.dirname(p)
     own = _owner_dir() or ""   # dbg8-F1 (W1) + R16-1 (K-060 (b)): the root copies, in the root-owned owner folder
+    own = os.path.join(own, "records") if own else ""   # 5.6 (S6.2, L4 K5): owner approve writes owner/records/<id>.md
     try:   # dbg9-F4 (A7): a folder or copy it cannot read admits nothing, and the other rows still run
         for q in [os.path.join(rec, n) for n in sorted(os.listdir(rec))] + \
                 ([os.path.join(own, n) for n in sorted(os.listdir(own))] if os.path.isdir(own) else []):
             n = os.path.basename(q)
             if n == os.path.basename(p) or not n.endswith(".md") or not os.path.isfile(q):
                 continue
-            with open(q, "rb") as fh:
-                t = fh.read().decode("utf-8", "replace")
-                for line in (t[1:] if t.startswith("\ufeff") else t).split("\n"):   # R20-2 D3: a BOM demotes too
-                    w = line.split()
-                    if len(w) >= 2 and w[0] in SUPERSEDE_KEYS and ref in w[1:]:
-                        return "superseded"
+            if own and os.path.dirname(q) == own:   # 5.6 (S6.3, U-dca9c57ef775, K-001): only what the store reader approves
+                ab = _approved_copy(n[:-3])            # counts, read from its vouched bytes (approved.jsonl's sha256)
+                if ab is None:
+                    continue
+                t = ab.decode("utf-8", "replace")
+            else:
+                with open(q, "rb") as fh:
+                    t = fh.read().decode("utf-8", "replace")
+            for line in (t[1:] if t.startswith("\ufeff") else t).split("\n"):   # R20-2 D3: a BOM demotes too
+                w = line.split()
+                if len(w) >= 2 and w[0] in SUPERSEDE_KEYS and ref in w[1:]:
+                    return "superseded"
     except OSError:
         return "unreadable"
     return "live"

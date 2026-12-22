@@ -8,7 +8,8 @@ mai commit, merge né push: tu proponi, l'utente esegue o approva un comando esp
 ## 1. Quando registrare
 - Ogni scelta dell'utente tra opzioni, e ogni cambio di strada, è una decisione: registrala subito con
   `incroci decidi --domanda "…" --opzioni "(a) … | (b) …" --scelta a --motivazione "…" --scarta "(b) perché no"
-  --impatto "area…" --evidenza "rif…" --richiede "id…" --autorita owner`. Stampa l'id (`U-…`).
+  --impatto "area…" --evidenza "rif…" --richiede "id…"`. Stampa l'id (`U-…`). L'autorità è `user` se omessa; vale
+  come del proprietario solo dopo che il proprietario esegue `bash sciame/sciame.sh owner approve <U-id>` (incroci 1.2).
 - Quando sostituisce una scelta precedente, aggiungi `--sostituisce "<id>…"`.
 - `--evidenza`, `--richiede` e `--sostituisce` vogliono solo id e riferimenti, controllati alla scrittura: un elemento
   che non si risolve è rifiutato, nulla scritto. Metti il testo libero (un'intervista, una conversazione) in

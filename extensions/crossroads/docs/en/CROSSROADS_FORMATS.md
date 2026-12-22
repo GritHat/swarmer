@@ -1,11 +1,11 @@
-# CROSSROADS_FORMATS: the shared formats of swarmer-crossroads 1.1
+# CROSSROADS_FORMATS: the shared formats of swarmer-crossroads 1.2
 
 This document is the contract between crossroads and every consumer of it (the next extension included). §1–§6 are the
 sealed text of the formats of the convening crossroads-r2 (slice 1), verbatim: the paths they cite (`f4/…`, `work/…`)
 are the design record of those convenings, kept as they were written. §7 is the consumer interface, §8 the glossary,
 §9 the bodies of the three records, §10 amendment F, which changes §3 where it says so and is the only text that does.
 Where §1–§6 and §10 disagree, §10 applies. §11 (1.1) changes the `who:` value nodes of §2 and the reading of the
-sources, and nothing else. The store is `<state>/crossroads/` (Italian `<state>/incroci/`), where
+sources, and nothing else; §12 (1.2) the rank of AUTHORITY owner and user, and the record keys of §9 it names. The store is `<state>/crossroads/` (Italian `<state>/incroci/`), where
 `<state>` is the project's `.swarmer/` (Italian `.sciame/`); the names inside it are canonical in every language.
 
 ## 1. Format (a): the dependency line [=, Δ B adopted]
@@ -180,13 +180,16 @@ confirmed"). `D` followed by digits is never a symbol: it appears only inside an
 
 ## 9. The bodies of the records
 A record body is UTF-8, LF, one `KEY value` per line, keys in the order below, a multi-valued key once per value with
-its values sorted; no CR, no BOM. The id is the kind letter, `-` and the first 12 hex digits of the sha256 of the
+its values sorted; no CR, no BOM, no NUL (1.2). The id is the kind letter, `-` and the first 12 hex digits of the sha256 of the
 body bytes; the file is `crossroads/records/<id>.md`, created with O_EXCL and never edited.
 - **U** (a user decision; `crossroads decide`), keys in order: `KIND user`, `TIME <ISO 8601 with offset>`,
   `BY <role>`, `AUTHORITY owner|delegated:<ref>|…`, `QUESTION <text>`, `OPTIONS (<label>) <text> | (<label>) <text>…`,
   `CHOSE (<label>)`, `REJECTED (<label>) <reason>`… (or `REJECTED none`), `RATIONALE <text>`, `IMPACT <concern>…|none`,
-  `EVIDENCE <ref>…|none`, `DEPENDS-ON <id>…|none`, and, optionally, `SUPERSEDES <id>…`. Every key but SUPERSEDES
-  is required; CHOSE is one of OPTIONS; a REJECTED label is an option that is not chosen. Multi-valued: REJECTED.
+  `EVIDENCE <ref>…|none`, `DEPENDS-ON <id>…|none`, and, optionally, `SUPERSEDES <id>…`, `ADMITS <row id>…` and
+  `RECOVERY <sha256>…` (1.2; `decide --admits/--recovery`, sorted and distinct, with `AUTHORITY owner` only: the check
+  rows and the fire-log cuts an owner record admits, which swarmer's checks read on its root copy, U-2). Every key but
+  SUPERSEDES, ADMITS and RECOVERY is required; CHOSE is one of OPTIONS; a REJECTED label is an option that is not
+  chosen. Multi-valued: REJECTED.
 - **R** (a realization; `crossroads realize`): `KIND realization`, `TIME`, `DECISION <id>`, `CONCERN <name>`,
   `MODE git|nogit`, `HUNK <qpath> <hunk_sha256|BINARY> <header>`…, `LINE <qpath> +|- <sha256>`… (§3.7).
   Multi-valued: HUNK, LINE.
@@ -243,3 +246,14 @@ The verdict of crossroads-r2 named seven missing items. Amendment F settles the 
 - **X-1, the marker key.** A MANIFEST(O).json, jury.json/giuria.json or OUTCOME/ESITO json whose top level carries the
   marker key of a 6.0 container (`ids`, Italian `sigle`) is refused, never collected as an unknown key: SOURCE-ERROR
   (hard) on that source, which gives no node. Other unknown keys are collected as in 1.0.
+
+## 12. crossroads 1.2 (swarmer >=5.6)
+- **O-4, the owner store (T9).** In the rank of §9's AUTHORITY on `SUPERSEDES` (K-105), `owner` and `user` rank 3 only
+  for a U record the owner store vouches for: `engine/owner.py` `verified_bytes(store, id)` gives ok and bytes equal to
+  `records/<id>.md` (the store `/var/lib/swarmer/<user>/owner/`, written only by `swarmer.sh owner approve`; swarmer
+  5.6 INTERFACES §4, §6). Any other node claiming either ranks between 3 and `binding` (2), so 1.1's order holds among
+  unvouched nodes; a supersession below a vouched record is not applied (AUTHORITY). Records and the view format are
+  unchanged; the view's SOURCE also covers the stat of the store's `approved.jsonl` when it exists.
+- **T9, the writer.** `decide` without `--authority` writes `AUTHORITY user`. Where the owner base exists and this uid
+  has no owner folder (`<base>/<user>/owner`), `decide` refuses AUTHORITY `owner` and `user` (exit 1, nothing written).
+- **O-10 (K-057).** `ADMITS`, `RECOVERY` and the NUL refusal of §9.

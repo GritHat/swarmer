@@ -2,6 +2,102 @@
 
 *[English](CHANGELOG.md)*
 
+## 5.6.0
+
+La versione del canale del proprietario: gli agenti possono girare sotto un utente Unix tutto loro (`swarmer-agent`), e i
+record che valgono come del proprietario vengono solo da un archivio del proprietario che l'uid degli agenti non può
+scrivere. incroci passa alla 1.2; swarmer-ecc resta 1.0.1 e swarmer-propolis 1.0. Compatibile all'indietro per i file
+che un'installazione scrive, tranne la modifica dichiarata di `incroci decidi` qui sotto. Costruita e verificata nelle
+convocazioni del laboratorio swarmer-56-baseline, -build (-l4, -l6), -merge, -verify (chiusa), -fix, -fix2, -recheck,
+-fix3, -recheck2, -finish, -fix4, -recheck3, -fix5, -recheck4 e -closure (chiusa); 29 batterie sotto `tests --strict` su
+Python 3.8, 3.10, 3.11, 3.13 e 3.14 (le batterie cambiate dall'ultima correzione rieseguite su tutte e cinque); la prova
+del proprietario con uid reali (configurazione, avvio, importazione, approvazione, piano di disinstallazione) e le sette
+sonde a due uid superate sulla macchina dell'utente.
+
+### Novità
+- **Il canale del proprietario** (`engine/owner.py`, docs/it/OWNER.md): `sciame.sh owner setup|uninstall|launch|import|approve|page`.
+  `owner setup --dry-run` stampa i controlli, il passo di root riga per riga con il suo sha256 e il piano di
+  disinstallazione, e non scrive nulla; `owner setup` scrive il passo di root e stampa l'unica riga sudo da digitare (che
+  ricontrolla lo sha256). Il passo di root crea l'utente `swarmer-agent` (senza gruppi supplementari), il lanciatore,
+  `lane-run`, le cartelle di scambio e di uscita, l'archivio del proprietario `/var/lib/swarmer/<utente>` e una sola
+  regola NOPASSWD per il solo lanciatore, controllata da visudo. setup riusa solo una `<base>/<utente>` di root, vuota o
+  nella forma lasciata da uninstall, e rifiuta per nome una cartella set-id, sticky o con ACL; `owner uninstall`
+  controlla ogni passo, toglie per prima la regola sudoers e per ultimo il record di setup, conserva l'archivio del
+  proprietario e restituisce la sua cartella a root 0700.
+- **`owner launch`**: una shell di login come `swarmer-agent` tramite l'unica regola, con un profilo Chrome suo (mai i
+  tuoi accessi); il codice delle corsie gira tramite `lane-run`, `bwrap --unshare-net`, e non parte se bwrap non riesce
+  a creare lo spazio dei nomi.
+- **`owner import`**: il bundle di uscita dell'agente entra come UN SOLO commit del proprietario, solo l'albero (git ≥
+  2.38), sopra il tuo HEAD; i percorsi fuori da `.swarmer/owner_allow.txt` aspettano una conferma digitata.
+- **`owner page` e `owner approve U-…`**: il record mostrato in verticale, ogni riga numerata, con il suo sha256
+  (K-012); approve chiede una conferma digitata al terminale (una risposta da pipe è rifiutata) e scrive il record
+  nell'archivio del proprietario. La radice di fiducia è l'integrità in scrittura di quell'archivio più una
+  registrazione onesta (K-013), scritta in OWNER.md.
+- **incroci 1.2**: AUTHORITY owner si legge solo dai record approvati dall'archivio del proprietario; `decidi
+  --autorita owner` è rifiutato a un uid senza cartella del proprietario su una macchina configurata per il canale
+  (l'uid degli agenti), senza scrivere nulla. Un record che sostituisce uno approvato con un'autorità di cui l'archivio
+  non si fa garante non viene applicato, e `incroci controlla` lo dice. `decidi --ammette/--recupero` scrivono le righe
+  ADMITS e RECOVERY (K-057), solo nei record del proprietario; un NUL è rifiutato.
+- **L'assemblatore per i coordinatori**: `assemble.py lock` e ASSEMBLY_LOCK.json sono documentati nel blocco del
+  coordinatore, in PIPELINE e nell'aiuto (en e it). R-jury, R-check e R-block di test_assemble ora discriminano fra
+  stati ECC, R-ext.validate morde da solo e R-agensi.on è provato direttamente.
+- **Cancelli e prove**: una chiusura (G5) controlla ogni cancello precedente della sua catena, così un G5 nuovo il cui
+  G1 non regge più è rifiutato, e `cancello f5 --verifica` di una chiusura esistente avvisa con il codice d'uscita
+  invariato (C-1); `tests --strict` rifiuta una batteria che dichiara M = 0 (C-2) e nomina solo la clausola che fallisce
+  (C-4); un'ora di sigillo senza fuso fallisce chiusa in ogni fuso orario (C-3); la riga del totale dice «(n checks, k
+  skipped)» (C-5); test_engine532 ha posti fissi per gli interpreti, così la sua M non dipende più dalla macchina (C-6);
+  `tests` non scrive nulla sotto `~/.cache/swarmer` (C-7).
+- Le prove del proprietario che richiedono due uid reali stampano «SKIP AppArmor userns restricted …» e non contano mai
+  come superate; girano in tests/real_uid/ (non installato), lo script del proprietario.
+
+### Modifiche dichiarate
+- `incroci decidi` senza `--autorita` ora scrive AUTHORITY user (la 1.1 scriveva owner): lo stesso comando scrive byte
+  diversi e un id di record diverso rispetto alla 1.1 (U-7f983ff94a16). Il rango owner e user va solo ai record
+  approvati dall'archivio del proprietario (T9).
+- Il lock dell'assemblatore non legge alcun canale del proprietario nella 5.6: l'archivio del proprietario esiste, ma il
+  lock non ne riceve attestazioni, quindi ogni record del proprietario è trattenuto («owner records fail closed»), e il
+  suo messaggio lo dice. Il canale attraverso il lock è lavoro della 6.0 (U-a3d412cadc9e).
+
+### Correzioni (durante la verifica della 5.6)
+- `owner uninstall` si ferma (rc 1, nulla dopo) se l'account dell'agente esiste ma `id -u` fallisce, o se getent o pgrep
+  danno un errore; un account assente salta i suoi passi.
+- `owner uninstall` rimuove lo spool di posta dell'agente e le sue righe di /etc/subuid e /etc/subgid anche quando
+  l'account dell'agente non c'è più, e modifica ciascuno di quei file solo dove esiste: un file mancante è saltato; un
+  sed che fallisce su un file esistente ferma ancora il passo, nominando quel file.
+
+### Limiti noti
+- B4c, la riscrittura della catena del fire-log fuori dalla cartella di stato, è per la 6.0 (U-9d134f3fdbdb).
+- A un solo uid: un processo dell'uid del proprietario può sopravvivere a uninstall (A3); l'agente può scrivere i byte
+  del motore (rifiutati come non fissati, fallisce chiuso per l'autorità). Entrambi si chiudono con due uid.
+- Nessun canale di proposta dall'agente (T16; le approvazioni a distanza passano a dopo la 6.0, D1); il ~/.bashrc
+  dell'agente non è sorvegliato (T3); nessun rifiuto di un motore lanciato da un albero scrivibile dall'agente (T1); i
+  limiti da 1 GiB di T20 non sono verificati.
+- `owner uninstall` rimuove setup.json prima di restituire `<base>/<utente>` a root. Se quel chown o chmod fallisce si
+  ferma con rc 1 e dice che la cartella NON è stata restituita; si corregge a mano con `chown root:root <base>/<utente>`
+  e `chmod 00700 <base>/<utente>`: uninstall non si può ripetere, perché non trova più il record di setup
+  (U-32ba28335eb4).
+- `owner uninstall` è stato eseguito davvero solo con stub e radici di prova; la verifica del proprietario con uid reali
+  ne ha eseguito il piano (prova a secco). Il piano stampato elenca la rimozione di /var/lib/swarmer-agent prima
+  dell'elenco di ciò che resta; il passo di root fa prima l'elenco (e solo se l'account esiste).
+- `owner setup` rifiuta set-id, sticky e ACL solo su `<base>/<utente>`; le ACL di owner/ e owner/records in una cartella
+  riusata non sono controllate.
+- `owner launch` e `owner import` non passano GIT_CEILING_DIRECTORIES; il progetto è il repository git che racchiude la
+  cartella corrente.
+- Un record che SUPERSEDES un record approvato dal proprietario, anche di un agente, ritira la riga di controllo che
+  ammetteva («rows not certified»): fallisce chiuso e visibile.
+- `incroci mostra <id>` con un id sconosciuto, su un archivio senza vista derivata, scrive i file della vista derivata
+  (.sciame/crossroads/.gitignore, log/, view/) prima di rifiutare; sono rigenerabili. Così anche nella 1.1; per la 6.0.
+- ecc.py e un commento di checks.py dicono ancora che i record del proprietario falliscono chiusi «finché» il canale
+  non esiste; il messaggio del lock è aggiornato.
+- La guardia delle batterie sull'archivio dell'host osserva un elenco fisso di percorsi letterali sotto
+  /var/lib/swarmer; gli altri percorsi lì sotto sono coperti solo dalla lettura del codice.
+- Su un'installazione italiana, `tests` fallisce test_migration K.4d, K.1 e I.5 (la batteria crea local/ accanto alla
+  locale/ installata e conta l'AGENTI.md generato come inglese); lo stesso nella 5.5.0; un difetto della prova, per la
+  6.0.
+- test_engine532 esegue i suoi insiemi di interpreti solo su 3.8, 3.10 e 3.14.
+- Le convocazioni i cui cancelli vincolano collegamenti assoluti non sono ancora ricollocabili: il collegamento
+  relativo aspetta il cambio di formato della 6.0.
+
 ## 5.5.0
 
 La versione che chiude i limiti noti della 5.4 e porta nel nucleo due prototipi ECC: l'assemblatore dei brief e i

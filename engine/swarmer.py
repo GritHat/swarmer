@@ -41,7 +41,22 @@ import paths as S  # noqa: E402
 import professionals as P  # noqa: E402
 
 DISTRIBUTED = ("engine", "db", "docs", "i18n", "wrappers", "tests", "extensions")   # what swarmer.sh carries
-NOT_DISTRIBUTED = ("tests/fixtures/",)
+NOT_DISTRIBUTED = ("tests/fixtures/", "tests/real_uid/")   # 5.6 (O-7): the real-uid script is the user's, never shipped
+
+# 5.6 (S6.3, U-12d2080abeaf, H-001): J3's exemption is keyed on the path and sha256 of the 9 helpers pinned to S6.0u;
+# any other file under tests/real_uid/, or a pinned one changed by one byte, keeps the full check
+REAL_UID_PINS = {
+    "tests/real_uid/agent-launch-test.py": "344ff13243792890e1c04f9be7bc47f36da30f292ddbdd5377ba3f9ebc0e235b",
+    "tests/real_uid/ancestors.py": "0ad842db570282a3eb36e03c8e0250f935ae8741e80939a24c8de8310bc0398c",
+    "tests/real_uid/h004.py": "13879d085adb91c29afd00e80398bb3b4acd59d2f83a680ce3deae18cc3dd642",
+    "tests/real_uid/importgate.py": "d87a209b108075bfe57f8f0ebaf918c946100ca17a0edc07421feabbe7d81a4f",
+    "tests/real_uid/owner-s64u.sh": "de83e2ffee324f3aa40002f3284ee0f88a4d096a9c21478387347a04bc76354c",
+    "tests/real_uid/s0.py": "31d706aa6a6be26c0feb9e3354d3a8c528ba9fa5f277cf266fb510c00ec40d0b",
+    "tests/real_uid/setup2.py": "88443240e308bb39e58cda0afd5316e6e8e3d005705583dba48a466df2d48471",
+    "tests/real_uid/swarmer-real-uid.sh": "db84afd998c602c3fea7bf6701fc0c231e44659558210542199f68893e278212",
+    "tests/real_uid/teller_v4.py": "6127a47eb7d73598e10f1481ecacb50f4eab85e94db2d208b9d9bb1afd397a1f",
+}
+OWNER_MODULE = "swarmer_engine_owner"   # 5.6 (S6.2, F1): engine/owner.py's module name, never «owner»
 ID_ARG = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 ROOT_WRAPPERS = {"convene.py": "wrappers/convene.py", "jury.py": "wrappers/jury.py",
                  "generate_agents.py": "engine/generate_agents.py"}
@@ -1319,11 +1334,31 @@ def suite_state(rc: int, last: str) -> tuple[str, int]:
     return ("SKIP" if k > 0 else "PASS"), k
 
 
+def engine_owner():
+    """5.6 (S6.2, tester-F1): engine/owner.py, loaded by its path under the name OWNER_MODULE, once per process.
+    `import owner` resolves to extensions/crossroads/engine/owner.py (the owner store reader, another module) once the
+    extension loader has put that folder on sys.path; crossroads loads its own owner.py by path too. Compiled from its
+    source, as the extension loader does (K-100): no .pyc runs in place of it."""
+    m = sys.modules.get(OWNER_MODULE)
+    if m is None:
+        import importlib.util
+        p = str(HERE / "owner.py")
+        spec = importlib.util.spec_from_file_location(OWNER_MODULE, p, loader=C.SourceLoader(OWNER_MODULE, p))
+        m = importlib.util.module_from_spec(spec)
+        sys.modules[OWNER_MODULE] = m
+        try:
+            spec.loader.exec_module(m)
+        except BaseException:
+            del sys.modules[OWNER_MODULE]
+            raise
+    return m
+
+
 def strict_count_error(last: str) -> str | None:
     """5.5 (S5.4 round 3, U-05755ee4a4ba's recheck, agent-3 c3_post): under --strict a passing or skipping suite must
     end on the full INTERFACES §3 line `N/M checks passed; FAIL f, ERROR e, SKIP k` (a remark may follow after a space)
-    with N + k = M (M the declared one) and f = e = 0; the reason it does not, else None. Parsed without a regex, with
-    suite_summary's rule for numbers (ASCII digits only)."""
+    with N + k = M (M the declared one), M > 0 (5.6) and f = e = 0; the reason it does not, else None. Parsed without
+    a regex, with suite_summary's rule for numbers (ASCII digits only)."""
     bad = "the last line is not `N/M checks passed; FAIL f, ERROR e, SKIP k`"
     head, sep, rest = last.partition(" checks passed; FAIL ")
     n, slash, total = head.partition("/")
@@ -1335,39 +1370,50 @@ def strict_count_error(last: str) -> str | None:
     if any(x is None for x in nums):
         return bad
     n, total, f, e, k = nums
-    if f or e or n + k != total:
-        return f"{n} passed + {k} skipped != {total} declared, or FAIL {f}, ERROR {e} with exit 0"
-    return None
+    # 5.6 (C-2, D4 U-3c3987f0857b): a suite that declares M = 0 checks nothing, so it never passes --strict; (C-4) the
+    # reason names only the clauses that are true
+    why = (["M = 0: the suite declares no check"] if total == 0 else []) + \
+        ([f"{n} passed + {k} skipped != {total} declared"] if n + k != total else []) + \
+        ([f"FAIL {f}"] if f else []) + ([f"ERROR {e}"] if e else [])
+    return ", ".join(why) or None
 
 
 def run_tests(swarm: Path, strict: bool = False) -> int:
     """`tests [--strict]`: every tests/test_*.py with this interpreter (-I -B), its output passed through, one state
     line per suite and a total. Exit 1 on a FAIL or ERROR suite, and with --strict on a SKIP one: a skip is never a
     pass. With --strict a PASS or SKIP suite whose last line is not the full form, or whose passed and skipped checks
-    do not add up to its declared M, is a FAIL (S5.4 round 3)."""
-    states, checks = [], 0
-    for t in sorted((swarm / "tests").glob("test_*.py")):
-        last = b""
-        sys.stdout.flush()
-        p = subprocess.Popen([sys.executable, "-I", "-B", str(t)], stdout=subprocess.PIPE)
-        for line in p.stdout:
-            sys.stdout.buffer.write(line)
-            sys.stdout.buffer.flush()
-            if line.strip():
-                last = line
-        rc = p.wait()
-        state, k = suite_state(rc, last.decode("utf-8", "replace").strip())
-        if strict and state in ("PASS", "SKIP"):
-            why = strict_count_error(last.decode("utf-8", "replace").strip())
-            if why:
-                print(f"tests: {t.name} --strict: {why}", flush=True)
-                state = "FAIL"
-        states.append(state)
-        checks += k
-        print(f"tests: {t.name} {state} {k}", flush=True)
+    do not add up to its declared M, or that declares M = 0 (5.6, C-2), is a FAIL (S5.4 round 3). The total line
+    (5.6, C-5) counts every check: n = the sum of M over the suites that printed a summary, k the skipped ones. Each
+    suite runs with XDG_CACHE_HOME in a temporary folder removed at the end (5.6, C-7), so `tests` writes nothing under
+    ~/.cache/swarmer (the code cache of gate --checks)."""
+    states, checks, skipped = [], 0, 0
+    with tempfile.TemporaryDirectory(prefix="swarmer-tests-") as cache:
+        env = dict(os.environ, XDG_CACHE_HOME=cache)
+        for t in sorted((swarm / "tests").glob("test_*.py")):
+            last = b""
+            sys.stdout.flush()
+            p = subprocess.Popen([sys.executable, "-I", "-B", str(t)], stdout=subprocess.PIPE, env=env)
+            for line in p.stdout:
+                sys.stdout.buffer.write(line)
+                sys.stdout.buffer.flush()
+                if line.strip():
+                    last = line
+            rc = p.wait()
+            text = last.decode("utf-8", "replace").strip()
+            state, k = suite_state(rc, text)
+            if strict and state in ("PASS", "SKIP"):
+                why = strict_count_error(text)
+                if why:
+                    print(f"tests: {t.name} --strict: {why}", flush=True)
+                    state = "FAIL"
+            states.append(state)
+            if suite_summary(text) is not None:   # M of `N/M checks passed…`, read as suite_summary reads it
+                checks += _suite_numbers(text.partition(" checks passed")[0].partition("/")[2]) or 0
+            skipped += k
+            print(f"tests: {t.name} {state} {k}", flush=True)
     n = {s: states.count(s) for s in ("PASS", "FAIL", "ERROR", "SKIP")}
     print(f"tests: {len(states)} suites; PASS {n['PASS']}, FAIL {n['FAIL']}, ERROR {n['ERROR']}, SKIP {n['SKIP']} "
-          f"({checks} checks)", flush=True)
+          f"({checks} checks, {skipped} skipped)", flush=True)
     return 1 if n["FAIL"] + n["ERROR"] or (strict and n["SKIP"]) else 0
 
 
@@ -1470,6 +1516,20 @@ def alias_collisions(swarm: Path) -> list[str]:
     return A.collisions({**per_lang, "all": union}, cli_namespaces(swarm))
 
 
+def real_uid_pinned(swarm: Path, rel: str) -> bool:
+    """J3 (S6.3, H-001): rel is one of the 9 pinned real-uid helpers, a regular file (no link) with the pinned bytes."""
+    want = REAL_UID_PINS.get(rel)
+    if want is None:
+        return False
+    q = Path(swarm) / rel
+    try:
+        if q.is_symlink() or not q.is_file():
+            return False
+        return hashlib.sha256(q.read_bytes()).hexdigest() == want
+    except OSError:
+        return False
+
+
 def verify(swarm: Path, publication: bool = False, extra_words: list[str] | None = None) -> list[str]:
     """The checks before publishing: database valid in every language, documents with the same blocks in every
     language, i18n keys and placeholders equal to en.json, no alias collision, every command in every help, no
@@ -1553,6 +1613,8 @@ def verify(swarm: Path, publication: bool = False, extra_words: list[str] | None
         prob = name_problems(rel, words) + S.public_problems(text, words)
         if rel.startswith(NOT_DISTRIBUTED):   # the fixtures of the tests carry the 4.0 markers on purpose
             prob = [x for x in prob if "marker" not in x]
+        if real_uid_pinned(swarm, rel):   # 5.6 (O-7; S6.3 H-001): only the pinned helpers name the test user's paths
+            prob = [x for x in prob if not x.startswith(("e-mail address:", "machine path:"))]
         errors += [f"{rel}: {x}" for x in prob]
     with tempfile.TemporaryDirectory() as tmp:
         for l in langs:
@@ -1859,6 +1921,8 @@ def build_parser(al: dict, swarm: Path = SWARM) -> argparse.ArgumentParser:
     for c in ("lane", "criteria", "merge-arbiter"):   # 5.4 (C-1, C-2), 5.5 (E-4): convene.py's, forwarded as they are
         q = add(c)
         q.add_argument("args", nargs=argparse.REMAINDER)
+    q = add("owner")   # 5.6 (O-1, INTERFACES §0, §7): owner.py's sub-commands, parsed there
+    q.add_argument("args", nargs=argparse.REMAINDER)
     sub = next(a for a in p._actions if isinstance(a, argparse._SubParsersAction))
     p.core_commands = set(sub.choices)
     for cmd in sorted(E.commands(swarm)):   # placeholders: main() hands these to the extension before parsing
@@ -1972,6 +2036,10 @@ def main(argv=None) -> None:
         elif c in ("lane", "criteria", "merge-arbiter"):   # C-1, C-2, E-4: convene.py's commands; nothing parsed here
             import convene
             convene.main([c] + list(ns.args))
+        elif c == "owner":   # 5.6 (O-1): the owner side of the agent uid; rc 0 done, 1 refused (0 files), 2 usage
+            owner = engine_owner()   # S6.2 (F1): by path, never `import owner`
+            sys.exit(owner.main(swarm, list(ns.args), G.i18n(swarm, language(swarm)),
+                                root_of(swarm) if installed(swarm) else None))
         elif c == "roles":
             import convene
             convene.main(["roles"] + (["--question", ns.question] if ns.question else []))

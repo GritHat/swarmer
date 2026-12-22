@@ -1044,8 +1044,8 @@ def records_digest(root: str, names: dict = NAMES) -> str:
     return H("".join(rows).encode())
 
 
-NO_CHANNEL = ("owner records fail closed: the user-only record channel (U-2, crossroads 1.1) does not exist yet "
-              "(U-b96c56db6828)")
+NO_CHANNEL = ("owner records fail closed: the lock reads no owner channel in 5.6; crossroads 1.2's owner store exists, "
+              "the lock gets no attestation from it (U-b96c56db6828, U-a3d412cadc9e)")
 
 
 def owner_admissions(root: str, policy: dict, findings_text: "str | None", findings_rc: "int | None" = None,
@@ -1056,8 +1056,8 @@ def owner_admissions(root: str, policy: dict, findings_text: "str | None", findi
     the reason every admission is withheld).
     AT-042-3 (K-042-1, U-b96c56db6828): `crossroads decide` defaults to BY user, AUTHORITY owner, so a record written by
     an agent is byte-identical to the user's. A record admits only when `channel` (record id → sha256, attested by the
-    user-only channel of crossroads 1.1) names it with its exact sha256. channel None (today: the channel does not
-    exist, and the CLI has no option to pass one) withholds every admission; `report` gets one (id, state) per owner
+    user-only channel) names it with its exact sha256. channel None (5.6: crossroads 1.2's owner store exists, but the
+    lock reads none of it, and the CLI has no option to pass one, U-a3d412cadc9e) withholds every admission; `report` gets one (id, state) per owner
     record, which the lock prints for G0."""
     recs, superseded, unreadable = {}, set(), []
     dirs, ambiguous = store_dirs(root, names)

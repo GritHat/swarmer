@@ -859,12 +859,12 @@ def e8(swarms: dict, base: Path):
     L = "E8"
     for lang, s in swarms.items():
         v = (s.swarm / "VERSION").read_text(encoding="utf-8").split()
-        check(f"{L} [{lang}]: the installed VERSION says 5.5", v[:1] == ["5.5"], v)
-        check(f"{L} [{lang}]: the catalog says 5.5", s.cat.get("version") == "5.5", s.cat.get("version"))
+        check(f"{L} [{lang}]: the installed VERSION says 5.6", v[:1] == ["5.6"], v)
+        check(f"{L} [{lang}]: the catalog says 5.6", s.cat.get("version") == "5.6", s.cat.get("version"))
         rc, out = s.run("--help")
-        check(f"{L} [{lang}]: convene --help says swarmer 5.5", "swarmer 5.5" in out, out[:300])
+        check(f"{L} [{lang}]: convene --help says swarmer 5.6", "swarmer 5.6" in out, out[:300])
         c, _ = s.prepare()
-        check(f"{L} [{lang}]: a new convening's manifest records 5.5", s.manifest(c).get("version") == "5.5",
+        check(f"{L} [{lang}]: a new convening's manifest records 5.6", s.manifest(c).get("version") == "5.6",
               s.manifest(c).get("version"))
         for w in ("convene.py", "jury.py"):
             t = (s.swarm / w).read_text(encoding="utf-8")
@@ -874,10 +874,10 @@ def e8(swarms: dict, base: Path):
     why = "absent in an installation (repository file): not checked"
     if repo:
         plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        check(f"{L}: plugin.json (the Claude Code plugin) is 5.5.0",
-              plugin.get("version") == "5.5.0", plugin.get("version"))
+        check(f"{L}: plugin.json (the Claude Code plugin) is 5.6.0",
+              plugin.get("version") == "5.6.0", plugin.get("version"))
     else:
-        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.5.0", why)
+        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.6.0", why)
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -889,13 +889,13 @@ def e8(swarms: dict, base: Path):
               not any(re.search(r"(swarmer|sciame)\s+5\.[0-2]\b", x) for x in head), head)
     for sh in ("swarmer.sh", "sciame.sh"):
         if not repo and sh == "sciame.sh":
-            skip(f"{L}: {sh} says version 5.5 in its head", why)
+            skip(f"{L}: {sh} says version 5.6 in its head", why)
             continue
         t = (SOURCE / sh).read_text(encoding="utf-8").split("\n", 3)[1]
-        check(f"{L}: {sh} says version 5.5 in its head", "5.5" in t, t)
+        check(f"{L}: {sh} says version 5.6 in its head", "5.6" in t, t)
     for lang in ("en", "it"):
         t = (SOURCE / "docs" / lang / "README.md").read_text(encoding="utf-8").split("\n", 1)[0]
-        check(f"{L}: docs/{lang}/README.md says 5.5", "5.5" in t, t)
+        check(f"{L}: docs/{lang}/README.md says 5.6", "5.6" in t, t)
         t = (SOURCE / "docs" / lang / "PIPELINE.md").read_text(encoding="utf-8")[:600]
         check(f"{L}: docs/{lang}/PIPELINE.md's status says 5.3", re.search(r"(Version|Versione) 5\.3", t), t)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
@@ -1499,7 +1499,8 @@ def eng26(s: Swarm, base: Path):
 TESTS = (e1, e2, e3, e4, e5, e6, e7, e9, e10, e11, e12, eng24, eng25, eng26)
 
 
-DECLARED_M = 471   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+# 5.6 (S6.2, L4 K3): 471 + 1, the docstring check of engine/owner.py (one check per engine/*.py)
+DECLARED_M = 472   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
 SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
 
 

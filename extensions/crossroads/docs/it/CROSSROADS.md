@@ -33,7 +33,7 @@ del deposito restano quelli canonici in ogni lingua: sono un formato di dati, co
 |---|---|---|
 | `deriva [--sorgente DIR]… [--git auto\|yes\|no] [--rigoroso] [-v]` | `derive` | scrive `view/` e `log/`; stampa l'istantanea e i rilievi che non sono informativi |
 | `controlla [--inverti ID,…]` | `check` | stampa ogni rilievo, non scrive nulla |
-| `decidi --domanda D --opzioni "(a) t \| (b) t" --scelta a --motivazione T [--scarta "(b) ragione"]… [--impatto "a…"] [--evidenza "id-o-rif…"] [--richiede "id…"] [--sostituisce "id…"] [--autorita owner\|delegated:<rif>]` | `decide` | scrive un record U, ne stampa l'id. Ogni riferimento è risolto alla scrittura, su `records/` e sulle sorgenti (vale anche un record appena scritto, prima di ogni deriva): `--evidenza` vuole id separati da spazi (record, opzioni, ancore, decisioni), `who:<ruolo>`, `concern:<nome>` o `<ancora>/<percorso-relativo>[@sha12]` di un file di una sorgente; `--richiede`, `--sostituisce` vogliono id di decisioni; `delegated:<rif>` vuole un riferimento di evidenza. Un elemento che non si risolve è rifiutato (exit 1, nulla scritto, l'elemento e il rimedio stampati): il testo libero va in `--motivazione`, un file di una sorgente si cita come `<ancora>/<percorso-relativo>@<sha12>` (stampato per te), un file del progetto fuori dalle sorgenti e un commit git si nominano in `--motivazione`; un riferimento che contiene uno spazio (un'etichetta di opzione, un nome di file) non si può registrare, perché §2 separa i riferimenti sugli spazi: cita la sua decisione o la sua ancora |
+| `decidi --domanda D --opzioni "(a) t \| (b) t" --scelta a --motivazione T [--scarta "(b) ragione"]… [--impatto "a…"] [--evidenza "id-o-rif…"] [--richiede "id…"] [--sostituisce "id…"] [--autorita owner\|user\|binding\|recommendation\|delegated:<rif>] [--ammette "riga…"] [--recupero "sha256…"]` | `decide` | scrive un record U, ne stampa l'id (`--autorita` vale `user` se omessa; l'archivio del proprietario, sotto). Ogni riferimento è risolto alla scrittura, su `records/` e sulle sorgenti (vale anche un record appena scritto, prima di ogni deriva): `--evidenza` vuole id separati da spazi (record, opzioni, ancore, decisioni), `who:<ruolo>`, `concern:<nome>` o `<ancora>/<percorso-relativo>[@sha12]` di un file di una sorgente; `--richiede`, `--sostituisce` vogliono id di decisioni; `delegated:<rif>` vuole un riferimento di evidenza. Un elemento che non si risolve è rifiutato (exit 1, nulla scritto, l'elemento e il rimedio stampati): il testo libero va in `--motivazione`, un file di una sorgente si cita come `<ancora>/<percorso-relativo>@<sha12>` (stampato per te), un file del progetto fuori dalle sorgenti e un commit git si nominano in `--motivazione`; un riferimento che contiene uno spazio (un'etichetta di opzione, un nome di file) non si può registrare, perché §2 separa i riferimenti sugli spazi: cita la sua decisione o la sua ancora |
 | `nota --riguarda ID [--motivazione T] [--scarta "(b) r"]… [--ritira R-…]…` | `note` | scrive un record N; `--riguarda` deve essere un id noto, `--ritira` un record R noto, `--evidenza` come in `decidi`: altrimenti rifiutato, nulla scritto |
 | `prepara FILE…` | `stage` | senza git: le immagini «prima», prima di modificare |
 | `realizza ID --area C [--modo auto\|git\|nogit]` | `realize` | scrive un record R dal diff in stage (git) o dallo stage (senza git); ID deve essere una decisione nota, altrimenti rifiutato, nulla scritto |
@@ -96,6 +96,22 @@ nuovi portano l'identità git dell'utente (`user.name`, `user.email`) e l'ora co
 rifiuta. `verifica` lo controlla: I1 protegge i file (nessun percorso fuori dai file del piano cambia), I2 le righe (ogni
 file del piano è uguale alla trama, quindi le righe delle decisioni esterne nei file del raggio restano), I3 i trailer.
 OK significa sicuro sui byte, OK-BROKEN che le prove falliscono.
+
+## L'archivio del proprietario (1.2, sciame >=5.6)
+Un record U dichiara un'autorità in `AUTHORITY`. `owner` e `user` stanno sopra `binding` e `delegated:<rif>`, che
+stanno sopra `recommendation`; un `--sostituisce` da un'autorità più bassa non si applica (rilievo AUTHORITY). Dalla
+1.2, `owner` e `user` valgono come del proprietario (il grado più alto) solo per un record di cui l'archivio del
+proprietario si fa garante: il proprietario esegue `bash sciame/sciame.sh owner approve <U-id>` al proprio terminale,
+che copia i byte del record in `/var/lib/swarmer/<utente>/owner/` (dell'uid del proprietario, modo 0700) con una riga
+di `approved.jsonl`. Un record che chiunque può scrivere in `records/` e che dichiara l'una o l'altra mantiene il
+posto della 1.1 tra i record non approvati, sotto ogni record approvato: non può sostituire un record approvato
+(AUTHORITY, «not applied»). `decidi` senza `--autorita` scrive `AUTHORITY user` (la 1.1 scriveva `owner`). Su un host
+predisposto per il canale del proprietario, a un uid senza una propria cartella del proprietario (l'uid degli agenti)
+sono rifiutati `--autorita owner` e `user`, e il valore predefinito: uscita 1, nulla scritto.
+`--ammette "<id di riga>…"` e `--recupero "<sha256>…"` (1.2, K-057) aggiungono le righe `ADMITS` e `RECOVERY`,
+ordinate e distinte, solo con `--autorita owner`: i controlli di sciame le leggono sulla copia dell'archivio del
+proprietario. Un record che contiene un NUL è INVALID-RECORD. I record scritti dalla 1.1 si leggono come prima; nulla
+viene riscritto.
 
 ## Limiti
 - **Merge:** un merge nell'intervallo è un arresto (NONLINEAR). I commit di merge sono saltati dalla scansione dei

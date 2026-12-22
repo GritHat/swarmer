@@ -35,6 +35,7 @@
  "kind_note": "a note",
  "kind_record": "a record",
  "ref_refused": "error: {n} reference(s) do not resolve: nothing written (a record is immutable)",
+ "authority_refused": "error: AUTHORITY {au} is refused for this uid: it has no owner folder on a host set up for the owner channel (the agent uid); nothing written. Write --authority binding, recommendation or delegated:<ref>, or ask the owner",
  "commands": {
   "crossroads": [],
   "derive": [],
@@ -64,6 +65,8 @@
   "--evidence": [],
   "--depends": [],
   "--supersedes": [],
+  "--admits": [],
+  "--recovery": [],
   "--authority": [],
   "--about": [],
   "--concern": [],

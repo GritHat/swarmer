@@ -32,7 +32,7 @@ store `.swarmer/crossroads/` stays, because it is the project's.
 |---|---|---|
 | `derive [--source DIR]… [--git auto\|yes\|no] [--strict] [-v]` | `deriva` | writes `view/` and `log/`; prints the snapshot and the findings that are not info |
 | `check [--reverse ID,…]` | `controlla` | prints every finding, writes nothing |
-| `decide --question Q --options "(a) t \| (b) t" --chose a --rationale T [--reject "(b) reason"]… [--impact "c…"] [--evidence "id-or-ref…"] [--depends "id…"] [--supersedes "id…"] [--authority owner\|delegated:<ref>]` | `decidi` | writes a U record, prints its id. Every reference is resolved when written, against `records/` and the sources (a record written a moment ago counts, before any derive): `--evidence` takes space-separated ids (records, options, anchors, decisions), `who:<role>`, `concern:<name>` or `<anchor>/<relpath>[@sha12]` of a source file; `--depends`, `--supersedes` take decision ids; `delegated:<ref>` takes one evidence ref. A token that does not resolve is refused (exit 1, nothing written, the token and the remedy printed): free text goes in `--rationale`, a source file is cited as `<anchor>/<relpath>@<sha12>` (printed for you), a project file outside the sources and a git commit are named in `--rationale`; a reference holding a space (an option label, a file name) cannot be stored, since §2 splits references on whitespace: cite its decision or anchor |
+| `decide --question Q --options "(a) t \| (b) t" --chose a --rationale T [--reject "(b) reason"]… [--impact "c…"] [--evidence "id-or-ref…"] [--depends "id…"] [--supersedes "id…"] [--authority owner\|user\|binding\|recommendation\|delegated:<ref>] [--admits "row…"] [--recovery "sha256…"]` | `decidi` | writes a U record, prints its id (`--authority` defaults to `user`; the owner store, below). Every reference is resolved when written, against `records/` and the sources (a record written a moment ago counts, before any derive): `--evidence` takes space-separated ids (records, options, anchors, decisions), `who:<role>`, `concern:<name>` or `<anchor>/<relpath>[@sha12]` of a source file; `--depends`, `--supersedes` take decision ids; `delegated:<ref>` takes one evidence ref. A token that does not resolve is refused (exit 1, nothing written, the token and the remedy printed): free text goes in `--rationale`, a source file is cited as `<anchor>/<relpath>@<sha12>` (printed for you), a project file outside the sources and a git commit are named in `--rationale`; a reference holding a space (an option label, a file name) cannot be stored, since §2 splits references on whitespace: cite its decision or anchor |
 | `note --about ID [--rationale T] [--reject "(b) r"]… [--withdraws R-…]…` | `nota` | writes an N record; `--about` must be a known id, `--withdraws` a known R record, `--evidence` as in `decide`: refused otherwise, nothing written |
 | `stage FILE…` | `prepara` | no git: the before-images, before editing |
 | `realize ID --concern C [--mode auto\|git\|nogit]` | `realizza` | writes an R record from the staged diff (git) or the stage (no git); ID must be a known decision, refused otherwise, nothing written |
@@ -94,6 +94,20 @@ carry the user's git identity (`user.name`, `user.email`) and the current time; 
 `verify` checks it: I1 protects the files (no path outside the plan's files changes), I2 the lines (every plan file
 equals the weave, so the lines of outside decisions inside radius files stay), I3 the trailers. OK means byte-safe,
 OK-BROKEN that the tests fail.
+
+## The owner store (1.2, swarmer >=5.6)
+A U record claims an authority in `AUTHORITY`. `owner` and `user` rank above `binding` and `delegated:<ref>`, which
+rank above `recommendation`; a `--supersedes` from a lower authority is not applied (finding AUTHORITY). Since 1.2,
+`owner` and `user` count as the owner's (the highest rank) only for a record the owner store vouches for: the owner
+runs `bash swarmer/swarmer.sh owner approve <U-id>` at their own terminal, which copies the record's bytes into
+`/var/lib/swarmer/<user>/owner/` (owned by the owner's uid, mode 0700) with one line of `approved.jsonl`. A record
+anyone can write in `records/` claiming either keeps its 1.1 place among unapproved records, below every approved
+one: it cannot supersede an approved record (AUTHORITY, «not applied»). `decide` without `--authority` writes
+`AUTHORITY user` (1.1 wrote `owner`). On a host set up for the owner channel, a uid without an owner folder of its own
+(the agent uid) is refused `--authority owner` and `user`, and the default: exit 1, nothing written.
+`--admits "<row id>…"` and `--recovery "<sha256>…"` (1.2, K-057) add the lines `ADMITS` and `RECOVERY`, sorted and
+distinct, with `--authority owner` only: swarmer's checks read them on the owner store's copy. A record holding a NUL
+is INVALID-RECORD. Records written by 1.1 read as before; nothing is rewritten.
 
 ## Limits
 - **Merges:** a merge in the range is a stop (NONLINEAR). Merge commits are skipped by the commit scan; a hunk resolved

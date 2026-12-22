@@ -30,6 +30,12 @@ SOURCE = HERE.parent
 sys.dont_write_bytecode = True
 TREE = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 and sys.argv[1] == "--engine-tree" else SOURCE
 FIX = HERE / "fixtures"
+sys.path.append(str(HERE))
+import _pyshim as PY  # noqa: E402  (5.6 S6.4, K-007: the test-only boot of every child)
+_OB_TMP = tempfile.mkdtemp(prefix="open54-owner-absent-")
+import atexit as _atexit  # noqa: E402
+_atexit.register(shutil.rmtree, _OB_TMP, True)
+OB = os.path.join(_OB_TMP, "absent")   # the owner-store base of every reader of this suite: an absent fixture folder
 results = []   # (id, tag, state)
 
 
@@ -76,7 +82,7 @@ def env(base: Path) -> dict:
 
 
 def run(base: Path, *a, cwd=None):
-    r = subprocess.run([sys.executable, "-I", "-B", *map(str, a)], capture_output=True, text=True, timeout=240,
+    r = subprocess.run([*PY.boot(OB), *map(str, a)], capture_output=True, text=True, timeout=240,   # 5.6 S6.4 (K-007)
                        env=env(base), cwd=str(cwd or base), stdin=subprocess.DEVNULL)
     return r.returncode, (r.stdout + r.stderr).strip()
 
@@ -283,6 +289,10 @@ class XR:
         import crossroads
         import extensions
         self.X, self.E = crossroads, extensions
+        xm = getattr(crossroads, "owner_module", lambda: None)()
+        if xm is not None:   # 5.6 S6.4 (K-007): crossroads 1.2's owner reader reads the absent fixture base, never the host's
+            import pwd
+            xm.OWNER_BASE, xm.OWNER_DIR = OB, os.path.join(OB, pwd.getpwuid(os.getuid()).pw_name, "owner")
 
     def cx(self, root, *argv):
         ctx = {"swarm": TREE, "root": Path(root), "lang": "en", "state": None,

@@ -1,4 +1,4 @@
-# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.5)
+# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.6)
 
 Uno sciame di professionisti e sottoprofessionisti specialistici, che un coordinatore convoca per una richiesta con
 una di otto strategie. Il coordinatore è la sessione dell'agente di programmazione aperta nel progetto (Claude Code,
