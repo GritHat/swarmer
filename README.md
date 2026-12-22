@@ -6,8 +6,10 @@
 tool that reads `AGENTS.md` and Agent Skills — that a coordinator convenes for one request, with one of eight
 strategies. The roles are **professionals** (general skills) and **sub-professionals** (their
 specialisations), kept in one database, in English and optionally in the other languages of the skill. The whole skill — documents, database
-and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.5 adds
-the learned gate checks (`gate --checks`), a `gate --verify` that rechecks the gate itself and its earlier rounds,
+and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.6 adds
+the owner channel (`owner setup`, `launch`, `import`, `approve`): the agents can run under a Unix user of their own,
+and crossroads 1.2 reads the owner's authority only from an owner store that user cannot write (docs/en/OWNER.md);
+5.5 added the learned gate checks (`gate --checks`), a `gate --verify` that rechecks the gate itself and its earlier rounds,
 `merge-arbiter`, `criteria --as-of` and a SKIP state in `tests`; 5.4 added the canonical reading of role ids (a 5.4 engine reads the ids of swarmer 6.0 and refuses, before any write,
 what it cannot read), the fast lane (`lane`) with the generalist card, the `criteria` snapshot of a contract and a
 shorter start for extension commands; 5.3 added the gate rules 3, which read the order of a branch's checks from the seals and tie every gate to the contract, new

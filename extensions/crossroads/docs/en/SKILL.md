@@ -8,7 +8,8 @@ commits, merges or pushes: you propose, the user executes or approves an explici
 ## 1. When to record
 - Every choice the user makes between options, and every change of course, is a decision: record it at once with
   `crossroads decide --question "…" --options "(a) … | (b) …" --chose a --rationale "…" --reject "(b) why not"
-  --impact "concern…" --evidence "ref…" --depends "id…" --authority owner`. It prints the id (`U-…`).
+  --impact "concern…" --evidence "ref…" --depends "id…"`. It prints the id (`U-…`). The authority is `user` by default;
+  it counts as the owner's only once the owner runs `bash swarmer/swarmer.sh owner approve <U-id>` (crossroads 1.2).
 - When it replaces an earlier choice, add `--supersedes "<id>…"`.
 - `--evidence`, `--depends` and `--supersedes` take ids and refs only, checked when written: a token that does not
   resolve is refused, nothing written. Put free text (an interview, a conversation) in `--rationale`, cite a source

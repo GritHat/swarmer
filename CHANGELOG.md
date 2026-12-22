@@ -2,6 +2,93 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 5.6.0
+
+The release of the owner channel: agents can run under a Unix user of their own (`swarmer-agent`), and the records that
+rank as the owner's come only from an owner store that the agent uid cannot write. crossroads goes to 1.2; swarmer-ecc
+stays 1.0.1 and swarmer-propolis 1.0. Backward compatible for the files an installation writes, except the declared
+change of `crossroads decide` below. Built and verified in the lab convenings swarmer-56-baseline, -build (-l4, -l6),
+-merge, -verify (closed), -fix, -fix2, -recheck, -fix3, -recheck2, -finish, -fix4, -recheck3, -fix5, -recheck4 and
+-closure (closed); 29 suites under `tests --strict` on Python 3.8, 3.10, 3.11, 3.13 and 3.14 (the last fix's changed
+suites rerun on all five); the owner's real-uid run (setup, launch, import, approval, uninstall plan) and the seven two-uid probes passed on the
+user's host.
+
+### New
+- **The owner channel** (`engine/owner.py`, docs/en/OWNER.md): `swarmer.sh owner setup|uninstall|launch|import|approve|page`.
+  `owner setup --dry-run` prints the checks, the root step line by line with its sha256 and the uninstall plan, and
+  writes nothing; `owner setup` writes the root step and prints the one sudo line you type (it checks the sha256 again).
+  The root step makes the user `swarmer-agent` (no supplementary group), the launcher, `lane-run`, the exchange and
+  outbox folders, the owner store `/var/lib/swarmer/<user>` and one NOPASSWD rule for the launcher only, checked by
+  visudo. Setup reuses only a root-owned, empty or uninstall-shaped `<base>/<user>` and refuses a set-id, sticky or ACL
+  folder by name; `owner uninstall` checks every step, removes the sudoers rule first and the setup record last, keeps
+  the owner store and hands its folder back to root 0700.
+- **`owner launch`**: a login shell as `swarmer-agent` through the one rule, with its own Chrome profile (never your
+  logins); lane code runs through `lane-run`, `bwrap --unshare-net`, and does not start when bwrap cannot make the
+  namespace.
+- **`owner import`**: the agent's outbox bundle comes in as ONE owner commit, tree only (git ≥ 2.38), on your HEAD;
+  paths off `.swarmer/owner_allow.txt` wait for a typed challenge.
+- **`owner page` and `owner approve U-…`**: the record shown vertically, every line numbered, with its sha256 (K-012);
+  approve asks for a typed challenge at the terminal (a piped answer is refused) and writes the record into the owner
+  store. The trust root is the write-integrity of that store plus honest registration (K-013), stated in OWNER.md.
+- **crossroads 1.2**: AUTHORITY owner is read only from records the owner store approved; `decide --authority owner`
+  is refused for a uid with no owner folder on a host set up for the channel (the agent uid), nothing written. A record
+  that supersedes an approved one with an authority the store does not vouch for is not applied, and `crossroads check`
+  says so. `decide --admits/--recovery` write the ADMITS and RECOVERY lines (K-057), owner records only; a NUL is refused.
+- **The assembler for coordinators**: `assemble.py lock` and ASSEMBLY_LOCK.json are documented in the coordinator
+  block, PIPELINE and the help (en and it). test_assemble's R-jury, R-check and R-block now discriminate between ECC
+  states, R-ext.validate bites on its own and R-agensi.on is tested directly.
+- **Gates and tests**: a closure (G5) checks every earlier gate of its chain, so a new G5 whose G1 no longer holds is
+  refused, and `gate f5 --verify` of an existing closure warns with the exit code unchanged (C-1); `tests --strict`
+  refuses a suite that declares M = 0 (C-2) and names only the clause that fails (C-4); a seal time without an offset
+  fails closed on every timezone (C-3); the total line reads «(n checks, k skipped)» (C-5); test_engine532 has fixed
+  interpreter slots, so its M no longer depends on the host (C-6); `tests` writes nothing under `~/.cache/swarmer` (C-7).
+- The owner tests that need two real uids print «SKIP AppArmor userns restricted …» and are never counted as passed;
+  they run in tests/real_uid/ (not installed), the owner's own script.
+
+### Changed, declared
+- `crossroads decide` without `--authority` now writes AUTHORITY user (1.1 wrote owner), so the same command writes
+  different bytes and a different record id than in 1.1 (U-7f983ff94a16). Owner and user rank only for records the
+  owner store approved (T9).
+- The assembler's lock reads no owner channel in 5.6: the owner store exists, but the lock gets no attestation from it,
+  so every owner record is withheld («owner records fail closed»), and its message says so. The channel through the lock
+  is 6.0 work (U-a3d412cadc9e).
+
+### Fixed (during 5.6's verification)
+- `owner uninstall` stops (rc 1, nothing after it ran) when the agent account exists but `id -u` fails, or when getent
+  or pgrep report an error; an absent account skips its steps.
+- `owner uninstall` removes the agent's mail spool and its /etc/subuid and /etc/subgid lines even when the agent
+  account is already gone, and edits each of those files only where it exists: a missing file is skipped; a sed that
+  fails on an existing file still stops the step, naming that file.
+
+### Known limits
+- B4c, the fire-log chain rewrite outside the state folder, is for 6.0 (U-9d134f3fdbdb).
+- At one uid: an owner-uid process can outlive uninstall (A3); the agent can write engine bytes (refused as
+  engine-unpinned, fails closed for authority). Both close with two uids.
+- No proposal channel from the agent (T16; remote approvals moved after 6.0, D1); the agent's own ~/.bashrc is not
+  guarded (T3); no refusal of an engine run from an agent-writable tree (T1); T20's 1 GiB caps are not verified.
+- `owner uninstall` removes setup.json before it hands `<base>/<user>` back to root. If that chown or chmod fails it
+  stops with rc 1 and says the folder was NOT handed back; fix it by hand with `chown root:root <base>/<user>` and
+  `chmod 00700 <base>/<user>`: the uninstall cannot run again, since it finds no setup record (U-32ba28335eb4).
+- `owner uninstall` was run for real only with stubs and fixture roots; the owner's real-uid check ran its plan (dry
+  run). Its printed plan lists the removal of /var/lib/swarmer-agent before the list of what is left; the root step
+  lists first (and only when the account exists).
+- `owner setup` refuses set-id, sticky and ACL on `<base>/<user>` only; ACLs on owner/ and owner/records inside a
+  reused folder are not checked.
+- `owner launch` and `owner import` do not pass GIT_CEILING_DIRECTORIES on; the project is the enclosing git repository
+  of the current folder.
+- A record that SUPERSEDES an owner-approved one, even an agent's, withdraws the check row it admitted («rows not
+  certified»): fails closed and visible.
+- `crossroads show <id>` with an unknown id on a store that has no derived view writes the derived view files
+  (.swarmer/crossroads/.gitignore, log/, view/) before it refuses; they are regenerable. Same in 1.1; for 6.0.
+- ecc.py and a checks.py comment still say owner records fail closed «until» the channel exists; the lock's message is
+  current.
+- The suites' host-store guard watches a fixed list of literal paths under /var/lib/swarmer; other paths under it are
+  covered by code reading only.
+- On an Italian install, `tests` fails test_migration K.4d, K.1 and I.5 (the suite creates local/ beside the installed
+  locale/, and counts the generated AGENTI.md as English); the same on 5.5.0; a test defect, for 6.0.
+- test_engine532 runs its interpreter sets on 3.8, 3.10 and 3.14 only.
+- Convenings whose gates bind absolute links are still not relocatable: the relative link waits for 6.0's format change.
+
 ## 5.5.0
 
 The release that closes 5.4's known limits and brings two ECC prototypes into the core: the brief assembler and the

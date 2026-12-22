@@ -1,11 +1,11 @@
-# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.1
+# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.2
 
 Questo documento è il contratto tra incroci e chiunque lo usi (compresa la prossima estensione). §1–§6 traducono il
 testo sigillato dei formati della convocazione crossroads-r2 (fetta 1); il testo che fa fede è quello inglese,
 `CROSSROADS_FORMATS.md`, riportato parola per parola. I percorsi citati (`f4/…`, `work/…`) sono l'archivio di progetto
 di quelle convocazioni, lasciati come furono scritti. §7 è l'interfaccia per chi consuma, §8 il glossario, §9 i corpi
 dei tre record, §10 l'emendamento F, che cambia §3 dove lo dice ed è l'unico testo a farlo. Dove §1–§6 e §10 non
-concordano vale §10. §11 (1.1) cambia i nodi valore `who:` di §2 e la lettura delle sorgenti, e nient'altro. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
+concordano vale §10. §11 (1.1) cambia i nodi valore `who:` di §2 e la lettura delle sorgenti, e nient'altro; §12 (1.2) il grado di AUTHORITY owner e user, e le chiavi dei record di §9 che nomina. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
 `.swarmer/` del progetto (in italiano `.sciame/`); i nomi al suo interno sono canonici in ogni lingua (per esempio
 `crossroads/view/graph.jsonl` è `.sciame/incroci/view/graph.jsonl` in un'installazione italiana).
 
@@ -194,13 +194,16 @@ con un prefisso.
 
 ## 9. I corpi dei record
 Il corpo di un record è UTF-8, LF, un `CHIAVE valore` per riga, chiavi nell'ordine qui sotto, una chiave multipla una
-volta per valore con i valori ordinati; nessun CR, nessun BOM. L'id è la lettera del tipo, `-` e le prime 12 cifre
+volta per valore con i valori ordinati; nessun CR, nessun BOM, nessun NUL (1.2). L'id è la lettera del tipo, `-` e le prime 12 cifre
 esadecimali dello sha256 dei byte del corpo; il file è `crossroads/records/<id>.md`, creato con O_EXCL e mai modificato.
 - **U** (una decisione dell'utente; `incroci decidi`), chiavi in ordine: `KIND user`, `TIME <ISO 8601 con fuso>`,
   `BY <ruolo>`, `AUTHORITY owner|delegated:<rif>|…`, `QUESTION <testo>`, `OPTIONS (<etichetta>) <testo> | …`,
   `CHOSE (<etichetta>)`, `REJECTED (<etichetta>) <ragione>`… (o `REJECTED none`), `RATIONALE <testo>`,
-  `IMPACT <area>…|none`, `EVIDENCE <rif>…|none`, `DEPENDS-ON <id>…|none` e, facoltativa, `SUPERSEDES <id>…`. Ogni
-  chiave tranne SUPERSEDES è obbligatoria; CHOSE è una delle OPTIONS; un'etichetta di REJECTED è un'opzione non scelta.
+  `IMPACT <area>…|none`, `EVIDENCE <rif>…|none`, `DEPENDS-ON <id>…|none` e, facoltative, `SUPERSEDES <id>…`,
+  `ADMITS <id di riga>…` e `RECOVERY <sha256>…` (1.2; `decidi --ammette/--recupero`, ordinate e distinte, solo con
+  `AUTHORITY owner`: le righe di controllo e i tagli del registro dei fuochi che un record del proprietario ammette, che
+  i controlli di sciame leggono sulla sua copia di root, U-2). Ogni chiave tranne SUPERSEDES, ADMITS e RECOVERY è
+  obbligatoria; CHOSE è una delle OPTIONS; un'etichetta di REJECTED è un'opzione non scelta.
   Multipla: REJECTED.
 - **R** (una realizzazione; `incroci realizza`): `KIND realization`, `TIME`, `DECISION <id>`, `CONCERN <nome>`,
   `MODE git|nogit`, `HUNK <qpath> <hunk_sha256|BINARY> <intestazione>`…, `LINE <qpath> +|- <sha256>`… (§3.7).
@@ -264,3 +267,15 @@ prova di `tests/test_crossroads.py` che la controlla.
   porta la chiave marcatore di un contenitore 6.0 (`ids`, in italiano `sigle`) è rifiutato, mai raccolto come chiave
   sconosciuta: SOURCE-ERROR (bloccante) su quella sorgente, che non dà nodi. Le altre chiavi sconosciute si raccolgono
   come in 1.0.
+
+## 12. incroci 1.2 (sciame >=5.6)
+- **O-4, l'archivio del proprietario (T9).** Nel grado dell'AUTHORITY di §9 su `SUPERSEDES` (K-105), `owner` e `user`
+  valgono 3 solo per un record U di cui l'archivio del proprietario si fa garante: `engine/owner.py`
+  `verified_bytes(store, id)` dà ok e byte uguali a `records/<id>.md` (l'archivio `/var/lib/swarmer/<utente>/owner/`,
+  scritto solo da `sciame.sh owner approve`; INTERFACES §4, §6 di sciame 5.6). Ogni altro nodo che dichiara l'una o
+  l'altra sta tra 3 e `binding` (2), così l'ordine della 1.1 vale tra i nodi senza garanzia; una sostituzione sotto un
+  record garantito non si applica (AUTHORITY). I record e il formato della vista non cambiano; il SOURCE della vista
+  copre anche lo stat di `approved.jsonl` dell'archivio, quando esiste.
+- **T9, chi scrive.** `decidi` senza `--autorita` scrive `AUTHORITY user`. Dove la base del proprietario esiste e questo
+  uid non ha una cartella del proprietario (`<base>/<utente>/owner`), `decidi` rifiuta AUTHORITY `owner` e `user` (uscita 1, nulla scritto).
+- **O-10 (K-057).** `ADMITS`, `RECOVERY` e il rifiuto del NUL di §9.

@@ -416,7 +416,11 @@ def unit_tests(K, tmp, lines):
     # owner records: owner.py absent or unpinned refuses every record (INTERFACES §4, fail closed)
     st = tmp / "st"
     (st / ".swarmer" / "crossroads" / "records").mkdir(parents=True)
-    b = K.owner_bytes(str(st / ".swarmer"), "U-0123456789ab")
+    K.U2_OWNER_DIR = str(tmp / "absent-owner")   # S6.3 H-011: an absent fixture store, never the real one
+    try:
+        b = K.owner_bytes(str(st / ".swarmer"), "U-0123456789ab")
+    finally:
+        K.U2_OWNER_DIR = None
     d = tmp / "own"
     put(d / "owner.py", "x = 1\n")
     hits, ob = K.unpinned(str(d / "owner.py"))

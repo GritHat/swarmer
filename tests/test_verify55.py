@@ -16,12 +16,18 @@ Uses the harness of tests/test_convene.py (V1, V2 from the debugger of swarmer-5
 - V5: the Italian aliases --verifiche (--checks), --alla-data (--as-of) and unisci-arbitro (merge-arbiter) parse as
   their canonical forms;
 - V6 (I.5): the assembler's header lines come from the i18n key «assembly_header», byte-identical to 5.5's (en, it),
-  and assemble.py holds no escaped Italian word.
+  and assemble.py holds no escaped Italian word;
+- V3d (5.6, C-3, D4 U-3c3987f0857b): a contradicting last seal whose time has no offset is not read in the host's
+  time zone: the recheck fails closed (rc 1) under TZ=UTC and under TZ=Europe/Rome alike (5.5.0: rc 0 and a warning);
+- V7 (5.6, C-1, D3 U-2a2bc58321d8; C1_PROBE.md's recipe): on a classic convening closed by G5, one line appended to an
+  f1 deliverable (bound by G1 alone) makes `gate f5 --verify` print one warning naming f1, rc 0 kept; a gate f5 that
+  would write (in place, or a new G5) refuses and writes nothing; the untouched closure rechecks with no such line.
 One line per check (`ok   <name>` or `FAILED <name>`), the suite's M declared before the first check; the last line
 `N/M checks passed; FAIL f, ERROR e, SKIP k` (INTERFACES §3; M the declared one). Exits with 1 if a check fails.
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import os
@@ -37,7 +43,8 @@ import test_convene as TC  # noqa: E402
 
 check = TC.check
 V = TC.V
-DECLARED_M = 28   # per language 11 (V1 2, V2 3, V3 3, V4 3) × 2, then V5 3 and V6 3 (S5.4 round 3: V3 2 -> 3)
+DECLARED_M = 40   # per language 17 (V1 2, V2 3, V3 3, V4 3, V3d 2, V7 4) × 2, then V5 3 and V6 3 (5.6: 28 -> 40;
+#                   S5.4 round 3: V3 2 -> 3)
 # sha256 of "\n".join(HEADER[lang]) as 5.5's M1 (8392cfe8e486) wrote them in engine/ecc_core/assemble.py
 HEADER_SHA = {"en": "aa71c576087c150d161ff38a1f532295f60d540b5b19dda18f1dfce05b3d5bfc",
               "it": "d8dfeb7422106ea1b3c196025638b9acc6550e946dd787bd4dcbe0e7e0b91926"}
@@ -127,6 +134,84 @@ def v3_seal_bound(s):
           rc == 0 and seals not in out, out)
 
 
+def run_tz(s, tz, *args):
+    """s.run with TZ set for the engine's process (clean_env copies os.environ)."""
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = tz
+    try:
+        return s.run(*args)
+    finally:
+        if old is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = old
+
+
+def v3d_naive_time(s):
+    """C-3: the crossroads shape of V3 (b), then the last seal's time rewritten without its offset, 15 hours before
+    the gate's wall time (earlier than the gate under any TZ when read in host time, as 5.5.0 did)."""
+    seals = s.N("SEALS.jsonl")
+    c = s.classic(rules=2)
+    tour = c / "f2" / s.N("04-tournament") / s.N("TOURNAMENT.md")
+    assert s.run("seal", c, tour)[0] == 0
+    with open(tour, "ab") as f:
+        f.write(b"x")
+    next_second()
+    s.gate_f2(c)
+    raw = gate_fingerprints(s, c, "f2")[0]
+    gtime = raw.get("ora", raw.get("time"))
+    naive = (datetime.datetime.fromisoformat(gtime) - datetime.timedelta(hours=15)).replace(tzinfo=None)
+    sp = c / seals
+    rows = [json.loads(x) for x in sp.read_text(encoding="utf-8").splitlines() if x.strip()]
+    last = [r for r in rows if r.get("file") == str(tour)][-1]
+    last["ora" if "ora" in last else "time"] = naive.isoformat(timespec="seconds")
+    sp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    for tz in ("UTC", "Europe/Rome"):
+        rc, out = run_tz(s, tz, "gate", c, "f2", "--notes", "x", "--verify")
+        check(f"[{s.lang}] V3d a contradicting seal time without offset ({naive.isoformat(timespec='seconds')}), "
+              f"TZ={tz}: `gate f2 --verify` fails closed (rc 1) and names {seals}",
+              rc == 1 and tour.name in out and seals in out, out)
+
+
+def v7_chain(s):
+    """C-1: a classic convening closed by G5 (T7's second case), then one line appended to an f1 deliverable."""
+    c = s.classic(rules=2)
+    s.gate_f2(c)
+    s.run("select", c, "H-001", "H-002")
+    for h, v in (("H-001", "verified"), ("H-002", "refuted")):
+        s.f3(c, h)
+        s.f4(c, h, correctness=v)
+        rc, out = s.run("gate", c, f"f4/{h}", "--notes", "x")
+        assert rc == 0, out
+    s.sentinel(c)
+    s.closure(c)
+    rc, out = s.run("gate", c, "f5", "--notes", "x")
+    assert rc == 0, out
+    mark = "no longer holds (checked from"
+    rc, out = s.run("gate", c, "f5", "--notes", "x", "--verify")
+    check(f"[{s.lang}] V7 control: the untouched closure rechecks (rc 0) with no chain warning",
+          rc == 0 and mark not in out, out)
+    lanes = next(p for p in c.parent.iterdir() if p.name.startswith("."))
+    mp = json.loads(next(lanes.glob("*.json")).read_text(encoding="utf-8"))
+    v = sorted(mp.items())[0][1]
+    with open(Path(v.get("folder") or v.get("cartella"), s.N("DELIVERABLE.md")), "a", encoding="utf-8") as f:
+        f.write("one more line\n")
+    rc, out = s.run("gate", c, "f5", "--notes", "x", "--verify")
+    word = s.t["convene"]["gate_warning"].split("{")[0].strip()
+    warned = [ln for ln in out.splitlines() if mark in ln]
+    check(f"[{s.lang}] V7 a G1-bound file changed after G5: `gate f5 --verify` keeps rc 0 and prints one warning "
+          f"naming f1", rc == 0 and len(warned) == 1 and "the gate f1 " in warned[0] and word in warned[0], out)
+    g5 = c / "GATE_f5.json"
+    before = g5.read_bytes()
+    rc, out = s.run("gate", c, "f5", "--notes", "x")
+    check(f"[{s.lang}] V7 `gate f5` over the closed G5 (it would write) refuses naming f1, the record unchanged",
+          rc == 1 and "the gate f1 no longer holds" in out and g5.read_bytes() == before, out)
+    g5.unlink()
+    rc, out = s.run("gate", c, "f5", "--notes", "x")
+    check(f"[{s.lang}] V7 a new G5 with G1 invalid refuses (rc 1) and writes no gate file",
+          rc == 1 and "the gate f1 no longer holds" in out and not g5.exists(), out)
+
+
 def v4_relocatable(s):
     c = s.classic(rules=2)
     tri = c / "f2" / s.N("03-triage")
@@ -188,7 +273,7 @@ def main():
         base = Path(b)
         for lang in ("en", "it"):
             s = TC.Swarm(base, lang)
-            for t in (v1_own_gate, v2_replay, v3_seal_bound, v4_relocatable):
+            for t in (v1_own_gate, v2_replay, v3_seal_bound, v4_relocatable, v3d_naive_time, v7_chain):
                 try:
                     t(s)
                 except Exception as e:   # a setup failure is a failed check, never a smaller M

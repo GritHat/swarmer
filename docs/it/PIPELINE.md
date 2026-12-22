@@ -749,7 +749,11 @@ La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nes
   ISTANTANEA` nomina le fonti che lascia fuori.
 - L'intera riga Countersigns è solo ASCII: un U+00A0 prima o dopo è rifiutato.
 - `tests [--strict]`: una riga per batteria, PASS, FAIL, ERROR o SKIP; un controllo saltato non è mai un successo; esce
-  con 1 su FAIL o ERROR e, con `--strict`, anche su SKIP.
+  con 1 su FAIL o ERROR e, con `--strict`, anche su SKIP e su una batteria che non dichiara controlli (M = 0). La riga del
+  totale conta ogni controllo: `(n checks, k skipped)`, n la somma degli M delle batterie.
+- Un G5 ricontrolla ogni cancello precedente della sua catena (f0, f1, f2; f0, f1 per single e fan-out): un nuovo G5
+  rifiuta se uno non regge più; `gate f5 --verify` lo nomina in una riga di avviso, senza cambiare il codice d'uscita.
+- Un'ora di sigillo o di cancello senza fuso orario fallisce chiusa.
 
 ## VERIFICHE (5.5): verifiche apprese al cancello, `cancello C <fase> --note … --checks RIGHE`
 
@@ -784,6 +788,35 @@ Nessun «0 fail-open» senza questo insieme.
 6. Un file di cancello delle regole 1 sotto `--checks` può differire dalle chiavi della 5.0 (tiene gli avvisi).
 7. Il cancello non legge un file di sigilli fuori dalla cartella di stato.
 8. Nessun minimo per k nell'ammissione; `replay --unbound` resta com'è.
+
+## ASSEMBLAGGIO (5.6): l'assemblatore dei brief, `assemble.py lock`
+
+engine/ecc_core/assemble.py (H-042; solo motore nella 5.5) dà a ogni brief un file di input sigillato, costruito da un
+blocco che G0 vincola. Una convocazione senza `f0/ASSEMBLY_LOCK.json` ha i brief della 5.4 byte per byte:
+l'assemblatore non viene nemmeno caricato.
+
+1. **Politica** (`.sciame/assemble/policy.json`, `"format": "swarmer-assembly-policy/2"`): un `default` e una lista di
+   `rules`, ognuna con `kind`, `tier` (T0-T3), `class` (L o U), `render` (`pointer` o `verbatim`) e `cap` (byte); una
+   regola aggiunge `re`, un modello di percorso in cui `{state}`, `{contract}`, `{ecc}` e `{crossroads}` valgono per quei
+   nomi in ogni lingua e `<AMEND>` per gli emendamenti. Un percorso che nessuna regola prende ha il default.
+2. **Candidati:** un file di righe `percorso<TAB>ruoli<TAB>fasi` (LF, senza virgolette, `*` per ogni ruolo o fase), ogni
+   percorso relativo alla radice del progetto.
+3. **Blocco, prima di G0:** `python3 -I -B sciame/engine/ecc_core/assemble.py lock . .sciame/<C> .sciame/assemble/policy.json CANDIDATI`
+   scrive `f0/ASSEMBLY_LOCK.json` e `f0/blobs/<sha256>` e finisce con `locked N sources; K admitted; admission: …`.
+   `cancello C f0` vincola il blocco.
+4. **Brief:** dopo G0 ogni brief che il motore scrive per una fase servita dal blocco ha `INPUTS.md` (i dati dentro un
+   recinto `--- data` … `--- end`) e `ASSEMBLY.json` accanto a `TASK.md`, e la riga `- Inputs: …` in TASK.md.
+5. **Controlli** (uscita 2 su un rifiuto o un riscontro): `assemble.py verify-brief . .sciame/<C> BRIEF RUOLO FASE`
+   stampa la riga di lancio ricostruita dal blocco (BRIEF il percorso di TASK.md dentro la convocazione, FASE la sua
+   prima cartella); `assemble.py check-launch . .sciame/<C> BRIEF "RIGA"` accetta quella riga;
+   `assemble.py verify . .sciame/<C> BRIEFS` (righe `brief<TAB>ruolo<TAB>fase`, una per ogni brief della convocazione che ha un INPUTS.md: uno non
+   elencato è un riscontro) ricostruisce ogni coppia e stampa `verify: 0 findings`.
+- `engine/ecc_core/` deve contenere esattamente ciò che elenca il suo MANIFEST.tsv: un file in più, o un pyc di un nome
+  non elencato, fa rifiutare ogni comando di convoca su una convocazione con blocco prima della sua prima scrittura.
+- **Ammissione nella 5.6:** una fonte di classe U (un pacchetto ECC) è servita solo se un record del proprietario la
+  ammette, e il blocco non legge alcuna attestazione del canale del proprietario: ogni ammissione da record del
+  proprietario è trattenuta, il motivo stampato dopo `admission:`, e il pacchetto è `refused`. Un contratto o un
+  emendamento sigillato (classe L) è servito come puntatore.
 
 ## Che cosa cambia
 

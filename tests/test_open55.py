@@ -240,12 +240,13 @@ def t_e4_first(base):
 def t_e4_reserved(base):
     """E-4: merge-arbiter is a reserved command name (an extension cannot take it). S5.4: «owner» is reserved exactly
     when convene's parser has an owner command (J3: L4's owner.py is out of 5.5, U-a14f492573b8), so RESERVED and
-    `verify --publication` agree in both states."""
+    `verify --publication` agree in both states. 5.6 (S6.2, L4 K3; PLAN_56 O-1): the owner command is swarmer.py's,
+    so the rule reads swarmer.py's parser (core commands == RESERVED, as verify() requires)."""
     E = load("extensions_open55", TREE / "engine/extensions.py", (TREE / "engine",))
     res = set(getattr(E, "RESERVED", ()))
-    V = engine()
-    al = V.A.load(V.BASE)
-    sub = next(a for a in V.build_parser(al)._actions if a.__class__.__name__ == "_SubParsersAction")
+    W = load("swarmer_open55", TREE / "engine/swarmer.py", (TREE / "engine",))
+    empty = {"commands": {}, "options": {}, "values": {c: {} for c in W.A.VALUE_CATEGORIES}}
+    sub = next(a for a in W.build_parser(empty, TREE)._actions if a.__class__.__name__ == "_SubParsersAction")
     owner_cmd = "owner" in sub.choices
     return verdict("merge-arbiter" in res and ("owner" in res) == owner_cmd,
                    f"merge-arbiter {'merge-arbiter' in res}, owner reserved {'owner' in res}, owner command {owner_cmd}")
@@ -327,7 +328,7 @@ def t_e1(base):
     rcs, outs, _ = run(base, sw / "engine/swarmer.py", "--swarm", sw, "tests", "--strict")
     per = re.search(r"^tests: \S*test_r55skip\.py SKIP 1\b", out, re.M)
     ctl = re.search(r"^tests: \S*test_r55pass\.py PASS\b", out, re.M)
-    tot = re.search(r"^tests: 2 suites; PASS 1, FAIL 0, ERROR 0, SKIP 1 \(1 checks\)", out, re.M)
+    tot = re.search(r"^tests: 2 suites; PASS 1, FAIL 0, ERROR 0, SKIP 1 \(2 checks, 1 skipped\)", out, re.M)
     ok = rc == 0 and per and ctl and tot and rcs == 1
     return verdict(ok, f"rc {rc}, suite line {bool(per)}, control {bool(ctl)}, total {bool(tot)}; --strict rc {rcs} "
                        f"| {out.splitlines()[-1:] if out else ''}")

@@ -47,7 +47,7 @@ import professionals as P  # noqa: E402
 # and `convene --help` read it from here; plugin.json (N.M.patch, the package) and the documents agree with it, as
 # tests/test_robustness.py checks. N.M: the form of a database entry's «since version» and of an extension's
 # requirement.
-VERSION = "5.5"
+VERSION = "5.6"
 GENERALIST = "generalist"   # 5.4 (C-1): the card whose agent file carries no shared «rules in brief» (professionals.GENERALIST_ID)
 STRATEGIES = P.STRATEGIES
 # The costly strategies start only on an explicit request of the user.

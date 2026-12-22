@@ -206,6 +206,12 @@ SITES55 = [
     ("M7 _assembly_lines", "convene.py", "_assembly_lines", ("AS.PHASE_RE",), "new55", None),
     ("M8 _check_run", "convene.py", "_check_run", ("[^A-Za-z]",), "new55", None),
 ]
+# The regex items 5.6 adds to engine/ (merge step S6.2: lane L4a's new engine/owner.py), judged by the same 5.4 rule.
+SITES56 = [
+    ("Q1 owner ID and USER", "owner.py", "<module>", ("U-[0-9a-f]{12}", "[a-z_][a-z0-9_-]{0,31}"), "new56", None),
+    ("Q2 owner git_version", "owner.py", "git_version", ("([0-9]+)\\.([0-9]+)",), "new56", None),
+    ("Q3 owner launch", "owner.py", "launch", ("[^A-Za-z0-9._-]",), "new56", None),
+]
 # 5.4 items that read a Unicode class without re.ASCII, named one by one (H-004 f4, ruling C-R3: a K#, measured, not
 # patched in the test round). A new one fails the check until it is flagged or named here. A key that names no flagged
 # item fails too (5.5, N2/I2, U-65eb049df391): the two _COUNTERSIGNS keys, stale since M1c made that regex ASCII, are
@@ -817,13 +823,13 @@ def main():
             sys.exit(0)
         # the static part: every changed regex is a site, and every site names one
         changed = changed_regexes(old, new)
-        later = SITES54 + SITES55   # 5.5: the 5.5 items are claimed and judged by the 5.4 rule
+        later = SITES54 + SITES55 + SITES56   # 5.5, 5.6: the later items are claimed and judged by the 5.4 rule
         loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed
                  if not claimed((side, f, w, x)) and not claimed((side, f, w, x), later)]
         check(f"every regex the 5.3.1 diff changed in engine/ is a site of this test ({len(changed)} changed items, "
-              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4, {len(SITES55)} of 5.5)", changed and not loose, loose)
+              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4, {len(SITES55)} of 5.5, {len(SITES56)} of 5.6)", changed and not loose, loose)
         named54 = {s[0] for item in changed for s in later if s[0] in claimed(item, later)}
-        check("every 5.4 and 5.5 site names a changed regex", named54 == {s[0] for s in later},
+        check("every 5.4, 5.5 and 5.6 site names a changed regex", named54 == {s[0] for s in later},
               sorted({s[0] for s in later} - named54))
         flagged, named = unicode54(changed, later)
         check(f"every 5.4 regex that reads \\d \\w \\s \\S or \\b carries re.ASCII or is named ({len(flagged)} "

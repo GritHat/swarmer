@@ -7,9 +7,11 @@ Codex, Antigravity, Gemini CLI e ogni strumento che legge `AGENTS.md` e le Agent
 per una richiesta, con una di otto strategie. I ruoli sono **professionisti** (le competenze generali) e
 **sottoprofessionisti** (le loro specializzazioni), in un database unico, in inglese e, se si vuole, nelle altre lingue della skill. Tutta la skill
 (documenti, database e motore) sta in un file solo, `swarmer.sh`, con la sola bash e la libreria standard di Python.
-La versione 5.5 aggiunge i controlli appresi dei cancelli (`cancello --verifiche`), un `cancello --verifica` che
-ricontrolla il cancello stesso e i suoi giri precedenti, `unisci-arbitro`, `criteri --alla-data` e uno stato SKIP in
-`prove`; la 5.4 ha aggiunto la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0
+La versione 5.6 aggiunge il canale del proprietario (`owner setup`, `launch`, `import`, `approve`): gli agenti possono
+girare sotto un utente Unix tutto loro, e incroci 1.2 legge l'autorità del proprietario solo da un archivio che
+quell'utente non può scrivere (docs/it/OWNER.md); la 5.5 ha aggiunto i controlli appresi dei cancelli
+(`cancello --verifiche`), un `cancello --verifica` che ricontrolla il cancello stesso e i suoi giri precedenti,
+`unisci-arbitro`, `criteri --alla-data` e uno stato SKIP in `prove`; la 5.4 ha aggiunto la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0
 e rifiuta, prima di ogni scrittura, quello che non sa leggere), la corsia rapida (`corsia`) con la scheda del
 generalista, l'istantanea `criteri` di un contratto e un avvio più breve dei comandi delle estensioni; la 5.3 ha aggiunto le regole 3 dei cancelli, che leggono dai sigilli l'ordine dei controlli di un ramo e legano
 ogni cancello al contratto, i giri nuovi di un ramo e della chiusura, le sentinelle di ogni fase con la consegna

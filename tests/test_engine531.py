@@ -666,20 +666,20 @@ def a6():
     why = "absent in an installation (repository file): not checked"
     if repo:
         plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        check(f"{L}: plugin.json is 5.5.0 (5.3.1, the patches 5.3.2 to 5.3.6, 5.4, then 5.5)", plugin.get("version") == "5.5.0",
+        check(f"{L}: plugin.json is 5.6.0 (5.3.1, the patches 5.3.2 to 5.3.6, 5.4, 5.5, then 5.6)", plugin.get("version") == "5.6.0",
               plugin.get("version"))
     else:
-        skip(f"{L}: plugin.json is 5.5.0", why)
+        skip(f"{L}: plugin.json is 5.6.0", why)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         if not repo:
             skip(f"{L}: {name} has 5.4.0 first", why)
             continue
         t = (SOURCE / name).read_text(encoding="utf-8")
         heads = re.findall(r"^## (\S+)", t, re.M)
-        check(f"{L}: {name} has 5.5.0 first, then 5.4.0, 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
-              heads[:9] == ["5.5.0", "5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:9])
+        check(f"{L}: {name} has 5.6.0 first, then 5.5.0, 5.4.0, 5.3.6, 5.3.5, 5.3.4, 5.3.3, 5.3.2, 5.3.1 and 5.3.0",
+              heads[:10] == ["5.6.0", "5.5.0", "5.4.0", "5.3.6", "5.3.5", "5.3.4", "5.3.3", "5.3.2", "5.3.1", "5.3.0"], heads[:10])
     import generate as G
-    check(f"{L}: the engine version is 5.5 (5.5 adds the brief assembler, gate --checks and gate --verify rechecks)", G.VERSION == "5.5", G.VERSION)
+    check(f"{L}: the engine version is 5.6 (5.6 adds the owner channel and crossroads 1.2)", G.VERSION == "5.6", G.VERSION)
     rc, out = T.py(SOURCE / "engine" / "swarmer.py", "--swarm", SOURCE, "build", "--check")
     check(f"{L}: build --check: swarmer.sh is up to date", rc == 0, out)
 

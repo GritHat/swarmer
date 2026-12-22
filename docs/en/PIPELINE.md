@@ -738,7 +738,11 @@ Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None 
   the sources it leaves out.
 - The whole Countersigns line is ASCII-only: a U+00A0 before or after it is refused.
 - `tests [--strict]`: one line per suite, PASS, FAIL, ERROR or SKIP; a skipped check is never a pass; exit 1 on FAIL or
-  ERROR, and with `--strict` also on SKIP.
+  ERROR, and with `--strict` also on SKIP and on a suite that declares no check (M = 0). The total line counts every
+  check: `(n checks, k skipped)`, n the sum of the suites' M.
+- A G5 checks every earlier gate of its chain (f0, f1, f2; f0, f1 for single and fan-out): a new G5 refuses if one no
+  longer holds; `gate f5 --verify` names it on a warning line, its exit code unchanged.
+- A seal or gate time without its offset fails closed.
 
 ## CHECKS (5.5): learned gate checks, `gate C <phase> --notes … --checks ROWS`
 
@@ -772,6 +776,33 @@ No «0 fail-open» claim is made without this set.
 6. A rules-1 gate file under `--checks` may differ from 5.0's keys (it keeps the warnings).
 7. The gate does not read a seal file outside the state folder.
 8. No floor for k in admission; `replay --unbound` is unchanged.
+
+## ASSEMBLY (5.6): the brief assembler, `assemble.py lock`
+
+engine/ecc_core/assemble.py (H-042; engine-only in 5.5) gives each brief a sealed input file, built from a lock that G0
+binds. A convening without `f0/ASSEMBLY_LOCK.json` gets 5.4's briefs byte for byte: the assembler is not even loaded.
+
+1. **Policy** (`.swarmer/assemble/policy.json`, `"format": "swarmer-assembly-policy/2"`): a `default` and a list of
+   `rules`, each with `kind`, `tier` (T0-T3), `class` (L or U), `render` (`pointer` or `verbatim`) and `cap` (bytes); a
+   rule adds `re`, a path pattern in which `{state}`, `{contract}`, `{ecc}` and `{crossroads}` stand for those names in
+   every language and `<AMEND>` for the amendments. A path no rule matches takes the default.
+2. **Candidates:** a file of lines `path<TAB>roles<TAB>phases` (LF, no quoting, `*` for every role or phase), each path
+   relative to the project root.
+3. **Lock, before G0:** `python3 -I -B swarmer/engine/ecc_core/assemble.py lock . .swarmer/<C> .swarmer/assemble/policy.json CANDIDATES`
+   writes `f0/ASSEMBLY_LOCK.json` and `f0/blobs/<sha256>` and ends with `locked N sources; K admitted; admission: …`.
+   `gate C f0` binds the lock.
+4. **Briefs:** after G0 each brief the engine writes for a phase the lock serves gets `INPUTS.md` (the data inside a
+   `--- data` … `--- end` fence) and `ASSEMBLY.json` beside `TASK.md`, and the line `- Inputs: …` in TASK.md.
+5. **Checks** (exit 2 on a refusal or a finding): `assemble.py verify-brief . .swarmer/<C> BRIEF ROLE PHASE` prints the
+   launch line rebuilt from the lock (BRIEF the TASK.md path inside the convening, PHASE its first folder);
+   `assemble.py check-launch . .swarmer/<C> BRIEF "LINE"` accepts that line; `assemble.py verify . .swarmer/<C> BRIEFS`
+   (lines `brief<TAB>role<TAB>phase`, one for every brief of the convening that has an INPUTS.md: an unlisted one is
+   a finding) rebuilds every pair and prints `verify: 0 findings`.
+- `engine/ecc_core/` must hold exactly what its MANIFEST.tsv lists: an extra file, or a pyc of an unlisted name, makes
+  every convene command on a convening with a lock refuse before its first write.
+- **Admission in 5.6:** a class U source (an ECC pack) is served only when an owner record admits it, and the lock reads
+  no attestation of the owner channel: every owner-record admission is withheld, the reason printed after
+  `admission:`, and the pack is `refused`. A sealed contract or amendment (class L) is served as a pointer.
 
 ## What changes
 

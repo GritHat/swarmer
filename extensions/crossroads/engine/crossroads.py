@@ -33,7 +33,25 @@ import paths as S  # noqa: E402
 import aliases as AL  # noqa: E402
 import resolver as RS  # noqa: E402  R, the canonical role id (swarmer >=5.4, X-1)
 
-VERSION = "1.1"
+_OWNER = []   # 1.2 (O-4): owner.py of this folder, loaded once
+
+
+def owner_module():
+    """1.2 (O-4, INTERFACES §4): this folder's owner.py, the reader of the owner store, compiled from its own bytes under
+    its own name (never `import owner`, which the engine's owner.py of swarmer 5.6 would answer), so no __pycache__ is
+    written beside it (checks.py's ENGINE_MANIFEST pins this folder). None when absent or broken: nothing is vouched."""
+    if not _OWNER:
+        m, p = None, HERE / "owner.py"
+        try:
+            m = type(sys)("crossroads_owner")
+            m.__file__ = str(p)
+            exec(compile(p.read_bytes(), str(p), "exec", dont_inherit=True), m.__dict__)
+        except Exception:
+            m = None
+        _OWNER.append(m)
+    return _OWNER[0]
+
+VERSION = "1.2"
 NR = "not recorded"
 PAGE_MAX = 7276      # bytes per page an agent reads, every LF included (FORMATS §6, F-3)
 L1_MAX = 1200        # bytes of the L1 card (e16), final LF included
@@ -278,7 +296,12 @@ def protocol_lines(text, rel):
 
 # --- records (C): bodies of CROSSROADS_FORMATS.md §9 ---
 U_KEYS = ["KIND", "TIME", "BY", "AUTHORITY", "QUESTION", "OPTIONS", "CHOSE", "REJECTED", "RATIONALE", "IMPACT",
-          "EVIDENCE", "DEPENDS-ON", "SUPERSEDES"]
+          "EVIDENCE", "DEPENDS-ON", "SUPERSEDES", "ADMITS", "RECOVERY"]
+# crossroads 1.2 (swarmer-ecc R14-3, K-057): an owner record may name the lane rows it admits (ADMITS <row id> …) and the
+# fire-log cuts it authorizes to recover (RECOVERY <sha256> …); both optional, after SUPERSEDES, for AUTHORITY owner only
+U_OPTIONAL = {"SUPERSEDES", "ADMITS", "RECOVERY"}
+ROW_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,39}", re.ASCII)
+CUT_SHA = re.compile(r"[0-9a-f]{64}", re.ASCII)
 R_KEYS = ["KIND", "TIME", "DECISION", "CONCERN", "MODE", "HUNK", "LINE"]
 N_KEYS = ["KIND", "TIME", "BY", "ABOUT", "WITHDRAWS", "QUESTION", "REJECTED", "RATIONALE", "IMPACT", "EVIDENCE"]
 # no DEPENDS-ON/SUPERSEDES in a note (audit C-a): an annotation never adds a radius edge
@@ -307,6 +330,8 @@ def parse_record(b):
         return {}, ["not UTF-8"]
     if "\r" in t or t.startswith("\ufeff"):
         probs.append("CR or BOM")
+    if "\0" in t:   # R16-4 (architetto-8a, K-061): NUL, as U-2's root step and verify refuse it
+        probs.append("NUL")
     f = {}
     for line in t.split("\n")[:-1] if t.endswith("\n") else t.split("\n"):
         k, _, v = line.partition(" ")
@@ -350,9 +375,16 @@ def validate(kind, f, keys=None):
         elif len(vs) > 1 and k not in MULTI:
             p.append(f"duplicate key {k}")
     if kind == "U":
-        for k in U_KEYS[:-1]:
-            if k not in f:
+        for k in U_KEYS:
+            if k not in f and k not in U_OPTIONAL:
                 p.append(f"missing key {k}")
+        for k, rx in (("ADMITS", ROW_ID), ("RECOVERY", CUT_SHA)):   # R14-3 (K-057)
+            for val in f.get(k, []):
+                ws = val.split(" ")
+                if not val or any(not rx.fullmatch(w) for w in ws) or ws != sorted(set(ws)):
+                    p.append(f"{k} is not sorted distinct " + ("row ids" if k == "ADMITS" else "sha256 cuts"))
+            if k in f and f.get("AUTHORITY", [""])[0] != "owner":
+                p.append(f"{k} needs AUTHORITY owner")
         opts = labels(f.get("OPTIONS", [""])[0])
         ch = label(f.get("CHOSE", [""])[0])
         if ch not in opts:
@@ -804,8 +836,22 @@ def load_jury(g, d, by_folder):
         g.add(n)
 
 
+OWNER_AUTH = ("owner", "user")   # 1.2 (T9): the two authorities the owner store must vouch for
+
+
+def vouched(st, rid, b):
+    """1.2 (O-4, T9): True when the owner store holds `rid` approved with exactly these bytes (owner.verified_bytes)."""
+    m = owner_module()
+    try:
+        v, ob = m.verified_bytes(str(st.base), rid) if m is not None else (None, None)
+    except Exception:
+        return False
+    return isinstance(v, dict) and v.get("ok") is True and isinstance(ob, bytes) and ob == b
+
+
 def load_records(g, st):
     recs = {}
+    g.vouched = set()
     for p in sorted(st.records.glob("*.md")) if st.records.is_dir() else []:
         b = p.read_bytes()
         rid = p.stem
@@ -836,6 +882,8 @@ def load_records(g, st):
                     n["rejected"][o] = NR
             if n["authority"].startswith("delegated:"):
                 n["delegated"] = n["authority"][10:]
+            if n["authority"] in OWNER_AUTH and not probs and vouched(st, rid, b):
+                g.vouched.add(rid)
             if not n["evidence"]:
                 g.find("UNSUPPORTED", rid, "EVIDENCE none")
         elif kind == "R":
@@ -924,6 +972,14 @@ def bad_rec(n): return n.get("node_class") == "invalid" or bool(n.get("_invalid"
 RANK = lambda a: (3 if a in ("owner", "user") else 2 if a == "binding" or str(a).startswith("delegated:")
                   else 1 if a == "recommendation" else 0)
 DEC = lambda n: n is not None and "options" in n
+
+
+def rank(n, vouched_ids):
+    """1.2 (T9): RANK, with owner and user at 3 only for a record the owner store vouches for; a claim of either without
+    it (any record, any source) ranks 2.5: above binding, as in 1.1, below a vouched record. So the order of 1.1 holds
+    among unvouched nodes, and no record anyone can write supersedes one the owner approved."""
+    a = n.get("authority")
+    return (3 if n["id"] in vouched_ids else 2.5) if a in OWNER_AUTH else RANK(a)
 
 
 def derive(st, extra=(), use_git=None):
@@ -1037,13 +1093,19 @@ def derive(st, extra=(), use_git=None):
     if g.use_git and rs:
         scan_git(g, st, rs)
     weak = set()                                                 # K-105
+    vs = getattr(g, "vouched", set())
     for n in N.values():
         if DEC(n):
             for t in n["supersedes"]:
-                if DEC(N.get(t)) and RANK(n["authority"]) < RANK(N[t]["authority"]):
+                if DEC(N.get(t)) and rank(n, vs) < rank(N[t], vs):
                     weak.add((n["id"], t))
-                    g.find("AUTHORITY", n["id"], f"supersedes {t} with authority «{cut(n['authority'], 40)}» below "
-                           f"«{cut(N[t]['authority'], 40)}»: not applied (a decision of that authority must supersede)")
+                    if n["authority"] in OWNER_AUTH:            # 1.2 (T9): a claim the owner store does not vouch for
+                        g.find("AUTHORITY", n["id"], f"supersedes {t}, approved in the owner store, with authority "
+                               f"«{n['authority']}» the owner store does not vouch for: not applied (approve it with "
+                               "`swarmer.sh owner approve`)")
+                    else:
+                        g.find("AUTHORITY", n["id"], f"supersedes {t} with authority «{cut(n['authority'], 40)}» below "
+                               f"«{cut(N[t]['authority'], 40)}»: not applied (a decision of that authority must supersede)")
     rev_e = {}                                                   # reverse edges, lifecycle
     for n in N.values():
         n["edges"] = sorted({tuple(e) for e in n["edges"]})
@@ -1278,7 +1340,36 @@ def source_key(st, extra, use_git):
     cf = st.base / "CONCERNS.md"
     if cf.is_file():
         hs.update(cf.read_bytes())
+    ap = owner_log(st)
+    if ap is not None:                                           # 1.2 (O-4): an approval re-derives (absent: as 1.1)
+        hs.update(f"owner\0{ap.st_size}\0{ap.st_mtime_ns}\0{ap.st_ino}\n".encode())
     return hs.hexdigest()
+
+
+def owner_log(st):
+    """1.2: the stat of the owner store's approved.jsonl, or None (no store, no module, unreadable)."""
+    m = owner_module()
+    try:
+        d = m.OWNER_DIR if m.OWNER_DIR is not None else m.owner_dir()
+        return os.stat(os.path.join(d, "approved.jsonl"))
+    except Exception:
+        return None
+
+
+def owner_refuses():
+    """1.2 (T9): True on a host with an owner setup (the owner base exists) where this uid has no owner folder
+    (<base>/<user of this real uid>/owner absent): the agent uid, for which setup makes none and which cannot make one
+    under the root-owned base. There `decide` refuses AUTHORITY owner and user. Without a setup (no base) nothing is
+    refused; whether a folder vouches for a record is owner.verified_bytes' question, not this one."""
+    m = owner_module()
+    if m is None:
+        return False
+    try:
+        if not os.path.isdir(m.OWNER_BASE):
+            return False
+        return not os.path.lexists(m.OWNER_DIR if m.OWNER_DIR is not None else m.owner_dir())
+    except (OSError, ValueError, KeyError):
+        return True
 
 
 def write_views(st, g, recs, finds, extra=(), use_git=None):
@@ -1562,13 +1653,22 @@ def cmd_decide(st, a):
         if not m:
             raise SystemExit("error: --reject is «(label) reason»")
         rej.append(f"({m.group(1).strip()}) {m.group(2)}")
-    f = {"KIND": "user", "TIME": now(a), "BY": v(a.by, "--by"), "AUTHORITY": v(a.authority, "--authority"),
+    au = v(a.authority if a.authority is not None else "user", "--authority")   # 1.2 (T9): «owner» is no default
+    if au in OWNER_AUTH and owner_refuses():
+        raise SystemExit(st.msg("authority_refused", "error: AUTHORITY {au} is refused for this uid: it has no owner "
+                                "folder on a host set up for the owner channel (the agent uid); nothing written. Write --authority "
+                                "binding, recommendation or delegated:<ref>, or ask the owner", au=au))
+    f = {"KIND": "user", "TIME": now(a), "BY": v(a.by, "--by"), "AUTHORITY": au,
          "QUESTION": v(a.question, "--question"),
          "OPTIONS": " | ".join(f"({o})" + (f" {t}" if t else "") for o, t in zip(opts, txt)), "CHOSE": f"({ch})",
          "REJECTED": rej or ["none"], "RATIONALE": v(a.rationale, "--rationale"), "IMPACT": v(a.impact or "none", "--impact"),
          "EVIDENCE": v(a.evidence or "none", "--evidence"), "DEPENDS-ON": v(a.depends or "none", "--depends")}
     if a.supersedes:
         f["SUPERSEDES"] = " ".join(sorted(v(a.supersedes, "--supersedes").split()))
+    if a.admits:   # R14-3 (K-057): the lane rows this owner record admits (checks cert reads ADMITS on the root copy)
+        f["ADMITS"] = " ".join(sorted(set(v(a.admits, "--admits").split())))
+    if a.recovery:   # R14-3 (K-057): the fire-log cuts this owner record authorizes (checks recover reads RECOVERY)
+        f["RECOVERY"] = " ".join(sorted(set(v(a.recovery, "--recovery").split())))
     p = validate("U", {k: (x if isinstance(x, list) else [x]) for k, x in f.items()})
     if p:
         raise SystemExit("error: " + "; ".join(p))
@@ -2010,6 +2110,8 @@ COMMANDS = {"derive": cmd_derive, "check": cmd_check, "decide": cmd_decide, "not
             "check-commits": cmd_check_commits}
 
 
+AUTHORITY_HELP = ("owner, user, binding, recommendation or delegated:<ref> (default user); owner and user rank above "
+                  "binding, and as the owner's only once `swarmer.sh owner approve` has put the record in the owner store")
 EVIDENCE_HELP = ("space-separated ids, who:<role>, concern:<name> or <anchor>/<relpath>[@sha12] refs; checked when "
                  "written: free text is refused (it goes in --rationale)")
 
@@ -2031,9 +2133,11 @@ def build_parser(al):
     AL.arg(q, al, "--reject", action="append")
     for k in ("--impact", "--depends", "--supersedes", "--time"):
         AL.arg(q, al, k)
+    AL.arg(q, al, "--admits", help="space-separated lane row ids this owner record admits (swarmer checks cert)")
+    AL.arg(q, al, "--recovery", help="space-separated sha256 of fire-log cuts this owner record authorizes (checks recover)")
     AL.arg(q, al, "--evidence", help=EVIDENCE_HELP)
     AL.arg(q, al, "--by", default="user")
-    AL.arg(q, al, "--authority", default="owner")
+    AL.arg(q, al, "--authority", help=AUTHORITY_HELP)   # 1.2 (T9): no default «owner»; omitted = «user»
     q = add("note")
     AL.arg(q, al, "--about", required=True)
     AL.arg(q, al, "--by", default="user")

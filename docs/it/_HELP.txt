@@ -42,6 +42,13 @@ COMANDI (bash sciame/sciame.sh <comando>; fra parentesi il nome inglese, che val
   unisci-arbitro (merge-arbiter) CONVOCAZIONE H  la cartella dell'arbitro in due grafie in una sola (convene.py
                                merge-arbiter);
                                rifiuta su una collisione
+  owner setup|uninstall [--dry-run] | launch | import | approve U-… | page U-…  il lato del proprietario
+                               dell'utente degli agenti (docs/it/OWNER.md): il piano di configurazione e il suo
+                               unico passo da root, l'avvio di ogni giorno, l'importazione come un tuo commit,
+                               l'approvazione di un record al tuo terminale
+
+L'assemblatore dei brief (5.6) non è un comando di sciame.sh: python3 -I -B sciame/engine/ecc_core/assemble.py
+  lock|verify-brief|check-launch|verify …, lock prima di G0; vedi PIPELINE.md §«ASSEMBLAGGIO».
 
 Le opzioni abbreviate non si accettano più: si scrivono per intero. I nomi inglesi dei comandi e delle opzioni
 (install, update, --folder, …) valgono anche qui; sciame.sh passa a swarmer.sh, che contiene tutto.

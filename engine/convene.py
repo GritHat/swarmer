@@ -1740,9 +1740,22 @@ def _not_delivered(conv: Convening, role: str, nd: set[str]) -> bool:
     return role in nd or conv.name(role) in nd or f"{prefix()}-{role}" in nd
 
 
-def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 1) -> tuple[list[str], dict]:
+def chain_errors(conv: Convening, label: str, lvl: int) -> list[str]:
+    """5.6 (C-1, D3 U-2a2bc58321d8; INTERFACES §9): one error per earlier gate of the chain of a G5 that no longer holds
+    (valid() False): f0, f1, f2 for classic and full, f0, f1 for single and fan-out (each f3/H and f4/H is checked by
+    the branch rules). valid(f2) compares f2's own files only, so before 5.6 a G1 made invalid after G2 was seen by no
+    later gate. Any other label: none. Pure: reads only. `lvl` is the caller's rules, kept for the signature."""
+    if split_label(label)[0] != "f5":
+        return []
+    chain = ("f0", "f1") if conv.m["strategy"] in ("single", "fan-out") else ("f0", "f1", "f2")
+    return [f"the gate {g} no longer holds (checked from {label})" for g in chain if not valid(conv, g)]
+
+
+def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 1,
+               verify: bool = False) -> tuple[list[str], dict]:
     """The errors of a gate, and what the gate records besides (the warnings; for f5 whether it closes). `phase` is a
-    gate label: f4_2/H-001 is round 2 of the f4 of H-001, f5_2 the second closure."""
+    gate label: f4_2/H-001 is round 2 of the f4 of H-001, f5_2 the second closure. `verify` (5.6, C-1): the recheck of
+    an existing gate, where an earlier gate of a G5's chain that no longer holds is a warning, not a refusal."""
     c, m, n = conv.folder, conv.m, conv.name
     errors = []
     info = {"warnings": []}
@@ -1770,6 +1783,13 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
     # gated in turn would wait for each other).
     if lvl >= 3 and phase != "f0" and before != "f0" and not valid(conv, "f0"):
         errors.append("the gate f0 is not approved or no longer valid (under the rules 3 every gate checks it again)")
+    # 5.6 (C-1, D3): a G5 checks every earlier gate of its chain, not only the one just before it; the gates the two
+    # checks above already name are not named twice. A new G5 refuses; the recheck of an existing one warns, its rc
+    # unchanged (as DBG-3 does for an earlier seal, U-05755ee4a4ba).
+    done = {before} | ({"f0"} if lvl >= 3 else set())
+    for e in chain_errors(conv, label, lvl):
+        if not any(e.startswith(f"the gate {g} ") for g in done if g):
+            (warnings if verify else errors).append(e)
     if lvl >= 3 and amend:
         found = amendments(conv)
         for a in amendment_phases(conv):
@@ -2169,7 +2189,13 @@ def f4_output(folder_name: str) -> str:
 
 
 def _iso(s: str) -> float:
-    return datetime.datetime.fromisoformat(s).timestamp()
+    """The instant of an ISO time with its offset. 5.6 (C-3, D4 U-3c3987f0857b): a time without an offset raises
+    ValueError like a time that does not parse, so a caller that fails closed on one fails closed on the other; it is
+    never read in the host's time zone (the verdict would depend on TZ)."""
+    t = datetime.datetime.fromisoformat(s)
+    if t.tzinfo is None:
+        raise ValueError(f"{s!r}: a time without an offset")
+    return t.timestamp()
 
 
 def _tail_only(p: Path, s: dict) -> bool:
@@ -2271,7 +2297,10 @@ def _check_run(conv: Convening, label: str, lvl: int, rows: str, commit) -> list
     goes on as without rows (D-arch-3)."""
     try:
         K = _checks_module()
-    except Exception as e:
+    except KeyboardInterrupt:
+        raise
+    except BaseException as e:   # 5.6 (O9-5, INTERFACES §9): a changed checks.py raising SystemExit or another
+        # BaseException at load must not end the gate silently: the same GRAMMAR line; only ^C still aborts
         w = [f"checks: not run ({re.sub(r'[^A-Za-z]', '', type(e).__name__)[:40] or 'Error'})"]
         commit(w)
         return w
@@ -2294,7 +2323,7 @@ def gate(ns) -> None:
             ns.not_delivered = ",".join(rec.get("not_delivered") or [])
     lvl = max(level(conv), ns.rules or 1)
     nd = {r.strip() for r in (ns.not_delivered or "").split(",") if r.strip()}
-    errors, info = conditions(conv, label, nd, lvl)
+    errors, info = conditions(conv, label, nd, lvl, verify=rec is not None)   # 5.6 (C-1): a recheck warns on the chain
     errors = errors + cost_checks(conv, label, lvl)   # 5.4, C-3
     if rec is not None:
         if not valid(conv, label):

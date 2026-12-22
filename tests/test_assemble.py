@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test battery of H-042's brief assembler in the core (swarmer 5.5, rows X-1..X-4, lane L3a):
+"""Test battery of H-042's brief assembler in the core (swarmer 5.5, rows X-1..X-4, lane L3a; 5.6, row A-2, lane L8):
 python3 -I -B tests/test_assemble.py
 
 Installs the swarm from this source in a temporary folder and drives `<swarm>/convene.py` and
@@ -15,17 +15,24 @@ Installs the swarm from this source in a temporary folder and drives `<swarm>/co
 - X-4: a 200 000-deep JSON line and a 2-million-digit number, in SEALS.jsonl, in a gate and in MANIFEST.json, are a
   named refusal within 1 s (never exit 139, never a traceback), for convene's readers and for assemble's lock.
 - AT-042-6 (K-004, U-028d031017e2): the regressions of H-042's APPENDIX §E, in both ECC states (off: the convening
-  without a lock; on: an ECC pack and a lock bound by G0), as §E designs them:
+  without a lock and no extension enabled; on: the ECC extension enabled through the bridge, `extensions --add ecc`
+  (5.6, A-2), an ECC pack and a lock bound by G0), as §E designs them:
   R-close: `close-branch` on a branch whose briefs carry INPUTS.md (on) or not (off): every brief folder the engine
   wrote compares equal and is removed (TASK.md byte-equal; INPUTS.md and ASSEMBLY.json are derived views);
   R-jury: `jury.py count` on the same jury gives byte-equal output and outcome file in the two states;
-  R-check: `swarmer.py check` exits 0 and the role files' front-matter keys (name, description, model) are unchanged;
+  R-check: `swarmer.py check` exits 0 and the role files' front-matter keys (name, description, model) are unchanged,
+  their whole front matter byte-equal in the two states (5.6, A-2);
   R-ext: every extension manifest validates (extensions.validate, the interface the code has: the CLI has no `validate`
-  verb; `extensions` exits 0) and `extensions --add crossroads` then `--remove crossroads` leaves every project file
-  equal but the project config, whose one change is the key `extensions` (H-031's 198/199);
-  R-block: the assembler's share of the coordinator blocks (the lines of COORDINATOR_INSTRUCTIONS.md's blocks naming
-  assembl*, INPUTS.md or ecc_core) is at most 460 bytes in en and it, the same in both states;
-  R-agensi: nothing is written under the swarm folder (the package's file list): R-agensi.off, and x2.on.agensi (on).
+  verb; `extensions` exits 0), and validate names the problem of two planted manifests (an unknown key, a missing
+  document: the negative controls that give the check a bite of its own, 5.6, A-2); `extensions --add crossroads` then
+  `--remove crossroads` leaves every project file equal but the project config, whose one change is the key
+  `extensions` (H-031's 198/199);
+  R-block: the assembler's share of the coordinator text the generator copies into the skills (the lines naming
+  assembl*, INPUTS.md or ecc_core in COORDINATOR_INSTRUCTIONS.md's blocks and, 5.6, in the coordinator block of every
+  enabled extension) is at most 460 bytes in en and it, the same in both states;
+  R-agensi: nothing is written under the swarm folder (the package's file list): R-agensi.off; x2.on.agensi (the
+  select); R-agensi.on (5.6, A-2), measured directly: the swarm folder at the end of the on state equals the one the
+  ECC state began with, but for assemble's own pyc (X-3).
 Output: one line per check `<id> PASS|FAIL|ERROR|SKIP <detail>`; the last line
 `N/M checks passed; FAIL f, ERROR e, SKIP k` (INTERFACES §3). Exits with 1 if a check fails or errs.
 """
@@ -170,12 +177,17 @@ def main() -> int:
         check("R-agensi.off", tree(sw) == swarm_installed,
               f"{sorted({k for k, _ in set(tree(sw).items()) ^ set(swarm_installed.items())})[:4]} changed under swarm/")
         keys_off = r_check(root, sw, "off", None)
-        r_ext(root, sw, "off")
+        r_ext(root, sw, "off", base)
         jury_off = jury_count(root, sw, base / "jury")
         check("R-jury.off", jury_off[0] == 0 and bool(jury_off[2]), f"rc {jury_off[0]} {jury_off[1].strip()[:160]}")
-        block_off = block_bytes(sw)
+        block_off = block_bytes(sw, root)
 
-        # --- X-1 and X-2, ECC on ---
+        # --- X-1 and X-2, ECC on (5.6, A-2: the ECC state is entered for real, through the bridge) ---
+        rc, out, _ = run(sw / "engine" / "swarmer.py", "extensions", "--add", "ecc", cwd=root)
+        on_exts = json.loads((root / ".swarmer" / "config.json").read_text(encoding="utf-8")).get("extensions")
+        check("x2.on.ecc_enabled", rc == 0 and on_exts == ["ecc"],
+              f"extensions --add ecc rc {rc}; enabled {on_exts}; {out.strip()[-160:] if rc else ''}")
+        swarm_on = tree(sw)                                # the package as the ECC state begins (R-agensi.on)
         c = classic(root, sw, "on")
         rel = f".swarmer/{c.name}"
         (root / ".swarmer" / "ecc" / "packs").mkdir(parents=True)
@@ -284,15 +296,16 @@ def main() -> int:
         check("x1.verify_all", rc == 0 and "0 findings" in out, out.strip()[-300:])
         # AT-042-6, ECC on (the pack and the lock in place, the f3 briefs served)
         r_check(root, sw, "on", keys_off)
-        r_ext(root, sw, "on")
+        r_ext(root, sw, "on", base)
         jury_on = jury_count(root, sw, base / "jury")
         check("R-jury.on", jury_on[0] == 0 and jury_on == jury_off,
               f"rc {jury_on[0]}; stdout equal {jury_on[1] == jury_off[1]}, outcome equal {jury_on[2] == jury_off[2]}")
-        block_on = block_bytes(sw)
+        block_on = block_bytes(sw, root)
         for lang in ("en", "it"):
             check(f"R-block.{lang}", block_off.get(lang) is not None and block_off.get(lang) == block_on.get(lang)
                   and block_on[lang] <= 460, f"assembler lines in the coordinator blocks: off {block_off.get(lang)} B, "
-                                             f"on {block_on.get(lang)} B (budget 460)")
+                                             f"on {block_on.get(lang)} B (budget 460); blocks read: off "
+                                             f"{block_off.get('read')}, on {block_on.get('read')}")
 
         # --- X-4: the bombs, each answered within 1 s by a named refusal ---
         deep = "[" * 200000 + "]" * 200000
@@ -330,6 +343,14 @@ def main() -> int:
         # AT-042-6 R-close, last (it removes the briefs of H-001): off, then on
         for state, cv_ in (("off", c0), ("on", c)):
             r_close(sw, cv_, state)
+        # AT-042-6 R-agensi.on (5.6, A-2), last: every on step has run; the swarm folder is compared with itself as the
+        # ECC state began, directly (not through the select's window); X-3's pyc of assemble is the one exemption
+        now = tree(sw)
+        own_pyc = {str(q.relative_to(sw)) for q in (asm.parent / "__pycache__").glob("assemble.*.pyc")}
+        moved = sorted(k for k in set(now) | set(swarm_on)
+                       if now.get(k) != swarm_on.get(k) and not (k in own_pyc and k not in swarm_on))
+        check("R-agensi.on", not moved, f"{len(moved)} paths written, changed or removed under swarm/ in the on state "
+                                        f"{moved[:4]}")
     except Exception as e:  # noqa: BLE001
         import traceback
         check("suite", "error", f"{type(e).__name__}: {e} {traceback.format_exc()[-400:]}")
@@ -339,24 +360,29 @@ def main() -> int:
 
 
 def r_check(root: Path, sw: Path, state: str, keys_before):
-    """R-check: `swarmer.py check` exits 0; the role files keep the D7 front-matter keys, equal in both states."""
+    """R-check: `swarmer.py check` exits 0; the role files keep the D7 front-matter keys; on, every role file's front
+    matter is byte-equal to the off state's (`keys_before`: what the off call returned)."""
     rc, out, _ = run(sw / "engine" / "swarmer.py", "check", cwd=root)
-    keys = {}
+    keys, fronts = {}, {}
     for p in sorted((root / ".claude" / "agents").glob("*.md")):
         t = p.read_text(encoding="utf-8").split("\n")
         front = t[1:t.index("---", 1)] if t[:1] == ["---"] and "---" in t[1:] else []
         keys[p.name] = tuple(sorted(ln.split(":", 1)[0] for ln in front if ln and not ln.startswith((" ", "\t"))))
+        fronts[p.name] = tuple(front)
     bad = sorted(n for n, k in keys.items() if k != ("description", "model", "name"))
-    same = keys_before is None or keys == keys_before
-    check(f"R-check.{state}", rc == 0 and bool(keys) and not bad and same,
-          f"check rc {rc}; {len(keys)} role files, {len(bad)} with other keys {bad[:3]}; equal to off {same}; "
+    diff = [] if keys_before is None else sorted(n for n in set(fronts) | set(keys_before)
+                                                 if fronts.get(n) != keys_before.get(n))
+    check(f"R-check.{state}", rc == 0 and bool(keys) and not bad and not diff,
+          f"check rc {rc}; {len(keys)} role files, {len(bad)} with other keys {bad[:3]}; "
+          f"{'' if keys_before is None else f'{len(diff)} front matters differ from off {diff[:3]}; '}"
           f"{out.strip()[-160:] if rc else ''}")
-    return keys
+    return fronts
 
 
-def r_ext(root: Path, sw: Path, state: str):
-    """R-ext: every manifest validates and `extensions` exits 0; add then remove of crossroads changes no project file
-    but the key «extensions» of the project config."""
+def r_ext(root: Path, sw: Path, state: str, base: Path):
+    """R-ext: every manifest validates and `extensions` exits 0, and validate names the problem of two planted manifests
+    (5.6, A-2: an unknown key; a document missing in one language), so the check bites on its own and not only through
+    install; add then remove of crossroads changes no project file but the key «extensions» of the project config."""
     try:
         sys.path.insert(0, str(sw / "engine"))
         import extensions as E                             # noqa: E402
@@ -364,8 +390,19 @@ def r_ext(root: Path, sw: Path, state: str):
         for d in sorted(p for p in (sw / "extensions").iterdir() if p.is_dir()):
             probs += E.validate(sw, d, json.loads((d / "extension.json").read_text(encoding="utf-8")))
         rc, out, _ = run(sw / "engine" / "swarmer.py", "extensions", cwd=root)
-        check(f"R-ext.{state}.validate", rc == 0 and not probs and "crossroads" in out,
-              f"extensions rc {rc}; problems {probs[:3]}")
+        ctl = base / "r_ext_control"                       # outside the swarm and the project: never installed
+        shutil.rmtree(ctl, ignore_errors=True)
+        xd = ctl / "crossroads"
+        shutil.copytree(sw / "extensions" / "crossroads", xd, symlinks=True)
+        xm = json.loads((xd / "extension.json").read_text(encoding="utf-8"))
+        unknown = E.validate(sw, xd, dict(xm, zzz_planted=1))
+        (xd / "docs" / "it" / xm["documents"][0]).unlink()
+        missing = E.validate(sw, xd, xm)
+        shutil.rmtree(ctl, ignore_errors=True)
+        bite = any("zzz_planted" in x for x in unknown) and any(f"docs/it/{xm['documents'][0]}" in x for x in missing)
+        check(f"R-ext.{state}.validate", rc == 0 and not probs and "crossroads" in out and bite,
+              f"extensions rc {rc}; problems {probs[:3]}; planted: unknown key {unknown[:1]}, missing document "
+              f"{missing[:1]}")
     except Exception as e:  # noqa: BLE001
         check(f"R-ext.{state}.validate", "error", f"{type(e).__name__}: {e}")
     cfg = root / ".swarmer" / "config.json"
@@ -418,15 +455,22 @@ def jury_count(root: Path, sw: Path, j: Path):
     return p.returncode, p.stdout + p.stderr, o.read_bytes() if o.is_file() else b""
 
 
-def block_bytes(sw: Path) -> dict:
-    """R-block: per language, the bytes of the lines of COORDINATOR_INSTRUCTIONS.md's blocks that name the assembler."""
+def block_bytes(sw: Path, root: Path) -> dict:
+    """R-block: per language, the bytes of the lines that name the assembler in the coordinator text the generator copies
+    into the skills: COORDINATOR_INSTRUCTIONS.md's blocks and (5.6, A-2) the coordinator block of every extension the
+    project enables (generate.py's skill(): `x["coordinator"]` and each `e["coordinator"]`). out["read"]: the blocks."""
     sys.path.insert(0, str(sw / "engine"))
     import generate as G                                   # noqa: E402
-    out = {}
+    import extensions as E                                 # noqa: E402
+    mans = E.available(sw)
+    refs = [(x, mans[x]["coordinator"]) for x in E.enabled(root) if x in mans and mans[x].get("coordinator")]
+    out = {"read": ["COORDINATOR_INSTRUCTIONS.md"] + [f"{x}:{ref}" for x, ref in refs]}
     for lang in ("en", "it"):
         p = sw / "docs" / lang / "COORDINATOR_INSTRUCTIONS.md"
         if p.is_file():
-            out[lang] = sum(len(ln.encode("utf-8")) + 1 for b in G.blocks(p.read_text(encoding="utf-8")).values()
+            texts = list(G.blocks(p.read_text(encoding="utf-8")).values())
+            texts += [E.block(sw, x, lang, ref) for x, ref in refs]
+            out[lang] = sum(len(ln.encode("utf-8")) + 1 for b in texts
                             for ln in b.split("\n") if "assembl" in ln.lower() or "INPUTS.md" in ln or "ecc_core" in ln)
     return out
 
@@ -460,7 +504,8 @@ def cands_for(root: Path, name: str, pol: Path) -> Path:
     return p
 
 
-DECLARED_M = 47   # S5.4: the M this suite declares before it runs (round 2: +13, the R-* of AT-042-6); else a FAIL
+DECLARED_M = 49   # S5.4: the M this suite declares before it runs (round 2: +13, the R-* of AT-042-6; 5.6, A-2: +2,
+#                 x2.on.ecc_enabled and R-agensi.on); else a FAIL
 
 
 def finish() -> int:

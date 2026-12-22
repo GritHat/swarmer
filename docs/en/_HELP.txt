@@ -36,6 +36,12 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
                                --as-of: only the sources first sealed by T
   merge-arbiter CONVENING H    the arbiter's folder in two spellings into one (convene.py merge-arbiter); refuses on a
                                collision
+  owner setup|uninstall [--dry-run] | launch | import | approve U-… | page U-…  the owner side of the agent user
+                               (docs/en/OWNER.md): the setup plan and its one root step, the daily launch, the
+                               import as one commit of yours, the approval of a record at your terminal
+
+The brief assembler (5.6) is not a swarmer.sh command: python3 -I -B swarmer/engine/ecc_core/assemble.py
+  lock|verify-brief|check-launch|verify …, before G0 for lock; see PIPELINE.md §«ASSEMBLY».
 
 Abbreviated options are not accepted: write them in full. The Italian names of the commands and options
 (installa, aggiorna, --cartella, …) work in every installation.

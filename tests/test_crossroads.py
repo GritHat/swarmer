@@ -48,6 +48,14 @@ for _k in [k for k in os.environ if k.startswith(("SWARMER_", "SCIAME_"))]:
 import backtrack as A  # noqa: E402
 import compat as C  # noqa: E402
 import crossroads as X  # noqa: E402
+# S6.4 (K-007): the crossroads owner reader reads an absent fixture store in this process, never <base>/<user>/owner of the host
+_XO_TMP = tempfile.mkdtemp(prefix="xo-absent-")
+import atexit as _atexit, shutil as _shutil  # noqa: E401,E402
+_atexit.register(_shutil.rmtree, _XO_TMP, True)
+if X.owner_module() is not None:
+    X.owner_module().OWNER_BASE = os.path.join(_XO_TMP, "absent")
+    X.owner_module().OWNER_DIR = os.path.join(_XO_TMP, "absent", "user", "owner")
+_XO_BASE = os.path.join(_XO_TMP, "absent")   # S6.4 (K-007, children): every child of this suite reads it (tests/_ownerboot.py)
 import extensions as E  # noqa: E402
 import hunksha as HS  # noqa: E402
 import jury as J  # noqa: E402
@@ -67,13 +75,14 @@ def check(name, ok, detail=""):
 
 # --- running things ---
 def clean_env(**extra):
-    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))})   # 5.5 (I3)
+    e = PY.env({k: v for k, v in os.environ.items() if not k.startswith(("SWARMER_", "SCIAME_"))},   # 5.5 (I3)
+               owner_base=_XO_BASE)   # S6.4 (K-007): `python3` of `bash swarmer.sh` runs through the test-only boot
     e.update(extra)
     return e
 
 
 def py(*arg, cwd=None):
-    p = subprocess.run([sys.executable, "-I", "-B", *map(str, arg)], capture_output=True, text=True,
+    p = subprocess.run([*PY.boot(_XO_BASE), *map(str, arg)], capture_output=True, text=True,   # S6.4 (K-007)
                        stdin=subprocess.DEVNULL, env=clean_env(), cwd=cwd)
     return p.returncode, p.stdout + p.stderr
 
@@ -288,7 +297,7 @@ def group_extensions(base):
     check("extensions: install en (claude + shared targets)", rc == 0, out)
     sh = p / "swarmer" / "swarmer.sh"
     rc, out = bash(sh, "extensions")
-    check("extensions: the listing names crossroads 1.1, none enabled", rc == 0 and "crossroads 1.1" in out, out)
+    check("extensions: the listing names crossroads 1.2, none enabled", rc == 0 and "crossroads 1.2" in out, out)
     rc, out = bash(sh, "crossroads", "derive")
     check("extensions: a disabled extension's command is an error that says how to enable it",
           rc == 1 and "extensions --add crossroads" in out and "Traceback" not in out, out)
