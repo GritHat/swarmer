@@ -204,20 +204,32 @@ def _two_arbiters(c, collide):
     for nm, val in (("09-arbitro", "refuted"), ("09-arbiter", "verified")):
         (h / nm).mkdir(parents=True)
         (h / nm / "VERDICT.md").write_text(f"# Verdict (E-4)\n\nCorrectness: {val}\n", encoding="utf-8")
-    if collide:   # REVISION A4 case 2: the workspace already holds a 09-arbiter
-        w = h / "09-arbitro/work/09-arbiter"
+    if collide:   # REVISION A4 case 2: the workspace of the folder that stays already holds the other one. 6.0 (N-3): in a
+        # convening with the marker 09-arbiter stays, in one without it (born on 5.x, or an older tree) 09-arbitro
+        marked = json.loads((c / "MANIFEST.json").read_text(encoding="utf-8")).get("ids") == 2
+        w = h / ("09-arbiter/work/09-arbitro" if marked else "09-arbitro/work/09-arbiter")
         w.mkdir(parents=True)
         (w / "NOTE.md").write_text("earlier move\n", encoding="utf-8")
     return h
 
 
 def t_e4_collision(base):
+    """6.0: the same check on the convening as it is born (marked) and on the same one without the marker (as 5.x writes it):
+    a collision is refused in both, by its own message, 0 files changed."""
     c, cli = convening(base, "e4c")
-    h = _two_arbiters(c, True)
-    b = snap(c)
-    rc, out, _ = run(base, cli, "merge-arbiter", c, "H-001")
-    ch = changed(b, snap(c))
-    return verdict(rc == 1 and "09-arbiter" in out and not ch, f"rc {rc}, {len(ch)} changed {ch[:3]} | {out[-160:]}")
+    got = []
+    for unmark in (False, True):
+        if unmark:
+            shutil.rmtree(str(c / "f4"))
+            m = json.loads((c / "MANIFEST.json").read_text(encoding="utf-8"))
+            m.pop("ids", None)
+            m["gate_rules"] = 3
+            (c / "MANIFEST.json").write_text(json.dumps(m), encoding="utf-8")
+        _two_arbiters(c, True)
+        b = snap(c)
+        rc, out, _ = run(base, cli, "merge-arbiter", c, "H-001")
+        got.append((rc, "09-arbiter" in out and "09-arbitro" in out and ": collision: " in out, changed(b, snap(c))[:3], out[-120:]))
+    return verdict(all(g[:3] == (1, True, []) for g in got), f"{got}")
 
 
 def t_e4_first(base):

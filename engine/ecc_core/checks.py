@@ -1918,7 +1918,7 @@ def replay(rows: list[dict], lab: str, exclude: tuple = (), k: int | None = None
 
 # ---- R2-MF2: the certificate, the lifecycle of the record, the rests_on set (R2-MF7) ----
 CERT_FORMAT = "swarmer-checkcert/1"
-OWNER_CHANNEL = None   # R2-MF2 (U-b96c56db6828): until crossroads' user-only channel U-2 exists, owner records fail closed
+OWNER_CHANNEL = None   # R2-MF2 (U-b96c56db6828): an owner record that crossroads' owner store does not vouch for fails closed
 # R12-4 (K-047, AMENDMENT_8): OWNER_CHANNEL stays None, a harness hook only; owner_channel() reads the U-2 channel of
 # crossroads 1.1 (owner.py, installed beside the engine) and gives a record id only for a record that passed through it
 U2_PATHS = ("../../extensions/crossroads/engine/owner.py",)   # 5.5: from engine/ecc_core/;   # R13-5 (U3): the shipped place only; no engine/u2/ fallback
@@ -2316,7 +2316,7 @@ def cert(rows: list[dict], lab: str, out_dir: str, conv: str, created: str, k: i
     """R2-MF2 (K-049-2, AT-049-7): one CHECKCERT.json per lane row, at OUT/<conv>@<created>/checks/<id>/, holding the
     row, the replay split at the bound `since`, the frozen lane list (F-A8), the lifecycle of the record, the rests_on
     set and the admission. `admitted` is true only when the row is admissible, its record is live, and an owner
-    channel exists: today OWNER_CHANNEL is None, so every certificate says admitted false (fail closed)."""
+    channel vouches for it (owner_bytes; OWNER_CHANNEL is None but in a harness), else false (fail closed)."""
     if not conv or not re.fullmatch(r"[0-9]{8}-[0-9]{4}-[a-z0-9-]{1,80}", conv, re.ASCII):
         raise Refused("cert: convening name refused")
     if not _iso(created):   # R3-o2
@@ -3093,10 +3093,13 @@ def _warnings1(E, conv, label: str, rows_path: str) -> tuple:
 def _log(E, conv, label: str, items: list, not_run) -> bool:
     """R2-MF8 (K-049-12, AT-049-7): an approved gate appends one chained line to <state>/checks/FIRES.jsonl and seals
     the log in the convening's SEALS.jsonl. 5.5 (K-117, D1 (a)): a failure prints one GRAMMAR line, «checks: not logged
-    (<Word>)», and logs nothing: bytes this step appended to the log are cut back."""
+    (<Word>)», and logs nothing: bytes this step appended to the log are cut back.
+    6.0 (B4c, O9-6): the log's chain is anchored by the seal rows of the convenings inside the state folder (seal_files),
+    so a convening that lies elsewhere logs no fire: one line «checks: not logged (Outside)», 0 bytes written."""
     global DEADLINE
     st = state_dir(str(E.root_dir()))
-    if st is None:
+    if st is None or os.path.realpath(conv.folder.parent) != os.path.realpath(st):
+        print(E.T("gate_warning", text="checks: not logged (Outside)"))
         return False
     p = os.path.join(st, "checks", "FIRES.jsonl")
     try:

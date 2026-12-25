@@ -1,11 +1,11 @@
-# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.2
+# FORMATI_INCROCI: i formati condivisi di sciame-incroci 1.3
 
 Questo documento è il contratto tra incroci e chiunque lo usi (compresa la prossima estensione). §1–§6 traducono il
 testo sigillato dei formati della convocazione crossroads-r2 (fetta 1); il testo che fa fede è quello inglese,
 `CROSSROADS_FORMATS.md`, riportato parola per parola. I percorsi citati (`f4/…`, `work/…`) sono l'archivio di progetto
 di quelle convocazioni, lasciati come furono scritti. §7 è l'interfaccia per chi consuma, §8 il glossario, §9 i corpi
 dei tre record, §10 l'emendamento F, che cambia §3 dove lo dice ed è l'unico testo a farlo. Dove §1–§6 e §10 non
-concordano vale §10. §11 (1.1) cambia i nodi valore `who:` di §2 e la lettura delle sorgenti, e nient'altro; §12 (1.2) il grado di AUTHORITY owner e user, e le chiavi dei record di §9 che nomina. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
+concordano vale §10. §11 (1.1) cambia i nodi valore `who:` di §2 e la lettura delle sorgenti, e nient'altro; §12 (1.2) il grado di AUTHORITY owner e user, e le chiavi dei record di §9 che nomina; §13 (1.3) le sigle di §11 e le sorgenti lette. Il deposito è `<stato>/crossroads/` (in italiano `<stato>/incroci/`), dove `<stato>` è
 `.swarmer/` del progetto (in italiano `.sciame/`); i nomi al suo interno sono canonici in ogni lingua (per esempio
 `crossroads/view/graph.jsonl` è `.sciame/incroci/view/graph.jsonl` in un'installazione italiana).
 
@@ -257,7 +257,7 @@ prova di `tests/test_crossroads.py` che la controlla.
 ## 11. incroci 1.1 (sciame >=5.4)
 - **X-1, `who:` attraverso R.** Un nodo valore `who:<ruolo>` porta l'id canonico del ruolo: `<ruolo>` passa per
   `resolver.canon("role", …)` del motore (sciame 5.4), così un id precedente dà l'id che il database scrive
-  (`who:arbiter` e `who:arbitro` sono un solo nodo, `who:arbitro`). Un token che R non conosce (`user`, `coordinator`,
+  (`who:arbiter` e `who:arbitro` sono un solo nodo; quale dei due sia l'id del database: §13). Un token che R non conosce (`user`, `coordinator`,
   un ruolo locale) e un id di nucleo usato come ruolo restano come scritti. Vale per ogni `by` (triage, selezione,
   giuria, record U e N) e per ogni token `who:` delle evidenze. I record non vengono mai riscritti: l'id canonico esiste
   solo nella vista.
@@ -279,3 +279,17 @@ prova di `tests/test_crossroads.py` che la controlla.
 - **T9, chi scrive.** `decidi` senza `--autorita` scrive `AUTHORITY user`. Dove la base del proprietario esiste e questo
   uid non ha una cartella del proprietario (`<base>/<utente>/owner`), `decidi` rifiuta AUTHORITY `owner` e `user` (uscita 1, nulla scritto).
 - **O-10 (K-057).** `ADMITS`, `RECOVERY` e il rifiuto del NUL di §9.
+
+## 13. incroci 1.3 (sciame >=6.0)
+- **Le sigle.** Il database di sciame 6.0 scrive sigle inglesi per i ruoli, quindi il nodo unico di §11 è `who:arbiter`. La
+  stessa regola vale ora per l'arco `delegated_by` di `AUTHORITY delegated:who:<ruolo>` e per l'evidenza che una nota
+  aggiunge. I nomi di file dentro un riferimento sono percorsi, non sigle: `…/09-arbitro/VERDICT.md` resta come scritto.
+- **La chiave marcatore** (sostituisce il terzo punto di §11). Un MANIFEST(O).json o jury.json/giuria.json si legge quando
+  non ha la chiave marcatore, o ha `ids` (in italiano `sigle`) 1 o 2; ogni altro valore è rifiutato (SOURCE-ERROR, nessun
+  nodo). Un OUTCOME/ESITO json con la chiave resta rifiutato.
+- **I gate.** L'evidenza della selezione si legge da GATE_f2.json con qualunque regola, la 4 compresa; un file che il gate
+  lega attraverso un collegamento simbolico si cita con lo sha12 della destinazione.
+- **Chi scrive.** `decidi` e `nota` scrivono `BY`, i token `who:` di `EVIDENCE` e `AUTHORITY delegated:who:<ruolo>` con l'id
+  del database (`resolver.typed`: un id precedente è accettato, con una nota su stderr); ogni altro token resta come
+  scritto. I byte, e quindi l'id del record, sono diversi da quelli che la 1.2 dà per un id precedente. Nessun record è riscritto.
+- **La vista.** `view/SOURCE` copre anche la versione di incroci. `mostra` di un id sconosciuto non scrive nulla.

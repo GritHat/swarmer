@@ -1,6 +1,6 @@
-# sciame-incroci 1.0: le decisioni del progetto come grafo, e la strada per tornare indietro
+# sciame-incroci 1.3: le decisioni del progetto come grafo, e la strada per tornare indietro
 
-incroci (in inglese crossroads) è un'estensione dello sciame (5.2 o successiva). Registra le decisioni dell'utente,
+incroci (in inglese crossroads) è un'estensione dello sciame (6.0 o successiva). Registra le decisioni dell'utente,
 dello sciame (triage, selezione) e delle giurie come un grafo navigabile, con le opzioni scartate e le ragioni, la
 motivazione, l'impatto, le evidenze e le dipendenze. Lega ogni decisione ai commit che la realizzano, un'area per
 commit. Quando il progetto è bloccato, trova la decisione a monte D, ne dà la sintesi in pagine limitate e pianifica
@@ -27,7 +27,8 @@ del deposito restano quelli canonici in ogni lingua: sono un formato di dati, co
 
 ## I comandi
 `bash sciame/sciame.sh incroci <comando>` (in inglese `crossroads`). Codici d'uscita: 0 ok, 1 errore o blocco,
-2 rilievi, piano scaduto o prova a vuoto. I comandi che leggono la vista la derivano di nuovo prima, se manca o è scaduta.
+2 rilievi, piano scaduto o prova a vuoto. I comandi che leggono la vista la derivano di nuovo prima, se manca o è scaduta;
+`mostra` di un id sconosciuto non scrive nulla.
 
 | comando | inglese | fa |
 |---|---|---|
@@ -112,6 +113,13 @@ sono rifiutati `--autorita owner` e `user`, e il valore predefinito: uscita 1, n
 ordinate e distinte, solo con `--autorita owner`: i controlli di sciame le leggono sulla copia dell'archivio del
 proprietario. Un record che contiene un NUL è INVALID-RECORD. I record scritti dalla 1.1 si leggono come prima; nulla
 viene riscritto.
+
+## Le sigle dei ruoli (1.3, sciame >=6.0)
+La vista nomina un ruolo con la sigla del database di sciame, inglese dalla 6.0: una convocazione, una giuria o un record
+che dice `arbitro` e uno che dice `arbiter` danno un solo nodo, `who:arbiter`. `decidi` e `nota` scrivono quella sigla per
+`--by`, per i riferimenti `who:` di `--evidenza` e per `--autorita delegated:who:<ruolo>`; una sigla della 5.x si può
+ancora scrivere, e il comando lo segnala. Perciò lo stesso comando con `--by arbitro` dà un id di record diverso da quello
+della 1.2. I record esistenti non vengono mai riscritti.
 
 ## Limiti
 - **Merge:** un merge nell'intervallo è un arresto (NONLINEAR). I commit di merge sono saltati dalla scansione dei

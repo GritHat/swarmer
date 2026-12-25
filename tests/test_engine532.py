@@ -304,10 +304,10 @@ def converse(lab: Lab) -> None:
 
 def version():
     plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    check("version: plugin.json is 5.6.1", plugin.get("version") == "5.6.1", plugin.get("version"))
+    check("version: plugin.json is 6.0.0", plugin.get("version") == "6.0.0", plugin.get("version"))
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
         heads = re.findall(r"^## (\S+)", (SOURCE / name).read_text(encoding="utf-8"), re.M)
-        check(f"version: {name} opens with 5.6.1, then 5.6.0", heads[:2] == ["5.6.1", "5.6.0"], heads[:3])
+        check(f"version: {name} opens with 6.0.0, then 5.6.1", heads[:2] == ["6.0.0", "5.6.1"], heads[:3])
 
 
 PER_INTERPRETER = 86   # the checks of one_interpreter() for one interpreter (S5.4: declared, so M is fixed in advance)

@@ -18,7 +18,7 @@ the lock and the blobs alone; `verify` (A06) rebuilds every emitted pair byte fo
 through one chain of directory fds with O_NOFOLLOW. f4 changes are marked with the countercheck or defect they answer;
 round-2 changes with the must-fix (MF1-MF7, VERDICT §5) or acceptance test (AT-042-n, JT-n, FMT-n) they answer.
 Round 2: the escape table is frozen (Unicode 13.0.0, ESC_RANGES; MF1), an unknown crossroads code is HARD (MF2), owner
-records admit only with a user-only channel attestation, so today they fail closed (U-b96c56db6828; AT-042-3), every
+records admit only with a user-only channel attestation (U-b96c56db6828; AT-042-3; 6.0: crossroads' owner store), every
 state and store name comes from `names` (AT-042-9), `verify_brief` + `check_launch` (MF5), withdrawals after the lock
 remove only (MF5), JSON is written with allow_nan=False and a named field (FMT-2).
 f4_5 (round 9 of f4, AMENDMENT_10): K-058, every engine gate name is read (`-` allowed, re.ASCII) up to GATE_CAP, and an
@@ -637,7 +637,7 @@ _MFIELDS = {("version",): ("version", "versione"), ("name",): ("name", "nome"),
             ("f1",): ("f1", "f1"), ("f1", "*"): ("*", "*"), ("f1", "*", "folder"): ("folder", "cartella"),
             ("f1", "*", "lane"): ("lane", "corsia"), ("f1", "*", "role"): ("role", "ruolo"),
             ("selected",): ("selected", "selezionate"), ("radical",): ("radical", "radicale"),
-            ("map",): ("map", "mappa"), ("gate_rules",): ("gate_rules", "regole_cancelli"),
+            ("map",): ("map", "mappa"), ("gate_rules",): ("gate_rules", "regole_cancelli"), ("ids",): ("ids", "sigle"),
             ("radical_funded",): ("radical_funded", "radicale_finanziato"), ("fan_out",): ("fan_out", "ventaglio"),
             ("fan_out", "n"): ("n", "n"), ("fan_out", "form"): ("form", "forma"), ("fan_out", "rule"): ("rule", "regola")}
 _MKEYMAPS = {("f1", "*"): [("agent-", "agente-")]}
@@ -1044,21 +1044,113 @@ def records_digest(root: str, names: dict = NAMES) -> str:
     return H("".join(rows).encode())
 
 
-NO_CHANNEL = ("owner records fail closed: the lock reads no owner channel in 5.6; crossroads 1.2's owner store exists, "
-              "the lock gets no attestation from it (U-b96c56db6828, U-a3d412cadc9e)")
+NO_CHANNEL = ("owner records fail closed: the lock has no attestation from the owner store of crossroads 1.2 and later "
+              "(U-b96c56db6828, U-a3d412cadc9e)")
+CHECKS = "checks.py"
+_CHECKS: list = []       # [module]: checks.py is compiled once per process, from the bytes its MANIFEST.tsv row pins
+
+
+def _checks():
+    """6.0 (LOCK): engine/ecc_core/checks.py, the one reader of the owner channel (its owner_bytes loads crossroads'
+    owner.py through its own pin). The bytes that run are the bytes hashed against the pinned MANIFEST.tsv; Refused when
+    they differ or the module does not load (Python below 3.10). A module of its own: never convene's `checks`."""
+    if _CHECKS:
+        return _CHECKS[0]
+    try:
+        with open(os.path.join(_ENG, ENGINE_MANIFEST), "rb") as f:
+            mb = f.read()
+        with open(os.path.join(_ENG, CHECKS), "rb") as f:
+            src = f.read()
+    except OSError as e:
+        raise Refused(f"{CHECKS}: {e.strerror or e}")
+    row = f"{CHECKS}\t{len(src)}\t{H(src)}"
+    if H(mb) != ENGINE_MANIFEST_SHA256 or row not in mb.decode("utf-8", "replace").split("\n"):
+        raise Refused(f"engine-unpinned: {CHECKS} is not the one the pinned {ENGINE_MANIFEST} lists")
+    m = type(sys)("swarmer_ecc_checks")
+    m.__file__ = os.path.join(_ENG, CHECKS)
+    try:
+        exec(compile(src, m.__file__, "exec", dont_inherit=True), m.__dict__)
+    except Exception as e:  # noqa: BLE001  its FloorError below 3.10 included: fail closed, and say why
+        raise Refused(f"{CHECKS} does not load: {e}")
+    _CHECKS.append(m)
+    return m
+
+
+def owner_channel(root: str, names: dict = NAMES, only: "set | None" = None) -> "tuple[dict | None, str]":
+    """6.0 (LOCK, U-a3d412cadc9e): record id → sha256 of the bytes the owner store vouches for (checks.owner_bytes), for
+    the user records of the project's store (`only`: these ids alone); no bytes, no entry. (None, why) when the store
+    as a whole gives nothing: no store this uid can read, an unpinned checks.py or owner.py, Python below 3.10.
+    Nothing outside the engine names the store: no option, no environment variable, no file of the project. A record
+    that another vouched record supersedes has no entry, also when the project no longer holds the second one.
+    An agent's uid has no store, so there every admission is withheld."""
+    dirs, ambiguous = store_dirs(root, names)
+    ids = sorted({fn[:-3] for rd in dirs for fn in _listdir(root, rd) if re.fullmatch(r"U-[0-9a-f]{12}\.md", fn, re.ASCII)
+                  and (only is None or fn[:-3] in only)})
+    if not ids:
+        return {}, "ok"
+    if ambiguous:
+        return None, f"crossroads store is ambiguous ({ambiguous})"
+    try:
+        K = _checks()
+        own = K._owner_dir()
+        if not own or not os.path.isdir(own):
+            return None, "this uid has no owner store"
+        mod = K._u2()
+        if mod is None or getattr(mod, "REFUSED", None):
+            return None, str(K.U2_LOAD_ERROR)
+        gone = set()
+        for fn in sorted(os.listdir(os.path.join(own, "records"))):
+            b = K._approved_copy(fn[:-3]) if fn.endswith(".md") else None
+            f = parse_record(b.decode("utf-8", "replace")) if b is not None else {}
+            gone |= {x for k in K.SUPERSEDE_KEYS for v in f.get(k, []) for x in v.split()}
+        state = os.path.join(root, state_dir(root, names))
+        got = {rid: K.owner_bytes(state, rid) for rid in ids if rid not in gone}
+    except Refused as e:
+        return None, str(e)
+    except Exception as e:  # noqa: BLE001  an unreadable store or a changed interface: fail closed, and say why
+        return None, f"the owner store cannot be read ({type(e).__name__})"
+    return {rid: H(b) for rid, b in got.items() if b is not None}, "ok"
+
+
+def readmitted(root: str, rows: "list[dict]") -> "list[bool]":
+    """6.0 (LOCK): ASSEMBLY_LOCK.json is a plain file, so an admission written in it is a claim. For each row, whether it
+    holds now: the owner channel vouches for `admitted_by`, whose project file has those very bytes and cites `cert`,
+    and that certificate admits the row's sha256 (as instructions, for a `served` row). Asked at every build."""
+    ids = {s["admitted_by"] for s in rows if isinstance(s.get("admitted_by"), str)}
+    channel = owner_channel(root, NAMES, ids)[0] if ids else {}
+    if not channel:
+        return [False] * len(rows)
+    recs, anc = {}, anchors(root, NAMES)
+    for rd in store_dirs(root, NAMES)[0]:
+        for rid, sh in channel.items():
+            try:
+                _, b = safe_read(root, f"{rd}/{rid}.md")
+            except Refused:
+                continue
+            f = parse_record(b.decode("utf-8"))
+            if H(b) == sh and is_owner(f):
+                recs[rid] = " ".join(f.get("EVIDENCE", [])).split()
+    out = []
+    for s in rows:
+        rid, ev = s.get("admitted_by"), s.get("cert")
+        ok = isinstance(rid, str) and isinstance(ev, str) and ev in recs.get(rid, [])
+        cert, csha, _ = check_cert(root, ev, anc) if ok else (None, None, "")
+        out.append(bool(cert) and csha == s.get("cert_sha256") and s["sha256"] in cert["admits"] and
+                   (s["status"] == "data" or cert.get("section") == "instructions"))
+    return out
 
 
 def owner_admissions(root: str, policy: dict, findings_text: "str | None", findings_rc: "int | None" = None,
                      digest: "str | None" = None, names: dict = NAMES, channel: "dict | None" = None,
-                     report: "list | None" = None) -> "tuple[dict, list, str]":
+                     report: "list | None" = None, why_none: str = "") -> "tuple[dict, list, str]":
     """item sha256 → (record id, cert ref, section, cert sha256) for every live owner record whose EVIDENCE cites a
     valid CERT.json admitting it; the live owner records (id, path, sha256, bytes); and the admission state («ok» or
     the reason every admission is withheld).
     AT-042-3 (K-042-1, U-b96c56db6828): `crossroads decide` defaults to BY user, AUTHORITY owner, so a record written by
     an agent is byte-identical to the user's. A record admits only when `channel` (record id → sha256, attested by the
-    user-only channel) names it with its exact sha256. channel None (5.6: crossroads 1.2's owner store exists, but the
-    lock reads none of it, and the CLI has no option to pass one, U-a3d412cadc9e) withholds every admission; `report` gets one (id, state) per owner
-    record, which the lock prints for G0."""
+    user-only channel) names it with its exact sha256. channel None withholds every admission: the caller has none, or
+    owner_channel() gave none and `why_none` is its reason. `report` gets one (id, state) per owner record, which the lock
+    prints for G0."""
     recs, superseded, unreadable = {}, set(), []
     dirs, ambiguous = store_dirs(root, names)
     for rd in dirs:
@@ -1079,7 +1171,7 @@ def owner_admissions(root: str, policy: dict, findings_text: "str | None", findi
     if state == "ok" and ambiguous:
         bad, state = None, f"crossroads store is ambiguous ({ambiguous})"
     if state == "ok" and channel is None and "no_channel_ok" not in MUT:
-        bad, state = None, NO_CHANNEL
+        bad, state = None, NO_CHANNEL + (f": {why_none}" if why_none else "")
     if state == "ok" and unreadable:
         bad, state = None, f"records folder holds an unreadable record ({unreadable[0]})"
     if state == "ok" and "exit_code_only" not in MUT and digest != records_digest(root, names):
@@ -1205,7 +1297,8 @@ def cited_records(root: str, conv: str, names: dict = NAMES) -> set:
 # --- lock: before G0 ---
 def lock(root: str, conv: str, policy_rel: str, candidates: "list[dict]", findings_text: "str | None",
          findings_rc: "int | None" = None, records_digest_: "str | None" = None, lang: str = "en",
-         names: "dict | None" = None, channel: "dict | None" = None, engine: "str | None" = None) -> dict:
+         names: "dict | None" = None, channel: "dict | None" = None, engine: "str | None" = None,
+         why_none: str = "") -> dict:
     """candidates: [{path, roles: [..] | ["*"], phases: [..] | ["*"]}] (from the extensions' provides lists).
     Writes <conv>/f0/ASSEMBLY_LOCK.json and <conv>/f0/blobs/<sha256>; returns the lock with its admissions."""
     names = dict(NAMES, **(names or {}))
@@ -1221,7 +1314,7 @@ def lock(root: str, conv: str, policy_rel: str, candidates: "list[dict]", findin
         prev = set()
     report: list = []
     adm, live, adm_state = owner_admissions(root, policy, findings_text, findings_rc, records_digest_, names, channel,
-                                            report)
+                                            report, why_none)
     seal_cache: dict = {}
     rroot = os.path.realpath(root)
     cap_all = max_cap(policy)
@@ -1395,6 +1488,9 @@ def build(root: str, lk: dict, brief: str, role: str, phase: str, lang: "str | N
     conv = lk["convening"]
     blobs = f"{conv}/f0/blobs"
     rows = []
+    # 6.0 (LOCK): only an L pointer is served without an admission; any other text needs one that holds now
+    claims = [s for s in lk["sources"] if s["status"] == "served" or s["status"] == "data" and s["render"] != "pointer"]
+    unheld = [s for s, ok in zip(claims, readmitted(root, claims)) if not ok and "lock_trusted" not in MUT]
     for s in lk["sources"]:
         r = dict(s)
         inscope = ("*" in s["scope"]["roles"] or role in s["scope"]["roles"]) and \
@@ -1406,6 +1502,8 @@ def build(root: str, lk: dict, brief: str, role: str, phase: str, lang: "str | N
                 s["status"] == "data" and s["render"] == "pointer" and withdrawn and _record(s) in withdrawn \
                 and "no_withdraw" not in MUT:              # a superseded record is no longer pointed to either
             r.update(status="refused", reason="withdrawn after the lock (SUPERSEDES or an unreadable record)")
+        elif any(s is x for x in unheld):
+            r.update(status="refused", reason="the owner channel does not vouch for this admission now")
         if r["status"] in ("served", "data"):
             if s["render"] == "pointer":
                 r["text"] = f"decision {_record(s)} ({blobs}/{s['sha256']})\n"
@@ -1684,7 +1782,7 @@ def _argnames(path: str) -> dict:
 # (K71-SELF), and README.md, which holds the pin and so cannot be hashed by a file the pin hashes, by name only. Its own
 # sha256 is this constant, so the list cannot change without changing assemble.py. gen_manifest.py writes both.
 ENGINE_MANIFEST = "MANIFEST.tsv"   # 5.5 (K-081): the core folder engine/ecc_core/
-ENGINE_MANIFEST_SHA256 = "d4a2ea75fb4556e9663af5bf25d046db9a537dc1767d8007061df3d575689d5b"   # 5.5: sha256 of MANIFEST.tsv
+ENGINE_MANIFEST_SHA256 = "729c1737b0eb23c050720483c25fa159af1c9805a5a9b3cad6f936c80d718c65"   # sha256 of MANIFEST.tsv
 
 
 def _pyc_header_ok(b: bytes, src: bytes) -> bool:
@@ -1798,7 +1896,7 @@ def unpinned(root=None) -> "list[str]":
         if w is None or not stat.S_ISREG(st.st_mode) or w == ("pyc", "-"):   # f4_8: a file named __pycache__ is a hit
             hits.append(q)
             continue
-        if w[1] == "-":                                    # assemble.py, README.md: by name only
+        if w[1] == "-":                                    # assemble.py: by name only
             continue
         if str(st.st_size) != w[0]:
             hits.append(q)
@@ -1813,8 +1911,8 @@ def unpinned(root=None) -> "list[str]":
             continue
         if hashlib.sha256(b).hexdigest() != w[1] and "size_only" not in MUT:
             hits.append(q)
-    # 5.5 (K-081, L3a/L3b): a row listed by name only («-») may be absent (checks.py is another lane's file and the
-    # 3.8/3.9 floor of checks.py is its own); a missing file cannot run in place of the pinned source
+    # 5.5 (K-081): a row listed by name only («-») may be absent. 6.0: checks.py has its size and sha256, since the lock
+    # takes the owner channel from it, so a changed or missing checks.py is a hit
     hits += [os.path.join(root, q) for q in sorted(set(want) - seen) if want[q] != ("pyc", "-") and want[q][1] != "-"]
     return sorted(hits)
 
@@ -1927,8 +2025,9 @@ def main(argv=None, ctx=None) -> int:
                     raise Refused(f"candidates line {n}: not path<TAB>roles<TAB>phases (FMT-3)")
                 cands.append({"path": f[0], "roles": f[1].split(","), "phases": f[2].split(",")})
             ft = _argtext(ns.findings, "--findings") if ns.findings else None
+            channel, why = owner_channel(ns.root, names)   # 6.0 (LOCK): never from the command line or the environment
             lk = lock(ns.root, ns.conv, ns.policy, cands, ft, ns.findings_rc, ns.records_digest, ns.lang, names,
-                      engine=ns.engine)
+                      channel, ns.engine, "" if channel is not None else why)
             rep_ = lk.pop("_report")
             for rid, p, sh, why in rep_["owners"]:         # AT-042-3: every owner record, with its state, for G0
                 print(f"owner\t{rid}\t{p}\t{sh[:12]}\t{why}")

@@ -201,14 +201,14 @@ class Swarm:
         p = c / self.N("MANIFEST.json")
         m = json.loads(p.read_text(encoding="utf-8"))
         key = "regole_cancelli" if self.it else "gate_rules"
-        assert m.get(key) == 3, f"a new convening is born with the rules 3: {m.get(key)}"
-        if rules == 3:
-            return
+        assert m.get(key) == 4, f"a new convening is born with the rules 4: {m.get(key)}"
         if rules == 1:
             m.pop(key)
         else:
             m[key] = rules
         p.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        if rules >= 3:
+            return
         # a convening born before 5.3 has no brief of the sentinel of f2
         shutil.rmtree(c / "f2" / self.N("00-sentinel"), ignore_errors=True)
 
@@ -290,7 +290,7 @@ class Swarm:
         triage_p = f2 / self.N("03-triage") / self.N("TRIAGE.md")
         triage_p.write_text("".join(f"{h} TEST\n" for h in triage), encoding="utf-8")
         assert self.run("seal", c, triage_p)[0] == 0
-        sig = f2 / self.N("02-signatures") / "logico.md"
+        sig = f2 / self.N("02-signatures") / "logician.md"
         sig.write_text("faithful\n", encoding="utf-8")
         os.utime(sig, (1, 1))
         (f2 / self.N("04-tournament") / self.N("TOURNAMENT.md")).write_text("ok\n", encoding="utf-8")
@@ -852,19 +852,19 @@ def e6(s: Swarm, base: Path):
 
 
 # ------------------------------------------------------------------------------------------------------------------
-# E8 (ENG-14): the version, 5.4 everywhere it is stated
+# E8 (ENG-14): the version, 6.0 everywhere it is stated
 # ------------------------------------------------------------------------------------------------------------------
 
 def e8(swarms: dict, base: Path):
     L = "E8"
     for lang, s in swarms.items():
         v = (s.swarm / "VERSION").read_text(encoding="utf-8").split()
-        check(f"{L} [{lang}]: the installed VERSION says 5.6", v[:1] == ["5.6"], v)
-        check(f"{L} [{lang}]: the catalog says 5.6", s.cat.get("version") == "5.6", s.cat.get("version"))
+        check(f"{L} [{lang}]: the installed VERSION says 6.0", v[:1] == ["6.0"], v)
+        check(f"{L} [{lang}]: the catalog says 6.0", s.cat.get("version") == "6.0", s.cat.get("version"))
         rc, out = s.run("--help")
-        check(f"{L} [{lang}]: convene --help says swarmer 5.6", "swarmer 5.6" in out, out[:300])
+        check(f"{L} [{lang}]: convene --help says swarmer 6.0", "swarmer 6.0" in out, out[:300])
         c, _ = s.prepare()
-        check(f"{L} [{lang}]: a new convening's manifest records 5.6", s.manifest(c).get("version") == "5.6",
+        check(f"{L} [{lang}]: a new convening's manifest records 6.0", s.manifest(c).get("version") == "6.0",
               s.manifest(c).get("version"))
         for w in ("convene.py", "jury.py"):
             t = (s.swarm / w).read_text(encoding="utf-8")
@@ -874,10 +874,10 @@ def e8(swarms: dict, base: Path):
     why = "absent in an installation (repository file): not checked"
     if repo:
         plugin = json.loads((SOURCE / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        check(f"{L}: plugin.json (the Claude Code plugin) is 5.6.1",
-              plugin.get("version") == "5.6.1", plugin.get("version"))
+        check(f"{L}: plugin.json (the Claude Code plugin) is 6.0.0",
+              plugin.get("version") == "6.0.0", plugin.get("version"))
     else:
-        skip(f"{L}: plugin.json (the Claude Code plugin) is 5.6.1", why)
+        skip(f"{L}: plugin.json (the Claude Code plugin) is 6.0.0", why)
     for p in sorted((SOURCE / "wrappers").glob("*.py")):
         t = p.read_text(encoding="utf-8")
         check(f"{L}: wrappers/{p.name} states no 5.0, 5.1 or 5.2", not re.search(r"\b5\.[0-2]\b", t), t[:300])
@@ -889,13 +889,13 @@ def e8(swarms: dict, base: Path):
               not any(re.search(r"(swarmer|sciame)\s+5\.[0-2]\b", x) for x in head), head)
     for sh in ("swarmer.sh", "sciame.sh"):
         if not repo and sh == "sciame.sh":
-            skip(f"{L}: {sh} says version 5.6 in its head", why)
+            skip(f"{L}: {sh} says version 6.0 in its head", why)
             continue
         t = (SOURCE / sh).read_text(encoding="utf-8").split("\n", 3)[1]
-        check(f"{L}: {sh} says version 5.6 in its head", "5.6" in t, t)
+        check(f"{L}: {sh} says version 6.0 in its head", "6.0" in t, t)
     for lang in ("en", "it"):
         t = (SOURCE / "docs" / lang / "README.md").read_text(encoding="utf-8").split("\n", 1)[0]
-        check(f"{L}: docs/{lang}/README.md says 5.6", "5.6" in t, t)
+        check(f"{L}: docs/{lang}/README.md says 6.0", "6.0" in t, t)
         t = (SOURCE / "docs" / lang / "PIPELINE.md").read_text(encoding="utf-8")[:600]
         check(f"{L}: docs/{lang}/PIPELINE.md's status says 5.3", re.search(r"(Version|Versione) 5\.3", t), t)
     for name in ("CHANGELOG.md", "CHANGELOG.it.md"):
@@ -980,7 +980,7 @@ def fit_roles(s: Swarm, question: str) -> dict[str, list[str]]:
 def e10(s: Swarm, base: Path):
     L = f"E10 [{s.lang}]"
     by = {r["id"]: r for r in s.cat["roles"]}
-    k1, k2 = by["prestazioni"]["keywords"][0], by["economista"]["keywords"][0]
+    k1, k2 = by["performance"]["keywords"][0], by["economic-analyst"]["keywords"][0]
     question = f"{k1} / {k2} ?"
     fit = fit_roles(s, question)
     c, _ = s.prepare(question=question, seed=11)
@@ -1323,7 +1323,7 @@ def e12(s: Swarm, base: Path):
 # ENG-24: jury.py count . reads the previous juries beside the folder
 # ------------------------------------------------------------------------------------------------------------------
 
-JURORS = ["garante", "avversario", "logico", "debugger", "statistico"]
+JURORS = ["guarantor", "adversary", "logician", "debugger", "statistician"]
 SEAL_LINE = "sha256 of the bytes before this line: "
 
 
@@ -1336,7 +1336,7 @@ def make_jury(base: Path, name: str, yes: int, previous=()) -> Path:
     """A jury of the protocol G2 in the English dialect: one decision D1, option (a), `yes` jurors of five for it."""
     c = base / name
     c.mkdir(parents=True)
-    g = {"protocol": "G2", "lexicon": 5, "subject": name, "rapporteur": "formalista", "clerk": "arbitro",
+    g = {"protocol": "G2", "lexicon": 5, "subject": name, "rapporteur": "formalist", "clerk": "arbiter",
          "touches_code": True, "touches_numbers": True, "authority": "recommendation", "delegation": "test",
          "classification": "ordinary", "jurors": [{"role": r, "fresh_on_subject": True} for r in JURORS]}
     if previous:
@@ -1500,7 +1500,7 @@ TESTS = (e1, e2, e3, e4, e5, e6, e7, e9, e10, e11, e12, eng24, eng25, eng26)
 
 
 # 5.6 (S6.2, L4 K3): 471 + 1, the docstring check of engine/owner.py (one check per engine/*.py)
-DECLARED_M = 472   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+DECLARED_M = 473   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
 SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
 
 

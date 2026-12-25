@@ -54,7 +54,7 @@ cambia più: `giuria.py` ne registra lo sha256 e rifiuta ogni giro contato con u
   - lo statistico se tocca soglie, potenze o cifre;
   - in una giuria vincolante, il logico, il debugger e un avversario.
 - **Campi obbligatori:** `tocca_codice` e `tocca_numeri` (sì o no), `autorita`, `delega`, `classificazione`
-  (`ordinaria` o `plenaria`); ogni giuria nuova scrive anche `"lessico": 5` (§11).
+  (`ordinaria` o `plenaria`); ogni giuria nuova scrive anche `"lessico": 5` (§11) e `"sigle": 2` (§12).
 - **Ruoli ammessi:** solo le sigle dei ruoli dello sciame (`sciame-*` in `.claude/agents/`, `.codex/agents/`, `.agents/agents/` o `.gemini/agents/`), professionisti o
   sottoprofessionisti. Un esperto provvisorio (§4) è
   segnato `provvisorio` e ha la scheda sigillata `SCHEDA_<ruolo>.md` nella cartella; ce ne sono al più un terzo dei
@@ -374,3 +374,15 @@ Le regole di L5:
 
 La stampa di `conta` (`D1: APPROVATA — sì 5/5 — …`) è nella lingua dell'installazione; l'ESITO resta nel dialetto
 della giuria.
+
+## 12. Le sigle dei ruoli: la chiave `sigle`
+
+`giuria.json` la scrivi tu a mano, quindi scrivi anche questa chiave: `"sigle": 2` in ogni `giuria.json` nuova
+(`"ids": 2` in una `jury.json`). Dice che la giuria è nata sulla 6.0, dove ogni ruolo ha una sigla inglese: `arbiter`,
+`adversary`, `logician`.
+- **Senza la chiave** la giuria vale come nata prima della 6.0. I suoi ruoli possono avere le sigle della 5.x
+  (`arbitro`), e si riconta come prima: non aggiungerle la chiave, perché il file radice è sigillato.
+- **Ogni altro valore** è rifiutato.
+- I nomi `VOTO_<ruolo>.md`, `SCHEDA_<ruolo>.md` e `RINUNCIA_<ruolo>.md` usano la sigla come la scrive `giuria.json`.
+- swarmer 5.6 rifiuta una `giuria.json` che ha la chiave, e legge ancora una `jury.json` che ce l'ha. Finisci l'una e
+  l'altra sulla 6.0.

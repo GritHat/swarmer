@@ -33,6 +33,7 @@ sys.path.insert(0, str(SOURCE / "engine"))
 import compat as C  # noqa: E402
 import generate as G  # noqa: E402
 import paths as S  # noqa: E402
+import professionals as P  # noqa: E402
 
 try:
     import tomllib
@@ -187,7 +188,7 @@ def battery(base: Path):
         check(f"T1: {tg}: one agent per role in {d}", names == ids and roles_n > 50, (len(names), roles_n))
     tomls = sorted(p.stem[len("swarmer-"):] for p in (r / ".codex" / "agents").glob("swarmer-*.toml"))
     check("T1: codex: one TOML agent per role in .codex/agents", tomls == ids, len(tomls))
-    rid = "avversario" if "avversario" in ids else ids[0]
+    rid = "adversary" if "adversary" in ids else ids[0]
     claude = (r / ".claude" / "agents" / f"swarmer-{rid}.md").read_text(encoding="utf-8")
     ch = yaml_head(claude)
     check("T1: claude: name, description, model", set(ch) == {"name", "description", "model"}
@@ -310,15 +311,15 @@ def battery(base: Path):
     rc, out = bash(SOURCE / "swarmer.sh", "-C", base / "viabash_it", "installa", "--destinazioni", "codex",
                    "--lingua", "it")
     check("T3: bash sciame alias --destinazioni, in Italian", rc == 0 and config(base / "viabash_it", ".sciame")
-          .get("destinazioni") == ["codex"] and (base / "viabash_it" / ".codex" / "agents" / "sciame-garante.toml")
+          .get("destinazioni") == ["codex"] and (base / "viabash_it" / ".codex" / "agents" / "sciame-guarantor.toml")
           .is_file(), out)
 
     # T4. precedence of the local overrides and of the project's agents, in every target
     r = base / "prec"
     r.mkdir()
     own = {".claude/agents/swarmer-own.md": "---\nname: swarmer-own\ndescription: mine\n---\n\nmine\n",
-           ".agents/agents/swarmer-arbitro.md": "---\nname: swarmer-arbitro\ndescription: mine\n---\n\nmy arbiter\n",
-           ".gemini/agents/sciame-logico.md": "---\nname: sciame-logico\ndescription: mine\n---\n\nmy logician\n",
+           ".agents/agents/swarmer-arbiter.md": "---\nname: swarmer-arbiter\ndescription: mine\n---\n\nmy arbiter\n",
+           ".gemini/agents/sciame-logician.md": "---\nname: sciame-logician\ndescription: mine\n---\n\nmy logician\n",
            ".codex/agents/swarmer-debugger.toml": 'name = "swarmer-debugger"\ndescription = "mine"\n'
                                                   'developer_instructions = "mine"\n',
            ".agents/skills/swarmer-single/SKILL.md": "---\nname: swarmer-single\ndescription: mine\n---\n\nmine\n"}
@@ -330,17 +331,17 @@ def battery(base: Path):
     check("T4: no project file without the note is touched, in any target",
           all((r / rel).read_text() == text for rel, text in own.items()))
     check("T4: an unmarked agent of the other prefix stands for the role in its own target only",
-          not (r / ".gemini" / "agents" / "swarmer-logico.md").exists()
-          and (r / ".claude" / "agents" / "swarmer-logico.md").is_file()
-          and (r / ".codex" / "agents" / "swarmer-logico.toml").is_file())
+          not (r / ".gemini" / "agents" / "swarmer-logician.md").exists()
+          and (r / ".claude" / "agents" / "swarmer-logician.md").is_file()
+          and (r / ".codex" / "agents" / "swarmer-logician.toml").is_file())
     rc, out = sw(r, "check")
     check("T4: check: aligned, with the project's files standing for their roles", rc == 0 and aligned(out), out)
     (r / "swarmer" / "local" / "AGENTS.md").write_text(
-        "# Local cards\n\n### 1. Guarantor of the project — `swarmer-garante`\n\n- **In short:** local guarantor.\n\n"
+        "# Local cards\n\n### 1. Guarantor of the project — `swarmer-guarantor`\n\n- **In short:** local guarantor.\n\n"
         "LOCAL-CARD-TEXT of the project.\n", encoding="utf-8")
     rc, out = sw(r, "regenerate")
-    loc = {tg: (r / d / "swarmer-garante.md").read_text() for tg, d in MD_DIRS.items()}
-    loc["codex"] = read_toml((r / ".codex" / "agents" / "swarmer-garante.toml").read_text())["developer_instructions"]
+    loc = {tg: (r / d / "swarmer-guarantor.md").read_text() for tg, d in MD_DIRS.items()}
+    loc["codex"] = read_toml((r / ".codex" / "agents" / "swarmer-guarantor.toml").read_text())["developer_instructions"]
     check("T4: a local card replaces the generic role in every target",
           rc == 0 and all("LOCAL-CARD-TEXT" in v for v in loc.values()), {k: "LOCAL-CARD-TEXT" in v for k, v in loc.items()})
     rc, out = install(base / "prec_managed", "--targets", ",".join(ALL), "--local", "mine", "--project-managed")
@@ -376,12 +377,12 @@ def battery(base: Path):
     check("T4 (G-A): check sees the local role missing in codex", rc == 1
           and "missing .codex/agents/swarmer-only-here.toml" in out, out)
     # M-4: a hand-written override in .claude/agents is reported for the other targets
-    (pm / ".claude" / "agents" / "swarmer-garante.md").write_text(
-        "---\nname: swarmer-garante\ndescription: mine\n---\n\nmy guarantor\n")
+    (pm / ".claude" / "agents" / "swarmer-guarantor.md").write_text(
+        "---\nname: swarmer-guarantor\ndescription: mine\n---\n\nmy guarantor\n")
     rc, out = sw(pm, "regenerate")
     rc, out = sw(pm, "check")
     check("T4 (M-4): check notices an override written by hand only in .claude/agents",
-          rc == 0 and "override only in .claude/agents: swarmer-garante.md" in out, out)
+          rc == 0 and "override only in .claude/agents: swarmer-guarantor.md" in out, out)
 
     # T5. a target removed: only its generated files go
     r = base / "all"
@@ -467,6 +468,12 @@ def battery(base: Path):
         cfg_before = (r / ".swarmer" / "config.json").read_bytes() if (r / ".swarmer" / "config.json").is_file() else None
         rc, out = bash(SOURCE / "swarmer.sh", "-C", r, "update")
         after = tree(r)
+        # 6.0: the names and the texts of the 5.0, with the 99 ids of the database's own map, and the restore point aside
+        now = P.former_ids(P.load(SOURCE / "db"))
+        new = lambda t: re.sub(r"swarmer-([a-z0-9-]+)", lambda m: f"swarmer-{now.get(m.group(1), m.group(1))}", t).replace(
+            "(`creativo-2`)", "(`creative-2`)")   # and the one declared change of the preamble
+        before = {new(k): new(v.decode("utf-8")).encode("utf-8") for k, v in before.items()}
+        after = {k: v for k, v in after.items() if not k.startswith("swarmer.before-6.0/")}
         check("T6: update of the 5.0 with the 5.1", rc == 0, out)
         new54 = {".claude/agents/swarmer-generalist.md"}   # 5.4 (C-1): the one new card
         check("T6: the same files in the project (names), plus the 5.4 generalist card, and no folder of another target",
@@ -589,11 +596,11 @@ def battery(base: Path):
     rc, out = install(r, "--language", "it", "--targets", "codex,antigravity")
     check("T9: Italian installation for codex and antigravity", rc == 0 and config(r, ".sciame").get("destinazioni")
           == ["codex", "antigravity"], (out, config(r, ".sciame")))
-    tp = r / ".codex" / "agents" / "sciame-garante.toml"
+    tp = r / ".codex" / "agents" / "sciame-guarantor.toml"
     check("T9: Italian prefix and note in the Codex agent", tp.is_file()
           and tp.read_text().startswith(f"# {C.GENERATED_NOTES['it']}: ") and S.is_generated(tp))
     check("T9: Italian names of the shared skills", (r / ".agents" / "skills" / "sciame-singolo" / "SKILL.md").is_file()
-          and (r / ".agents" / "agents" / "sciame-garante.md").is_file())
+          and (r / ".agents" / "agents" / "sciame-guarantor.md").is_file())
     rc, out = sw(r, "destinazioni", "--aggiungi", "gemini", folder="sciame")
     check("T9: the alias destinazioni --aggiungi", rc == 0 and config(r, ".sciame").get("destinazioni")
           == ["codex", "antigravity", "gemini"] and "targets" not in config(r, ".sciame"), out)
@@ -606,7 +613,7 @@ def battery(base: Path):
 
     # T10. a role waiting for its translation: the sign in every target
     d = json.loads((r / "sciame" / "db" / "professionals.json").read_text(encoding="utf-8"))
-    e = json.loads(json.dumps(next(v for v in d["entries"] if v["id"] == "garante")))
+    e = json.loads(json.dumps(next(v for v in d["entries"] if v["id"] == "guarantor")))
     e.update(id="solo-inglese", number=max(int(str(v.get("number", 0)).split(".")[0]) for v in d["entries"]
                                           if str(v.get("number", "0")).split(".")[0].isdigit()) + 1)
     e["texts"] = {"en": e["texts"]["en"]}
@@ -625,11 +632,11 @@ def battery(base: Path):
     rc, out = install(r, "--targets", "claude,gemini")
     dbp = r / "swarmer" / "db" / "professionals.json"
     d = json.loads(dbp.read_text(encoding="utf-8"))
-    e = next(v for v in d["entries"] if v["id"] == "garante")
+    e = next(v for v in d["entries"] if v["id"] == "guarantor")
     e["texts"]["en"]["short"] = "a\x85---\x85b " + e["texts"]["en"]["short"]
     dbp.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     rc, out = sw(r, "regenerate")
-    heads = [(r / d / "swarmer-garante.md").read_text(encoding="utf-8").split("\n---\n", 1)[0]
+    heads = [(r / d / "swarmer-guarantor.md").read_text(encoding="utf-8").split("\n---\n", 1)[0]
              for d in (".claude/agents", ".gemini/agents")]
     check("T11: NEL never raw in a YAML head (escaped)", rc == 0 and all(
         "\x85" not in h and "\\u0085" in h for h in heads), heads)

@@ -53,10 +53,12 @@ folders, unless the request asks for it and says where.
 
 ```
 bash swarmer/swarmer.sh models                        # what is there
-bash swarmer/swarmer.sh models arbitro=opus           # one role
-bash swarmer/swarmer.sh models critico=opus           # one core
+bash swarmer/swarmer.sh models arbiter=opus           # one role
+bash swarmer/swarmer.sh models critical=opus          # one core
 bash swarmer/swarmer.sh models --all=inherit          # all like the session
 ```
+
+A 5.x id (`arbitro=opus`) is still accepted, with a note that names the new one.
 
 The value ends up in the `model` field of the generated agents. A name the environment does not know does no harm by itself, but
 the agent does not start: after the change, `bash swarmer/swarmer.sh check`.

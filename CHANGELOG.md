@@ -2,6 +2,113 @@
 
 *[Italiano](CHANGELOG.it.md)*
 
+## 6.0.0
+
+The English ids. 99 roles and 7 cores have an id in English in every language of the installation (`arbitro` → `arbiter`), and `update`
+moves a project there with a plan, a list of what stops it and a way back. crossroads goes to 1.3; swarmer-ecc stays 1.0.1
+(one message and two sentences of its page change) and swarmer-propolis 1.0 (only its tests change: they read both generations of ids).
+
+### Breaking
+- **The agents are renamed**: `swarmer-arbitro` is now `swarmer-arbiter`, and so on. The old ids still work where you type them (`--roles`, `models`,
+  `--owner`, `launch`, `translate`), with a note; anything outside swarmer that names an agent file must be changed by you.
+- **A convening born on 6.0 cannot be continued on 5.x**: its manifest carries `"ids": 2` (`"sigle": 2` in Italian), which 5.4-5.6 refuse. An
+  older convening keeps its folder names, its rules and its gates whatever engine continues it.
+- **An older `swarmer.sh` must not be run over a 6.0 project.** Over a finished 6.0 the `update` of 5.4-5.6 refuses and
+  writes nothing; over an `update` or a `restore` of 6.0 that did not finish it may go on (see the declared limits). For 5.0-5.3 see the repair below.
+- `crossroads decide --by arbitro` writes `BY arbiter`, so the same command gives a different record id than with 1.2. No record
+  is rewritten.
+
+### New
+- **The migration** (`engine/migrate.py`): `update --dry-run` runs every check and prints the plan; `update` rehearses the whole change in a private copy, saves
+  the restore point `<swarm folder>.before-6.0/` and writes a journal; `restore` (`ripristina`) gives the project back byte for byte. It stops, before the first
+  write, at a pending brief that names an agent of 5.x, a file or card of yours that a renamed id would capture, a symbolic link on a path swarmer writes, a folder it cannot write,
+  the agent's outbox, or an earlier migration that did not finish. Your own links in the agent and skill folders are listed and left alone. If the system stops it
+  half of the way (a full disk), it prints the `restore` to run: until the end that command is a second script, `<swarm folder>/MIGRATION_6.0.swarmer.sh`.
+  What you wrote meanwhile in a file that `restore` puts back is saved first in `<swarm folder>.saved-6.0/`, and named: do not commit that folder.
+- **What `update` prints for a pending brief is quoted for the shell**, also with a space or another sign in a path; the declared limits name the cases
+  where it is refused. Where no command could work
+  (the manifest of the convening is damaged, or a name in the reference has a space), it says to deliver the brief or close its convening, and names it.
+- **A `config.json` that is not JSON** stops `update` with a message that names the file; before, it was a Python traceback.
+- **One lock per project**: install, update, restore, regenerate and the other commands that write the agents never run together.
+- **Gate rules 4**, for convenings born on 6.0 only: an absolute link into the convening is bound by its path inside it, so a copy verifies after
+  a rebase. The rules 3 are contained in them.
+- **The agent line**: a gate refuses a brief whose Agent line gives a bare name (`Planner`) instead of the full one (`swarmer-planner`).
+- **The assembler's lock reads the owner store**: a source admitted by a record that you approved with `owner approve` is served; every
+  other one is withheld, with its reason. `build` asks again, so an admission written by hand in ASSEMBLY_LOCK.json is not served.
+- **crossroads 1.3**: reads both generations of ids, one node per role; needs swarmer 6.0.
+
+### Changed, declared
+- `crossroads show` of an unknown id writes nothing. The view of the graph is derived again once after the update.
+- A check of a convening outside the state folder logs no fire: one line says so (B4c of 5.6's declared limits).
+- `update` does not write a file again when its bytes are the same: a second update writes 0 files.
+- After an older `swarmer.sh` left a role twice in the database, the 6.0 entry stays; a text of the project in the other is kept in
+  `db/dropped_entries.json`, and the update names it.
+- The preamble of every agent says `creative-2` where it said `creativo-2`.
+- The CI fetches the history and the tags, so the checks on real older versions run there.
+
+### Declared limits
+- The gate reads the Agent line of a brief; it cannot see which agent the tool then launches, and a brief without that line passes.
+- 5.6 does not refuse an English jury born on 6.0 (`jury.json` with `"ids": 2`): its `jury count` counts it, with the same bytes as 6.0.
+  Finish it on 6.0. Over a 6.0 project the `gate` and `jury count` of 5.6 also write their own records on what was born on 5.x, as they do in a
+  5.6 project.
+- A hard-linked copy of the project (`cp -al`, some snapshots) makes `restore` refuse, 0 files written: remove that copy, then run the same
+  command again.
+- Only the owner's uid serves admitted sources, with Python 3.10 or later; at the agent's uid they are withheld.
+- The commands of convenings, juries and extensions are not stopped while an `update` or a `restore` is unfinished: run the printed command before any
+  other. A convening made in that state may have to be made again. A power loss during the writes is not tested.
+- A restore point without its journal, made by another project, is accepted and then removed when all it holds is identical in this one; one that
+  differs is refused.
+- The restore point finds damage, it is not an authentication: who can write both it and the journal can forge them.
+- An `update` of 5.4-5.6 over a migration that did not finish may be accepted: the project is then a mix of the two, and the restore point is renamed
+  `<swarm folder>.before-6.0.retired-<time>/`, with the journal in it. Run the printed `restore` first. To go back after that, rename the folder
+  `<swarm folder>.before-6.0`, move `MIGRATION_6.0.json` from it into the swarm folder, and run `restore` with the 6.0 `swarmer.sh`.
+- The engine of 5.4-5.6, run by hand from its own source tree (`engine/swarmer.py --swarm …`), does not refuse everything: its `remove` takes a 6.0
+  installation away. Their `swarmer.sh` does not reach it.
+- A link of yours whose name begins as those of swarmer's agents do (`swarmer-`, `sciame-`, your prefix) stops the update, also when no role has that name.
+- An agent file of yours that has a 5.x id under the other prefix (`sciame-logico.md`) beside the generated agent of that role does not become an override:
+  after the printed rename the update asks for another name, such as `logician-local`. Your text is kept.
+- Only a clear yes to the question of a pending brief frees it: the option chosen is «yes», «y», «si» or «sì» and no other word. Every other answer
+  keeps stopping the update, also a yes with more words («yes, update», «(y) update»): then run the printed command as it is. Such an answer takes
+  an earlier yes back only with `--supersedes <id of the yes>`. The rule is in `docs/en/README.md`.
+- A label before a yes is one letter from a to z: `(è) sì` waits.
+- When the swarm folder's name begins with a dash, the printed commands do not run, the `restore` after a stop included: put `./` before the folder
+  (`bash './-my swarm/swarmer.sh' …`). For `update` and `restore`, a name without a space also needs the option:
+  `bash swarmer.sh update --folder ./-dash`; to go back, the printed script, with `./` before it, then `restore --folder ./-dash`.
+- A printed `close-branch` can be refused, when the convening's manifest has a wrong field, or its gate G3 or G5 is damaged or no longer holds: deliver
+  the brief, or record a yes that names it with `crossroads decide`.
+- A printed `close-branch` that succeeds can open a new brief, for the arbiter who closes the branch: it stops the next `update` in its turn, which prints
+  its `crossroads decide`. To let an old brief go without closing its branch, use `crossroads decide`.
+- A printed `crossroads decide` is refused with «AUTHORITY user is refused for this uid» when this computer was set up for the owner channel and you have
+  no owner folder now: you ran `owner uninstall`, or another user of the computer did the setup. Nothing is written: run the same command again with
+  ` --authority recommendation` at its end, then `update`.
+- The printed `crossroads decide` is run in the project folder, also after `update -C <project>` from another one.
+- After a finished update, a later `update` with another 6.0, or `targets --add`, `extensions --add`, `language`, `models` or
+  `import-cards`, makes `restore` refuse, 0 files written. Keep the `swarmer.sh` of 6.0.0: its `update`, then `restore`, goes back from another 6.0; for the other commands the way is in
+  `docs/en/README.md`. In the restore point a name that begins with a dot has `dot` before it (`.swarmer` is `dot.swarmer`), and `SKILL.md`, `CLAUDE.md`,
+  `AGENTS.md` and `GEMINI.md` have `.bak` after it: look for those names before you remove a file.
+- A convening whose gates follow the rules 1 lets its briefs through when its G5 holds, also when its closure says «not closed».
+- What you write in a file in the instant between the last look of `update` or `restore` and its write is not seen.
+- A damaged file can end `update` or `restore` with a Python traceback instead of a message, and no file is lost: a `config.json` with a value of the
+  wrong type (`"local": 3`, `"models": []`), one that is not UTF-8, or a `config.json` or `MANIFEST.json` nested thousands deep. Repair that file, or
+  put it back as it was, then run the command again.
+- A printed `close-branch` is also refused for a branch folder made by hand that the convening never selected: use `crossroads decide`.
+- No command goes back from 5.6.1 to 5.2: `restore` goes back to the 5.x version that `update` found.
+- Verified on Linux only. The way back was tried after a kill at every write made while the journal says `started`, on an English project with the target
+  claude and Python 3.14; at the other writes, and in Italian, after a sample of kills. On the other targets it was tried only without a stop, and on
+  the other Pythons only by the test suites. The list of agents that a coding tool shows after the update was not
+  looked at in a real tool.
+
+### If an older swarmer.sh ran over a 6.0 project
+A swarmer.sh of 5.0-5.3 does not know 6.0: its `update` stops halfway and leaves both sets of ids (over a finished 6.0,
+5.4-5.6 refuse and write nothing).
+Do not use `restore` for this. Put the 6.0 swarmer.sh in the root of the project and run, from there:
+```
+bash swarmer.sh update
+bash swarmer/swarmer.sh check
+rm swarmer.sh
+```
+The project is again as 6.0 had left it; your cards, records and convenings are not touched, and `restore` works as before.
+
 ## 5.6.1
 
 Tests and CI only: the engine, the extensions and the installed agents are those of 5.6.0.

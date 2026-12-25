@@ -1,4 +1,4 @@
-# Il proprietario e l'utente degli agenti (swarmer 5.6)
+# Il proprietario e l'utente degli agenti (swarmer 6.0)
 
 Gli agenti di programmazione possono girare con un utente Unix tutto loro, `swarmer-agent`, così che quello che fanno (e
 quello che una pagina o un documento dato loro li spinge a fare) non possa leggere né cambiare i tuoi file. Il
@@ -60,12 +60,18 @@ passa per la rete.
   `approved.jsonl`.
 - `owner page <U-id>` mostra la stessa pagina e non scrive nulla.
 
+## Il passaggio alla 6.0
+- `aggiorna` e `ripristina` li esegui tu, con il tuo uid e nella tua copia del progetto, mai l'utente degli agenti.
+- Prima importa o scarta la posta in uscita dell'agente: `aggiorna` rifiuta finché ce n'è. Dopo l'aggiornamento non
+  importare mai un pacchetto che l'agente ha fatto prima: riporterebbe gli agenti e il motore della 5.x.
+- L'aggiornamento non cambia nessun record e nessuna approvazione, e non chiede un nuovo `owner setup`.
+
 ## Su che cosa poggia la fiducia (K-013)
-Nella 5.6 non c'è nessun segreto da proteggere (nessuna passkey, nessuna chiave): la radice di fiducia è (a) la
+Nella 6.0 non c'è nessun segreto da proteggere (nessuna passkey, nessuna chiave): la radice di fiducia è (a) la
 separazione degli uid, così che solo l'uid del proprietario registrato dalla configurazione esegua `owner approve`; (b)
 l'integrità in scrittura dello store del proprietario, che l'utente degli agenti non può né scrivere né sostituire; (c)
 l'integrità del motore che esegui, tuo e scrivibile da nessun altro utente; e (d) quello che vedi e scrivi al tuo
-terminale. La registrazione nella 5.6 non esiste; torna con le approvazioni a distanza, dopo la 6.0.
+terminale. La registrazione nella 6.0 non esiste; torna con le approvazioni a distanza, dopo la 6.0.
 
 ## Limiti
 - Il codice che esegui come te stesso è fuori dal confine, compreso il codice importato che esegui: eseguilo in una

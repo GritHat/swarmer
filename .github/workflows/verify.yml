@@ -11,6 +11,10 @@ jobs:
         python: ["3.8", "3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the history and the tags: the suites that run an older swarmer.sh are a SKIP without them
+      - name: the older versions the suites compare with
+        run: for v in 5.2.0 5.4.0 5.6.1; do git show "v$v:swarmer.sh" > /dev/null || exit 1; done
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}

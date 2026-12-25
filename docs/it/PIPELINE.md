@@ -1,6 +1,6 @@
 # Le convocazioni dello sciame: otto strategie
 
-**Stato.** La versione 5.4 (swarmer) aggiunge le voci di costo di cost-policy-design come requisiti, non come risparmi dimostrati: la corsia rapida, l'istantanea dei criteri, le righe di costo di un giro di replica e la revisione dopo le sue controprove (§«La corsia rapida, l'istantanea dei criteri e le righe di costo»). Versione 5.3: le regole 3 dei cancelli, che leggono l'ordine di f4 dai sigilli, e i giri di un
+**Stato.** Versione 6.0: sigle inglesi per ogni ruolo e nucleo, e le regole 4 dei cancelli (§«Che cosa cambia»). La versione 5.4 (swarmer) aggiunge le voci di costo di cost-policy-design come requisiti, non come risparmi dimostrati: la corsia rapida, l'istantanea dei criteri, le righe di costo di un giro di replica e la revisione dopo le sue controprove (§«La corsia rapida, l'istantanea dei criteri e le righe di costo»). Versione 5.3: le regole 3 dei cancelli, che leggono l'ordine di f4 dai sigilli, e i giri di un
 ramo e della chiusura (§«Le regole dei cancelli», §«I rami, gli spazi di lavoro e la chiusura»); le sentinelle di f2,
 f3 e f4 con la consegna scritta dal motore (§«La sentinella»), un registro solo delle K# di una convocazione, e un
 canarino per braccio di una gara. Versione 5.2: le
@@ -349,28 +349,28 @@ Quando: la richiesta chiede una competenza che nessun professionista né sottopr
 
 | profilo | nome | per | f1, corsia A | f1, corsia B | f2, traduce | f3, per H# | f4, per H# |
 |---|---|---|---|---|---|---|---|
-| `code` | codice | scrivere o cambiare codice | architetto, sviluppatore | creativo, rovesciatore | logico | sviluppatore (soluzione), tester (verifica), avversario | avversario, debugger, tester |
-| `defect` | difetto | bug, errori, anomalie | debugger, sviluppatore | rovesciatore | logico | debugger (causa), tester (test che fallisce prima), avversario | avversario, debugger, prestazioni se è lentezza |
-| `architecture` | architettura | progetto di un sistema, scelte tecniche | architetto, requisiti | creativo, rovesciatore | logico | architetto (soluzione), sicurezza, ottimizzazione, avversario | avversario, prestazioni, economista |
-| `test` | prova | matematica, logica, correttezza | formalista, matematico | rovesciatore | logico | formalista (prova), logico (rilettura), avversario | avversario |
-| `data` | dati | analisi, statistica, misure, esperimenti | statistico, metrologo | creativo, rovesciatore | logico | dati (soluzione), metrologo (piano), statistico, avversario | avversario, debugger, statistico |
-| `ai` | ia | modelli, prompt, agenti, addestramento | llm, ml | creativo, rovesciatore | logico | llm o ml (soluzione), metrologo, sicurezza, avversario | avversario, statistico, debugger |
-| `research` | ricerca | stato dell'arte, confronti | ricercatore, esperto-dominio | creativo, machine-intelligence | logico | ricercatore (sintesi), fonti, avversario | fonti, avversario |
-| `writing` | scrittura | testi, documenti, lettere | redattore, esperto-dominio | creativo, rovesciatore | requisiti | redattore (testo), lettore, fonti, avversario | lettore, fonti |
-| `study` | studio | spiegare, imparare, ripassare | didatta, esperto-dominio | creativo, visualizzatore | redattore | didatta (spiegazione), visualizzatore, lettore | lettore, avversario |
-| `decision` | decisione | scegliere fra opzioni, acquisti, investimenti | requisiti, economista | rovesciatore, creativo | logico | economista (confronto), normativo, pianificatore, avversario | avversario, statistico |
-| `plan` | piano | progetti, organizzazione, calendari | pianificatore, requisiti | rovesciatore | logico | pianificatore (piano), economista, avversario | avversario |
-| `security` | sicurezza | rischi, privacy, permessi | sicurezza, infrastruttura | rovesciatore, creativo | logico | sicurezza (contromisure), normativo, avversario | avversario, debugger |
-| `device` | dispositivo | hardware, firmware, tablet, protocolli | embedded, infrastruttura | creativo, rovesciatore | logico | embedded (procedura), sicurezza, metrologo, avversario | avversario, debugger, metrologo |
-| `interface` | interfaccia | UX, pannelli, flussi, testi d'interfaccia | interfacce, requisiti | creativo, rovesciatore | logico | interfacce (proposta), lettore, redattore, avversario | lettore, avversario |
-| `perception` | percezione | rilevare, segmentare e riconoscere da immagini e nuvole di punti | visione, nuvole-punti | creativo, rovesciatore | logico | visione (soluzione), validazione, metrologo, avversario | avversario, debugger, validazione, statistico |
-| `motion` | movimento | scene che cambiano con il movimento: oggetti mobili, cambiamenti, eventi | scene-dinamiche, slam | creativo, rovesciatore | logico | scene-dinamiche (soluzione), validazione, tracciamento, metrologo, avversario | avversario, debugger, validazione, statistico |
-| `estimation` | stima | stimatori dello stato, filtri di Kalman, fusione delle misure | kalman, fusione | rovesciatore, creativo | logico | kalman (soluzione), matematico, metrologo, avversario | avversario, debugger, statistico |
-| `tracking` | tracciamento | seguire più oggetti nel tempo: associazione, identità, previsione | tracciamento, kalman | creativo, rovesciatore | logico | tracciamento (soluzione), validazione, metrologo, avversario | avversario, debugger, statistico |
-| `localization` | localizzazione | moto proprio, odometria, SLAM, mappe | slam, kalman | creativo, rovesciatore | logico | slam (soluzione), fusione, metrologo, avversario | avversario, debugger, statistico |
-| `sensors` | sensori | scelta, montaggio, sincronizzazione e calibrazione di LiDAR, camere, radar, unità inerziali | lidar, sensori | rovesciatore, creativo | logico | lidar (soluzione), fusione, metrologo, avversario | avversario, debugger, metrologo |
-| `latency` | latenza | percezione in tempo reale: latenza, sincronizzazione dei flussi, calcolo a bordo | tempo-reale, prestazioni | creativo, rovesciatore | logico | tempo-reale (soluzione), ottimizzazione, metrologo, avversario | avversario, debugger, prestazioni |
-| `general` | generale | tutto il resto | logico, machine-intelligence | creativo, rovesciatore | formalista | secondo il caso, metrologo, logico (prova), avversario | avversario, debugger, statistico |
+| `code` | codice | scrivere o cambiare codice | architect, developer | creative, inverter | logician | developer (soluzione), tester (verifica), adversary | adversary, debugger, tester |
+| `defect` | difetto | bug, errori, anomalie | debugger, developer | inverter | logician | debugger (causa), tester (test che fallisce prima), adversary | adversary, debugger, performance se è lentezza |
+| `architecture` | architettura | progetto di un sistema, scelte tecniche | architect, requirements | creative, inverter | logician | architect (soluzione), security-analyst, optimization, adversary | adversary, performance, economic-analyst |
+| `test` | prova | matematica, logica, correttezza | formalist, mathematical-analyst | inverter | logician | formalist (prova), logician (rilettura), adversary | adversary |
+| `data` | dati | analisi, statistica, misure, esperimenti | statistician, metrologist | creative, inverter | logician | data-engineer (soluzione), metrologist (piano), statistician, adversary | adversary, debugger, statistician |
+| `ai` | ia | modelli, prompt, agenti, addestramento | llm, ml | creative, inverter | logician | llm o ml (soluzione), metrologist, security-analyst, adversary | adversary, statistician, debugger |
+| `research` | ricerca | stato dell'arte, confronti | researcher, domain-expert | creative, machine-intelligence | logician | researcher (sintesi), sources, adversary | sources, adversary |
+| `writing` | scrittura | testi, documenti, lettere | editor, domain-expert | creative, inverter | requirements | editor (testo), critical-reader, sources, adversary | critical-reader, sources |
+| `study` | studio | spiegare, imparare, ripassare | teacher, domain-expert | creative, information-designer | editor | teacher (spiegazione), information-designer, critical-reader | critical-reader, adversary |
+| `decision` | decisione | scegliere fra opzioni, acquisti, investimenti | requirements, economic-analyst | inverter, creative | logician | economic-analyst (confronto), regulatory, planner, adversary | adversary, statistician |
+| `plan` | piano | progetti, organizzazione, calendari | planner, requirements | inverter | logician | planner (piano), economic-analyst, adversary | adversary |
+| `security` | sicurezza | rischi, privacy, permessi | security-analyst, infrastructure | inverter, creative | logician | security-analyst (contromisure), regulatory, adversary | adversary, debugger |
+| `device` | dispositivo | hardware, firmware, tablet, protocolli | embedded, infrastructure | creative, inverter | logician | embedded (procedura), security-analyst, metrologist, adversary | adversary, debugger, metrologist |
+| `interface` | interfaccia | UX, pannelli, flussi, testi d'interfaccia | interaction, requirements | creative, inverter | logician | interaction (proposta), critical-reader, editor, adversary | critical-reader, adversary |
+| `perception` | percezione | rilevare, segmentare e riconoscere da immagini e nuvole di punti | vision, point-clouds | creative, inverter | logician | vision (soluzione), perception-validation, metrologist, adversary | adversary, debugger, perception-validation, statistician |
+| `motion` | movimento | scene che cambiano con il movimento: oggetti mobili, cambiamenti, eventi | dynamic-scenes, slam | creative, inverter | logician | dynamic-scenes (soluzione), perception-validation, object-tracking, metrologist, adversary | adversary, debugger, perception-validation, statistician |
+| `estimation` | stima | stimatori dello stato, filtri di Kalman, fusione delle misure | kalman, sensor-fusion | inverter, creative | logician | kalman (soluzione), mathematical-analyst, metrologist, adversary | adversary, debugger, statistician |
+| `tracking` | tracciamento | seguire più oggetti nel tempo: associazione, identità, previsione | object-tracking, kalman | creative, inverter | logician | object-tracking (soluzione), perception-validation, metrologist, adversary | adversary, debugger, statistician |
+| `localization` | localizzazione | moto proprio, odometria, SLAM, mappe | slam, kalman | creative, inverter | logician | slam (soluzione), sensor-fusion, metrologist, adversary | adversary, debugger, statistician |
+| `sensors` | sensori | scelta, montaggio, sincronizzazione e calibrazione di LiDAR, camere, radar, unità inerziali | lidar, perception-sensors | inverter, creative | logician | lidar (soluzione), sensor-fusion, metrologist, adversary | adversary, debugger, metrologist |
+| `latency` | latenza | percezione in tempo reale: latenza, sincronizzazione dei flussi, calcolo a bordo | real-time, performance | creative, inverter | logician | real-time (soluzione), optimization, metrologist, adversary | adversary, debugger, performance |
+| `general` | generale | tutto il resto | logician, machine-intelligence | creative, inverter | formalist | secondo il caso, metrologist, logician (prova), adversary | adversary, debugger, statistician |
 
 Valgono in tutti i profili:
 - in f2, le firme degli autori, il triage e la selezione dell'arbitro, il torneo dell'avversario;
@@ -455,13 +455,13 @@ l'approvazione rende il cancello non valido. Un cancello non si approva perché 
 | G5 | le condizioni di chiusura dell'arbitro e le quattro verifiche dei risultati fondanti. «Esito: chiuso» vuole almeno una H# provata (Correttezza dimostrata o verificata nel verdetto dell'arbitro) e ogni ramo con un G4 o una chiusura anticipata (con le regole 2 anche una radicale mai finanziata: chiusa come «non finanziato»); «Esito: non chiuso» si approva come non chiusura registrata che nomina i rami aperti, e la convocazione resta non chiusa. Con le regole 2, anche la sentinella (o «Dichiarato mancante: sentinella: <motivo>») e la prova decisiva di ogni ramo dichiarato non risolto. Con le regole 3, anche le sentinelle di f3 e f4 dove hanno avuto una consegna (la stessa riga ne dichiara una mancante), le cui cartelle lega il primo G5, e ogni K# di `CONTRADDIZIONI.jsonl` nominata nella chiusura, risolta o aperta. Dopo una non chiusura registrata che regge, la chiusura successiva (`f5_2/CHIUSURA.md`, …) ha un G5 suo (§«I rami, gli spazi di lavoro e la chiusura») |
 
 **Le regole dei cancelli.** Le condizioni e i file che un cancello lega hanno una versione, la chiave
-`regole_cancelli` del manifesto: una convocazione nuova nasce con le regole 3, e una chiave assente vale 1 (le
+`regole_cancelli` del manifesto: una convocazione nuova nasce con le regole 4, e una chiave assente vale 1 (le
 convocazioni della 4.0 e della 5.0). La `versione` del manifesto non è una versione del formato: registra lo sciame
 che ha preparato la convocazione (dalla 5.0 alla 5.2 vi si scriveva 5.0), e nessun motore la legge. Ogni cancello registra le sue regole e si ricalcola sempre con quelle, così un
 cancello approvato non diventa mai non valido perché si è aggiornato il motore. `cancello C FASE --regole 2` (o
 `--regole 3`) applica quelle regole a un cancello nuovo di una convocazione più vecchia. Le regole 3 aggiungono alle
 regole 2 l'ordine di f4 letto dai sigilli (§«f4» sopra), i giri (il G4 di un giro aperto da `rifissa` segue solo le
-regole 3, `--regole 3` in una convocazione più vecchia, e lega e conta solo i file del giro) e la catena fino al
+regole 3 o successive, `--regole 3` in una convocazione più vecchia, e lega e conta solo i file del giro) e la catena fino al
 contratto: ogni cancello ricontrolla G0, non solo il cancello subito prima, così un contratto o un file di `f0/`
 cambiato dopo G1 ferma ogni cancello successivo, e il cancello di un emendamento ricontrolla gli altri emendamenti
 approvati; e le sentinelle di f2, f3 e f4 (§«La sentinella») e le K# nominate nella chiusura (§«Dossier e consegne»).
@@ -473,6 +473,13 @@ non ha la riga Correttezza conta ancora come provato, con un avviso; con le rego
 aggiungere la riga e approvare di nuovo quel G4 con `--regole 2`. Un emendamento scritto senza la riga «Modifica:»
 passa il suo cancello con le regole 1, con un avviso, così i cancelli successivi di una convocazione più vecchia si
 possono verificare con `--regole 2`.
+
+**Le regole 4 (6.0)** sono le regole 3 con un solo cambio, il modo di legare un collegamento simbolico assoluto; ciò che
+questi documenti dicono delle regole 3 vale anche per loro. Un collegamento la cui destinazione sta dentro la
+convocazione si lega con il suo posto nella convocazione, e si controlla sempre sul file della copia che si ha davanti.
+Un collegamento che esce dalla convocazione si lega con il testo della sua destinazione, come prima, ed è nominato «non
+ricollocabile». Il cancello registra la cartella della convocazione all'approvazione (`radice`). Solo una convocazione
+nata sulla 6.0 ha le regole 4: altrove `--regole 4` è rifiutato.
 
 **Che cosa lega un cancello.** Con le regole 1, i file `.md` della fase, e i `.json` di f3 e f4. Con le regole 2, ogni
 file della fase, di ogni tipo (codice, uscite grezze, archivi), tranne `GATE_*`, `__pycache__`, `*.pyc` e `.git`; un
@@ -580,7 +587,7 @@ campo per campo, con i rimandi ai file del ramo. Un campo vuoto si scrive «manc
 - **Campi su più righe.** Un campo può continuare sulle righe rientrate sotto di lui (un elenco, una tabella): non è
   vuoto. Con le regole 2 un campo lasciato esattamente come nel modello è vuoto.
 - **Legato al G4.** L'arbitro completa il dossier in f4, perciò il G3 non lo lega e il G4 sì.
-- **Provata.** Il verdetto dell'arbitro, `f4/<H#>/09-arbitro/VERDETTO.md`, ha la riga «Correttezza: dimostrata»,
+- **Provata.** Il verdetto dell'arbitro, `f4/<H#>/09-arbiter/VERDETTO.md`, ha la riga «Correttezza: dimostrata»,
   «verificata», «sostenuta», «smentita» o «non risolta». Per i cancelli, «provata» vuol dire dimostrata o verificata, e
   conta solo la riga dell'arbitro: con le regole 2 la riga in un altro `VERDETTO.md` del ramo fa rifiutare il G4.
 
@@ -644,11 +651,12 @@ La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nes
 - **Un giro nuovo di un ramo.** `rifissa C H-00x` apre il giro 2 della f4 di un ramo su un pin rivisto (poi 3, …), in
   `f4_2/<H#>/`: di nuovo ogni consegna di f4, il giro precedente fra gli ingressi, e un dossier suo,
   `f4_2/<H#>/<H#>.md`, dalla scheda. Non cambia nessun file del giro 1, né `f3/<H#>/<H#>.md`, né un sigillo o un
-  cancello. `cancello C f4/H-00x` è allora il G4 dell'ultimo giro del ramo, `GATE_f4_2_<H#>.json`, con le regole 3: lega
+  cancello. `cancello C f4/H-00x` è allora il G4 dell'ultimo giro del ramo, `GATE_f4_2_<H#>.json`, con le regole 3 o
+  successive: lega
   e conta solo i file del giro, e lo stato del ramo (G5, `stato`) è quello del suo ultimo giro.
 - **Lo spazio di lavoro.** Un ruolo tiene i file di prova, le copie e i corpus in una cartella `lavoro/` dentro la sua
   cartella: i cancelli la legano come una voce sola, e i suoi file non si leggono come quelli del ramo.
-- **La chiusura.** La consegna dell'arbitro, `f5/01-arbitro/TASK.md`, nomina come uscita `f5/CHIUSURA.md`, il file che
+- **La chiusura.** La consegna dell'arbitro, `f5/01-arbiter/TASK.md`, nomina come uscita `f5/CHIUSURA.md`, il file che
   legge il G5. I suoi ingressi sono il contratto con i suoi emendamenti approvati, la selezione, il dossier, la revisione e
   il verdetto di ogni ramo (o la sua chiusura anticipata), le sentinelle e i cancelli; la revisione e le sentinelle dove
   hanno avuto una consegna. Dice che cosa controlla il G5 di una non chiusura e nomina i rami su cui lo controlla: ogni
@@ -725,7 +733,7 @@ La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nes
   - la prova minima, la soglia e il tempo;
   - la classe massima di prova;
   - i divieti e il destinatario.
-- Gli ID provvisori portano il prefisso del ruolo (`creativo-2`); gli H#, F# e K# definitivi li assegna l'arbitro, i
+- Gli ID provvisori portano il prefisso del ruolo (`creative-2`); gli H#, F# e K# definitivi li assegna l'arbitro, i
   numeri delle K# dal registro della convocazione: `contraddizione C FILE… --domanda TESTO` scrive la successiva, con
   la domanda e i file dei suoi due lati, in `CONTRADDIZIONI.jsonl`, che `stato` elenca; con le regole 3 il G5 vuole
   ogni sua K# nominata nella chiusura, e il G4 avvisa di una K# citata e mai assegnata.
@@ -740,9 +748,13 @@ La versione 5.4 porta quattro requisiti di cost-policy-design (AMENDMENT_4). Nes
 - `gate C X --verify` ricontrolla X stesso: riapplica le regole e i ruoli non consegnati registrati nel cancello di X
   (un `--rules` o `--not-delivered` esplicito, anche vuoto, prevale), rifiuta quando i file di X differiscono dal suo
   registro, e rifiuta un'impronta del registro che contraddice l'ultimo sigillo di quel file in `SIGILLI.jsonl` (un file
-  senza sigillo non si può confrontare). L'impronta di un collegamento simbolico contiene il testo della sua
-  destinazione, quindi una convocazione i cui file approvati contengono un collegamento assoluto non si può spostare né
-  copiare altrove e verificare ancora: il ricontrollo nomina ogni voce del genere «non ricollocabile».
+  senza sigillo non si può confrontare). Con le regole da 1 a 3 l'impronta di un collegamento simbolico
+  contiene il testo della sua destinazione, quindi una convocazione i cui file approvati contengono un collegamento
+  assoluto non si può spostare né copiare altrove e verificare ancora: il ricontrollo nomina ogni voce del genere «non
+  ricollocabile». Con le regole 4 succede solo a un collegamento che esce dalla convocazione.
+- Una convocazione copiata altrove si verifica solo dopo un ribasamento: i suoi file .json e .jsonl contengono percorsi
+  assoluti, quindi in quelli al suo primo livello sostituisci il vecchio percorso della cartella con il nuovo. Una
+  copia semplice non si verifica, con nessuna regola.
 - La cartella dell'arbitro in due grafie si ripara con `merge-arbiter C H` (la riga `mkdir -p … && mv -n …` stampata dalla
   5.4 non c'è più): prima tutti i controlli, e una collisione è rifiutata senza cambiare alcun file.
 - `criteria C --as-of T` (T un'ora ISO con il suo scarto ±HH:MM) è un'istantanea di rilettura; `criteria C --check
@@ -768,7 +780,8 @@ brief. I riscontri sono avvisi del cancello; il codice d'uscita non cambia. Senz
 - `--checks ""` stampa `checks: rows not read` e la riga di registro dice che le verifiche non sono girate (proposta 5).
 - Un cancello approvato aggiunge una riga concatenata a `<stato>/checks/FIRES.jsonl` e la sigilla; `sigilla` rifiuta i
   file sotto `<stato>/checks/`. Un passo di registro fallito stampa una riga `checks: not logged (<Parola>)` e non
-  registra nulla (K-117).
+  registra nulla (K-117). Una convocazione fuori dalla cartella di stato non registra nulla: una riga
+  `checks: not logged (Outside)`, 0 byte scritti (6.0).
 - Python 3.10 o successivo: sotto, `cancello --checks` è rifiutato (rc 1, nulla scritto).
 - **L'enunciato e la sua grammatica (X-7):** l'enunciato di H-049 è f3/H-049/H-049.md come lo riformula AMENDMENT_26;
   ogni riga stampata da `--checks` soddisfa `checks.GRAMMAR` (fullmatch).
@@ -813,12 +826,28 @@ l'assemblatore non viene nemmeno caricato.
    elencato è un riscontro) ricostruisce ogni coppia e stampa `verify: 0 findings`.
 - `engine/ecc_core/` deve contenere esattamente ciò che elenca il suo MANIFEST.tsv: un file in più, o un pyc di un nome
   non elencato, fa rifiutare ogni comando di convoca su una convocazione con blocco prima della sua prima scrittura.
-- **Ammissione nella 5.6:** una fonte di classe U (un pacchetto ECC) è servita solo se un record del proprietario la
-  ammette, e il blocco non legge alcuna attestazione del canale del proprietario: ogni ammissione da record del
-  proprietario è trattenuta, il motivo stampato dopo `admission:`, e il pacchetto è `refused`. Un contratto o un
-  emendamento sigillato (classe L) è servito come puntatore.
+- **Ammissione (6.0):** una fonte di classe U (un pacchetto ECC) è servita solo se un record dell'utente, approvato con
+  `owner approve`, cita un certificato che la ammette. Il blocco lo chiede all'archivio del proprietario, e così ogni
+  brief costruito dal blocco: un'ammissione scritta a mano in `ASSEMBLY_LOCK.json`, o il cui record non è più approvato, è
+  sostituito o è cambiato, è `refused`. L'uid dell'agente non ha un archivio del proprietario e un Python sotto la 3.10
+  non lo legge: lì tutto è trattenuto, quindi un brief scritto dall'agente non ha fonti ammesse. Nessuna opzione e nessuna
+  variabile d'ambiente indica l'archivio. Un contratto o un emendamento sigillato (classe L) è servito come puntatore.
 
 ## Che cosa cambia
+
+**Le sigle inglesi (6.0).**
+- **I nomi.** Ogni ruolo e ogni nucleo ha una sigla inglese, in ogni lingua: `arbitro` è `arbiter`, il nucleo `critico` è
+  `critical`. Cambiano 99 ruoli e 7 nuclei; gli altri avevano già un nome così.
+- **Le sigle della 5.x** valgono ancora se le scrivi (`ruoli=`, `--ruoli`, `--responsabile`, `--non-consegnati`,
+  `modelli`, `traduci`, `proponi`), con una nota che nomina quella nuova. Non possono dare il nome a una scheda nuova.
+- **La chiave `sigle`.** Una convocazione o una giuria nata sulla 6.0 porta `"sigle": 2` (`"ids": 2` in una inglese).
+- **Le convocazioni precedenti** tengono le loro cartelle, i loro cancelli e i loro sigilli, e continuano con la 6.0. Una
+  consegna nuova in una di loro nomina comunque l'agente con il nome nuovo, il solo installato.
+- **Nessun ritorno per le convocazioni nuove.** swarmer 5.6 rifiuta una convocazione nata sulla 6.0: finiscila sulla 6.0.
+- **Le regole 4 dei cancelli** (§«Le regole dei cancelli»).
+- **La riga Agente.** Un cancello rifiuta una consegna la cui riga Agente non è `sciame-<sigla>` di un ruolo noto, e
+  stampa il nome intero. Non vede quale agente lancia lo strumento.
+- **L'aggiornamento e il ritorno:** `README.md`, §«Aggiornare».
 
 **Le regole 3 dei cancelli (5.3).**
 - **L'ordine di f4** si legge dalle ore dei sigilli di `SIGILLI.jsonl`: le previsioni prima delle controprove prima di
@@ -838,7 +867,7 @@ l'assemblatore non viene nemmeno caricato.
 - **Con ogni regola:** ogni consegna di f3 chiede la riga «decide: sì|no» che il G3 vuole; la consegna della chiusura
   nomina i rami che una non chiusura deve nominare; una gara (e un ventaglio misto) ha un canarino per braccio, che il
   G1 controlla.
-- **Compatibilità.** Una convocazione nuova nasce con le regole 3; ogni cancello approvato prima tiene le sue regole. I
+- **Compatibilità.** Una convocazione dalla 5.3 alla 5.6 nasce con le regole 3; ogni cancello approvato prima tiene le sue regole. I
   giri si leggono dalle cartelle e dai file dei cancelli, e il manifesto tiene le chiavi della 5.2: un motore 5.2 carica
   ancora una convocazione della 5.3, vede il giro 1 di ogni ramo e solo `GATE_f5.json`, quindi dà «non chiusa» una
   convocazione chiusa di nuovo da una chiusura successiva e tiene rifiutati `finanzia` e `chiudi-ramo`.

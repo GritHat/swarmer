@@ -6,7 +6,8 @@ removed at the end; XDG_CACHE_HOME points inside it, so the code cache of checks
 
 Rows of PLAN_55 §1 tested here: X-5 (AT-049-1..8, ported onto self-contained fixtures), X-6 (K-117), X-8..X-10 (the
 declared misses K-111, K-112, K-114), X-11 (H-049 §6 proposals 1 and 5, U-c3ccc34f3134), X-4 (K-050: the nesting and
-digit bombs against the seal/gate/manifest readers) and the seal refusal of <state>/checks/. checks.py's floor is
+digit bombs against the seal/gate/manifest readers), B4c (6.0, O9-6: a convening outside the state folder logs no fire:
+one line «checks: not logged (Outside)», 0 bytes written) and the seal refusal of <state>/checks/. checks.py's floor is
 Python 3.10: below it the suite tests the gate's refusal (FLOOR text, rc 1, 0 files changed) and counts it as PASS.
 Each check prints one line «<id> PASS|FAIL|ERROR|SKIP <detail>»; the last line is
 «N/M checks passed; FAIL f, ERROR e, SKIP k» (INTERFACES §3).
@@ -32,7 +33,7 @@ FLOOR = (3, 10)
 NEW = sys.version_info >= FLOOR
 # S5.4: the M this suite declares before it runs (below the floor only the seal, X-4 and refusal checks run); a
 # different count is a FAIL on the last line
-DECLARED_M = 33 if NEW else 4
+DECLARED_M = 35 if NEW else 4   # 6.0: +2, B4c in en and it
 AKIA = "AKIA" + "ABCDEFGHIJKLMNOP"
 SINCE = "2026-01-01T00:00:00Z"
 HOOK = "U-000000000000"   # checks.OWNER_CHANNEL, the harness hook: it stands for an owner record of the U-2 channel
@@ -112,25 +113,30 @@ class Lab:
         self.swarm = self.root / ("sciame" if lang == "it" else "swarmer")
         self.state = self.root / (".sciame" if lang == "it" else ".swarmer")
         self.engine = self.swarm / "engine"
-        rc, out, _ = self.run("prepare", "--name", "k", "--strategy", "fan-out", "--profile", "data", "--question",
-                              "q", "--seed", "3", "--n", "2", "--form", "slices", "--dest", self.state)
-        assert rc == 0, out
-        self.c = next(p for p in self.state.iterdir() if p.is_dir() and p.name[:1].isdigit())
-        ct = next(p for p in self.c.iterdir() if p.suffix == ".md" and p.is_file())
-        ct.write_text(ct.read_text(encoding="utf-8").replace("<to fill in>", "x").replace("<da compilare>", "x"),
-                      encoding="utf-8")
-        rc, out, _ = self.run("gate", self.c, "f0", "--notes", "x")
-        assert rc == 0, out
-        tasks = sorted(self.c.glob("f1/*/TASK.md"))
-        assert len(tasks) == 2, tasks
-        self.lanes = [t.parent for t in tasks]
-        self.deliv = tasks[0].name.replace("TASK", "CONSEGNA" if lang == "it" else "DELIVERABLE")
-        for d in self.lanes:
-            put(d / self.deliv, "DONE 2026-12-18T06:00:00+01:00\n")
-        put(self.lanes[0] / "notes.md", f"key {AKIA}\n")   # the planted fire of the secret row
+        self.c, self.lanes = self.convening(self.state)
         self.lesson = self.state / "lessons" / "L.md"
         put(self.lesson, "a lesson\n")
         self.rows_dir = self.root / "rows"
+
+    def convening(self, dest):
+        """(folder, lanes) of a new convening under `dest`: f0 approved, two lanes delivered, the first with the key."""
+        rc, out, _ = self.run("prepare", "--name", "k", "--strategy", "fan-out", "--profile", "data", "--question",
+                              "q", "--seed", "3", "--n", "2", "--form", "slices", "--dest", dest)
+        assert rc == 0, out
+        c = next(p for p in dest.iterdir() if p.is_dir() and p.name[:1].isdigit())
+        ct = next(p for p in c.iterdir() if p.suffix == ".md" and p.is_file())
+        ct.write_text(ct.read_text(encoding="utf-8").replace("<to fill in>", "x").replace("<da compilare>", "x"),
+                      encoding="utf-8")
+        rc, out, _ = self.run("gate", c, "f0", "--notes", "x")
+        assert rc == 0, out
+        tasks = sorted(c.glob("f1/*/TASK.md"))
+        assert len(tasks) == 2, tasks
+        lanes = [t.parent for t in tasks]
+        self.deliv = tasks[0].name.replace("TASK", "CONSEGNA" if self.lang == "it" else "DELIVERABLE")
+        for d in lanes:
+            put(d / self.deliv, "DONE 2026-12-18T06:00:00+01:00\n")
+        put(lanes[0] / "notes.md", f"key {AKIA}\n")   # the planted fire of the secret row
+        return c, lanes
 
     def run(self, *args, timeout=120):
         return self.E.py(self.swarm / "convene.py", *args, timeout=timeout)
@@ -378,6 +384,35 @@ def p5_k117_tests(E, lab, K, lines):
     check("x6-k117-run-interface", logged is False, f"logged {logged}")
 
 
+def b4c_tests(E, lab, K, lines):
+    """B4c (6.0, O9-6 choice (a)): the fire log is anchored by the seal rows of the convenings inside the state folder, so
+    for a convening elsewhere the gate, approved as ever, logs nothing: one line, nothing written under the state folder
+    and no seal row of the log. With rows and without («»), over an existing log and with no <state>/checks folder."""
+    c, _lanes = lab.convening(lab.root / "elsewhere")
+    seals = c / ("SIGILLI.jsonl" if lab.lang == "it" else "SEALS.jsonl")
+    checks, aside = lab.state / "checks", lab.root / "checks_aside"
+    bad = []
+    for there in (True, False):
+        if not there:
+            checks.rename(aside)
+        for rows in (lab.rows_dir / "good" / "CHECKS.tsv", ""):
+            before, sealed = tree(lab.state), seals.read_bytes() if seals.is_file() else b""
+            rc, out, _ = lab.hooked("gate", c, "f1", "--notes", "x", "--checks", rows)
+            w = warnings_of(out)
+            lines += w
+            nl = [x for x in w if x.startswith("checks: not logged")]
+            fired = any(" fired: " in x for x in w) or rows == ""
+            if not (rc == 0 and nl == ["checks: not logged (Outside)"] and fired and tree(lab.state) == before
+                    and checks.exists() is there and (seals.read_bytes() if seals.is_file() else b"") == sealed):
+                bad.append(f"log there {there}, rows {str(rows)[-15:]!r}: rc {rc} {nl} changed "
+                           f"{[os.path.basename(k) for k, _ in set(tree(lab.state).items()) ^ set(before.items())][:4]} "
+                           f"{out[-160:] if rc else ''}")
+        if not there:
+            shutil.rmtree(checks, ignore_errors=True)
+            aside.rename(checks)
+    check(f"b4c-outside-not-logged.{lab.lang}", not bad, "; ".join(bad) or "4 gates, 4 lines, 0 bytes")
+
+
 def at1_twin(E, labs, K):
     """AT-049-1: the Italian install (.sciame, its names) gives the English outcome: the same rows fire, the same
     misses are declared (paths compared by row, kind and miss only)."""
@@ -604,7 +639,7 @@ def main():
             error("checks-module", e)
             return
         check("floor-constant", K.FLOOR == FLOOR and K.run.__code__.co_argcount >= 4, f"FLOOR {K.FLOOR}")
-        for fn in (p1_tests, gate_tests, p5_k117_tests):
+        for fn in (p1_tests, gate_tests, p5_k117_tests, b4c_tests):
             try:
                 fn(E, lab, K, lines)
             except Exception as e:
@@ -612,6 +647,7 @@ def main():
         try:
             labs["it"] = Lab(E, "it")
             gate_tests(E, labs["it"], K, lines)
+            b4c_tests(E, labs["it"], K, lines)
             at1_twin(E, labs, K)
         except Exception as e:
             error("at049-1-italian-twin", e)

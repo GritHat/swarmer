@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """R(kind, token): the one home of the canonical id of a role or a core (5.4, R-1).
 
-Every reader that compares a role or a core id calls this module; no writer does (the reader is invisible: 5.4 writes
-the ids 5.3.6 writes). An entry of db/professionals.json or db/cores.json is reached by its `id`, by every string of
-its `former` list, and, for a role, by the 4.x English aliases of compat.ROLES. The match is exact: no case folding,
-no strip; the prefixes (`swarmer-`, `sciame-`, `NN-`) are stripped by the caller.
+Every reader that compares a role or a core id calls this module. An entry of db/professionals.json or db/cores.json is
+reached by its `id` (6.0: English) and by its `former` id (the one of 5.x, which containers born before 6.0 keep). The
+match is exact: no case folding, no strip; the prefixes (`swarmer-`, `sciame-`, `NN-`) are stripped by the caller.
 
-R returns the db `id`. The same code reads the 5.3-style db (`id` 5.3, `former` the English id) and a 6.0 db (`id`
-English, `former` the 5.3 id): `id` and `former` are symmetric. The table refuses, fail closed, a token claimed by two
-entries of one kind.
+R returns the db `id`, id5 the 5.x spelling, typed R with a note for an id a person typed. No other module reads
+`former` to translate an id. The table refuses, fail closed, a token claimed by two entries of one kind.
 
 Importing this module imports only compat, json and pathlib: professionals is imported at the first call.
 Standard library only; Python 3.8.
@@ -31,8 +29,8 @@ import compat as C  # noqa: E402
 
 KINDS = ("role", "core")
 MARKER_KEY = "ids"          # the marker key of a container (D4)
-IDS_READ = (1, 2)           # absent key == 1; 5.4 reads 5.3 (1) and 6.0-flipped (2) containers
-IDS_WRITTEN = 1             # 5.4 never writes the key
+IDS_READ = (1, 2)           # absent key == 1: a container born before 6.0, with 5.x ids; 2: English ids
+IDS_WRITTEN = 2             # what a new container carries
 GENERALIST = "generalist"   # C-1's card id (also professionals.GENERALIST_ID)
 SWARM = HERE.parent         # the engine's own swarm folder (the repository, or <root>/<folder>)
 # 5.4 command words that other lanes add (C-1 `lane`, C-2 `criteria`): checked before they reach extensions.RESERVED
@@ -99,14 +97,8 @@ def _build(db: Path) -> dict:
                 if tok != v["id"] and tok in ids:
                     raise ResolveError(f"{kind}: the former id «{tok}» of «{v['id']}» is the id of another entry")
                 t[tok] = v["id"]
-        if kind == "role":   # the 4.x aliases compat holds (English name -> 5.3 id), where the id is in this db
-            for alias, old in C.ROLES.items():
-                if alias == old or old not in t:
-                    continue
-                if alias in t and t[alias] != t[old]:
-                    raise ResolveError(f"role: the alias «{alias}» of «{t[old]}» is claimed by «{t[alias]}»")
-                t[alias] = t[old]
         tables[kind] = t
+        tables[kind, "id5"] = {v["id"]: v["former"][0] for v in items if v.get("former")}
     return tables
 
 
@@ -121,7 +113,7 @@ def _tables(swarm=None) -> dict:
 
 
 def R(kind: str, token: str, *, swarm=None) -> str:
-    """The canonical id of `token` in `kind` (the id the 5.3.6 writers write). WrongKind when the token belongs only
+    """The canonical id of `token` in `kind`. WrongKind when the token belongs only
     to another kind, UnknownToken when it belongs to none, ResolveError for an unknown kind."""
     if kind not in KINDS:
         raise ResolveError(f"unknown kind «{kind}»: the kinds are {', '.join(KINDS)}")
@@ -151,14 +143,61 @@ def canon(kind: str, token: str, *, swarm=None) -> str:
     return token if got is None else got
 
 
+def id5(kind: str, token: str, *, swarm=None) -> str:
+    """The 5.x id of what `token` names in any spelling: the entry's `former`, or its id when it has none (an id that
+    never changed, a role born later). It raises as R does: an unknown token has no 5.x id."""
+    i = R(kind, token, swarm=swarm)
+    return _tables(swarm)[kind, "id5"].get(i, i)
+
+
+def text(key: str, default: str, *, lang=None, swarm=None, **kw) -> str:
+    """A message of i18n/<lang>.json (`lang` None: the language of `swarm`), else of en.json, else `default`."""
+    swarm = Path(SWARM if swarm is None else swarm)
+    for l in dict.fromkeys((lang or C.language(swarm), "en")):
+        try:
+            t = json.loads((swarm / "i18n" / f"{l}.json").read_text(encoding="utf-8")).get(key)
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(t, str):
+            return t.format(**kw)
+    return default.format(**kw)
+
+
+_NOTED = set()
+
+
+def typed(kind: str, token: str, *, swarm=None) -> str:
+    """canon, for an id a person typed on the command line: a former id is taken, and said once per token on stderr."""
+    got = canon(kind, token, swarm=swarm)
+    if got != token and (kind, token) not in _NOTED:
+        _NOTED.add((kind, token))
+        print(text("ids_typed", "note: «{old}» is the former id of «{new}»: using «{new}»", swarm=swarm, old=token,
+                   new=got), file=sys.stderr)
+    return got
+
+
+def refuse_former(ids, *, swarm=None) -> None:
+    """R-2: ResolveError, one line per id, when a new id (a card, an entry) is the former id of a role: called before
+    the first write."""
+    import professionals as P
+    try:
+        later = P.former_ids(P.load(_db(swarm)))
+    except P.Error as x:
+        raise ResolveError(str(x))
+    bad = [text("ids_former_new", P.FORMER_NEW, swarm=swarm, id=i, new=later[i]) for i in ids if i in later]
+    if bad:
+        raise ResolveError("\n".join(bad))
+
+
 def ids_marker(obj: dict, where: str) -> int:
-    """The ids generation of a container object: 1 when the marker key is absent, else its value if 5.4 reads it;
-    anything else is a MarkerError."""
+    """The ids generation of a container object with canonical keys (after to_canonical): 1 when the marker key is
+    absent, else its value if this version reads it; anything else is a MarkerError."""
     if not isinstance(obj, dict) or MARKER_KEY not in obj:
         return 1
     v = obj[MARKER_KEY]
     if isinstance(v, bool) or not isinstance(v, int) or v not in IDS_READ:
-        raise MarkerError(f"{where}: «{MARKER_KEY}»: {v!r} is not an ids generation this version reads "
+        key = "sigle" if Path(where).name in ("MANIFESTO.json", "giuria.json") else MARKER_KEY   # as the file spells it
+        raise MarkerError(f"{where}: «{key}»: {v!r} is not an ids generation this version reads "
                           f"({', '.join(map(str, IDS_READ))})")
     return v
 
@@ -210,9 +249,10 @@ def _words(swarm: Path) -> dict:
 
 
 def check_names(swarm=None) -> list:
-    """The problems of the ids of the db of `swarm` (M11, R-8), [] when clean: the table builds (injective per kind);
-    every `former` and every new id (an entry whose version is 5.4 or later) is an ASCII id that is not a strategy, a
-    reserved id, a command word, an extension name or a profile id, and not an id or former of the other kind."""
+    """The problems of the ids of the db of `swarm` (M11, R-8, N-2), [] when clean: the table builds (injective per
+    kind); every id and every `former` is an ASCII id, and not an id or former of the other kind; no id, whatever the
+    version of its entry, is a strategy, a reserved id, a command word, an extension name or a profile id. A `former`
+    may be one: it is only read where a role or a core is expected."""
     import professionals as P
     swarm = Path(SWARM if swarm is None else swarm)
     problems = []
@@ -231,18 +271,12 @@ def check_names(swarm=None) -> list:
         for v in items:
             vid = v.get("id")
             problems += P.former_problems(v, f"{kind} {vid}")
-            new = []
-            try:
-                new = [vid] if kind == "role" and tuple(map(int, str(v.get("version", "0.0")).split("."))) >= (5, 4) \
-                    else []
-            except ValueError:
-                pass
-            for tok in list(v.get("former", []) if isinstance(v.get("former"), list) else []) + new:
+            for tok in [vid] + (v["former"] if isinstance(v.get("former"), list) else []):
                 if not isinstance(tok, str):
                     continue
                 if not (tok.isascii() and _ID_RE.match(tok)):
                     problems.append(f"{kind} {vid}: «{tok}» is not an ASCII id")
-                if tok in words:
+                if tok == vid and tok in words:
                     problems.append(f"{kind} {vid}: «{tok}» is {words[tok]}")
                 if t is not None and tok in t[other]:
                     problems.append(f"{kind} {vid}: «{tok}» is also a {other} («{t[other][tok]}»)")

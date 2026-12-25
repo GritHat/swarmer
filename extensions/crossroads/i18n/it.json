@@ -35,6 +35,7 @@
  "kind_note": "una nota",
  "kind_record": "un record",
  "ref_refused": "errore: {n} riferimenti non si risolvono: nulla scritto (un record è immutabile)",
+ "needs_swarmer": "errore: incroci {v} richiede sciame >= 6.0: non è stato scritto nulla",
  "authority_refused": "errore: AUTHORITY {au} è rifiutata per questo uid: non ha una cartella del proprietario su un host predisposto per il canale del proprietario (l'uid degli agenti); nulla scritto. Scrivi --autorita binding, recommendation o delegated:<rif>, o chiedi al proprietario",
  "commands": {
   "crossroads": [

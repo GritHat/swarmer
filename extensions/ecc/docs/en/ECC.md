@@ -103,9 +103,9 @@ clone, when the `--from` folder is no git clone), no active pin, no ledger, no d
 ## What arrives later
 
 - Owner records and opt-ins. A crossroads record that names an item as ecc-first is listed by `ecc route` and
-  never applied, until crossroads has a channel that only the user can write.
-- Certificates. `ecc pack` writes a pack; a brief serves it only with a certificate and the owner's record, and
-  1.0 admits none.
+  never applied: `ecc route` reads no owner channel.
+- Certificates. `ecc pack` writes a pack; a brief serves it only with a certificate and an owner record
+  that you approved with `owner approve` (swarmer 6.0); 1.0 writes no certificate.
 - The brief assembler and the learned gate checks (H-042 and H-049 of the design): in the 5.5 step of swarmer.
 - The provider layer. ECC's `src/llm` is kept through swarmer's own provider layer, each provider by the user's
   opt-in. The layer is not built in 1.0; its design comes after the agent-uid design.

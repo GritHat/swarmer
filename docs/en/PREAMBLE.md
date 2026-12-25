@@ -53,7 +53,7 @@ it must be kept short and complete.
     4. the new proposals, each with the mechanism, the prediction and the test that would refute it;
     5. what you propose next.
 
-    Provisional identifiers carry your role id (`creativo-2`): the final H#, F# and K# are assigned by
+    Provisional identifiers carry your role id (`creative-2`): the final H#, F# and K# are assigned by
     the arbiter. In long jobs keep a `status.md` updated at every change of state, so that after a stop you
     restart from there.
 

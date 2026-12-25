@@ -47,7 +47,7 @@ import professionals as P  # noqa: E402
 # and `convene --help` read it from here; plugin.json (N.M.patch, the package) and the documents agree with it, as
 # tests/test_robustness.py checks. N.M: the form of a database entry's «since version» and of an extension's
 # requirement.
-VERSION = "5.6"
+VERSION = "6.0"
 GENERALIST = "generalist"   # 5.4 (C-1): the card whose agent file carries no shared «rules in brief» (professionals.GENERALIST_ID)
 STRATEGIES = P.STRATEGIES
 # The costly strategies start only on an explicit request of the user.
@@ -277,6 +277,10 @@ def profiles(text: str, ids: set[str]) -> dict[str, dict]:
             raise Error(f"two profiles named {m.group(1)}")
         found[m.group(1)] = {"for": for_, "A": roles_of(a), "B": roles_of(b), "translates": roles_of(translates),
                              "f3": roles_of(f3), "f4": roles_of(f4)}
+        # 6.0: a word that is no id is dropped in silence, so a table left with 5.x ids gave empty lanes
+        empty = [k for k in ("A", "f3", "f4") if not found[m.group(1)][k]]
+        if empty:
+            raise Error(f"profile {m.group(1)}: no known role in {', '.join(empty)}")
     if "general" not in found:
         raise Error("the general profile is missing")
     return found
@@ -383,15 +387,14 @@ def catalog(swarm: Path, root: Path, lang: str, extensions=None) -> dict:
     targets = targets_of(root)
     local_file = S.local_agents_file(root, swarm)
     locals_ = P.local_cards(local_file)
-    # 5.4 (R-5, M1 as narrowed by ACT D3): a local card whose id is a new id of swarmer 6.0 (a «former» of an entry,
-    # not an id of this database) is refused before any write; a same-id override stays as in 5.3
-    later = {f: v["id"] for v in d["entries"] for f in (v.get("former") or [])}
-    db_ids = {v["id"] for v in d["entries"]}
-    bad = sorted(x for x in locals_ if x in later and x not in db_ids)
+    # 6.0 (R-1, K1): a local card named by the 5.x id of a role overrides nothing: refused, with the rename that keeps
+    # the override; the swarm never renames a card of the project
+    later = P.former_ids(d)
+    bad = sorted(x for x in locals_ if x in later)
     if bad:
-        raise Error("\n".join(f"the local card «{prefix}-{x}» ({local_file}) has the id the role «{later[x]}» takes in "
-                              f"swarmer 6.0: rename the card (for instance «{x}-local», or «{later[x]}» for the same "
-                              "override), then regenerate: nothing was written" for x in bad))
+        raise Error("\n".join([t.get("flip_refused", "flip_refused")] + [
+            fmt(t.get("flip_card", "flip_card"), path=f"{local_file} («{prefix}-{x}»)", old=f"{prefix}-{x}", new=later[x],
+                prefix=prefix) for x in bad]))
     rules = pre["rules-in-short"]
     roles = []
     for v in P.ordered(d):
@@ -667,6 +670,8 @@ def catalog_json(data: dict) -> dict:
     cat = {k: v for k, v in data.items() if k not in ("documents", "i18n", "agents_head", "roles", "names", "db",
                                                       "extensions")}
     cat["roles"] = [dict(r) for r in data["roles"]]
+    for key, items in (("former", data["db"]["entries"]), ("former_cores", data["db"]["cores"])):   # 6.0 (J8)
+        cat[key] = {v["id"]: v["former"] for v in items if v.get("former")}
     if data.get("extensions"):
         cat["extensions"] = [{"name": e["name"], "version": e["version"]} for e in data["extensions"]]
     return cat

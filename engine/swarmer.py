@@ -11,6 +11,7 @@ commands of the enabled extensions (extensions/, extensions.py) run through the 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -62,8 +63,10 @@ ROOT_WRAPPERS = {"convene.py": "wrappers/convene.py", "jury.py": "wrappers/jury.
                  "generate_agents.py": "engine/generate_agents.py"}
 HEAD = "engine/head.sh"
 BLOCK_BEGIN, BLOCK_END = "# @aliases-begin\n", "# @aliases-end\n"
-BASH_COMMANDS = ("install", "update", "help", "tests")
-INSTALL_OPTIONS = ("--folder", "--language", "--local", "--instructions", "--force", "--project-managed", "--targets")
+BASH_COMMANDS = ("install", "update", "help", "tests", "restore")
+INSTALL_OPTIONS = ("--folder", "--language", "--local", "--instructions", "--force", "--project-managed", "--targets",
+                   "--dry-run", "--yes")
+REQUIRES = ">=6.0"   # 6.0 (M2): written in every FACTORY.json; an older swarmer.sh (5.4-5.6) then refuses before it writes
 STATE = tuple(C.STATE_NAMES)   # ROOT, LANGUAGE, FACTORY.json, VERSION, catalog.json
 # What an installation writes at the root of a project: never part of the repository (verify --publication, .gitignore).
 TARGET_TREES = (".claude", ".codex", ".agents", ".gemini", "AGENTS.md", "GEMINI.md", "CLAUDE.md")
@@ -131,7 +134,7 @@ def read_factory(swarm: Path) -> dict:
 
 
 def factory_text(fab: dict) -> str:
-    return json.dumps(fab, indent=1, sort_keys=True) + "\n"
+    return json.dumps(dict(fab, requires=REQUIRES), indent=1, sort_keys=True) + "\n"
 
 
 def sha_file(p: Path) -> str:
@@ -217,12 +220,18 @@ def distributed_content(swarm: Path, rel: str, cache: dict) -> str:
     return orig
 
 
-# --- 5.4: refusals before any write (R-4), the way back from 6.0 (E-1) ---
+# --- 5.4: refusals before any write (R-4) ---
 
 def _resolver():
     """engine/resolver.py (5.4, INTERFACES §1), imported at the first use only (P-1: the dispatch never pays it)."""
     import resolver
     return resolver
+
+
+def _migrate():
+    """engine/migrate.py (6.0: the migration from 5.x, `restore`, the lock), imported at the first use only (P-1)."""
+    import migrate
+    return migrate
 
 
 def _requires_level(req) -> "str | None":
@@ -237,7 +246,8 @@ def refuse_before_write(src: Path, root: Path, folder: str) -> None:
     """R-4 (M2, E3, E4, D4): the first call of install, update and regenerate. Refuses, before any write, (a) a
     FACTORY.json (of the source or of the installation) whose «requires» asks a newer swarmer than this engine, (b) an
     enabled extension of the source whose requirements fail on this engine, (c) an installation whose FACTORY.json or
-    database carries the marker «ids»: 2 (a 6.0 container: 5.4 reads it, never writes into it)."""
+    database carries the marker «ids»: 2. The marker belongs to convenings and juries: no version writes it there, so
+    what wrote it is not known here."""
     src, root = Path(src), Path(root)
     swarm = root / folder if folder else None
     for where in ([src] + ([swarm] if swarm is not None else [])):
@@ -270,8 +280,8 @@ def refuse_before_write(src: Path, root: Path, folder: str) -> None:
         except (OSError, ValueError):
             continue
         if isinstance(obj, dict) and RS.ids_marker(obj, str(p)) == 2:
-            raise Error(f"{p}: the marker «{RS.MARKER_KEY}»: 2 (swarmer 6.0): this engine {G.VERSION} reads such an "
-                        "installation but does not write into it: nothing was written")
+            raise Error(f"{p}: the marker «{RS.MARKER_KEY}»: 2 belongs to a convening or a jury, not to an installation: "
+                        f"swarmer {G.VERSION} does not write over it: nothing was written")
 
 
 def unique_dest(p: Path) -> Path:
@@ -287,30 +297,24 @@ def unique_dest(p: Path) -> Path:
     return p.with_name(f"{stem}-{n}{suf}")
 
 
-def _retire_60(root, swarm):
-    """E-1 (f4_3 arbitro-K2, K-006): an update by 5.4 that takes an installation back from 6.0 retires the 6.0
-    migration journal and its restore point, after its own writes. Nothing is deleted nor overwritten: the restore
-    point is renamed <folder>.before-6.0.retired-<time>[-n] and the journal goes into it, or the journal alone becomes
-    MIGRATION_6.0.retired-<time>[-n].json; every destination is unique before the first rename."""
-    root, swarm = Path(root), Path(swarm)
-    j = swarm / "MIGRATION_6.0.json"
-    if not j.is_file() or j.is_symlink():
-        return None
-    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
-    bak = root / f"{swarm.relative_to(root).as_posix().replace('/', '_')}.before-6.0"
-    if bak.is_dir() and not bak.is_symlink():
-        dest = unique_dest(bak.with_name(f"{bak.name}.retired-{stamp}"))
-        inner = dest / j.name
-        os.rename(bak, dest)
-        if os.path.lexists(inner):   # the restore point held a journal of its own: keep both
-            inner = unique_dest(dest / f"MIGRATION_6.0.retired-{stamp}.json")
-        os.rename(j, inner)
-    else:
-        dest = unique_dest(j.with_name(f"MIGRATION_6.0.retired-{stamp}.json"))
-        os.rename(j, dest)
-    print(f"notice: this installation was taken back from 6.0 by this update: the 6.0 migration journal and its restore "
-          f"point are retired to {dest.relative_to(root).as_posix()} (kept, not used again)")
-    return dest
+@contextlib.contextmanager
+def ready(swarm: Path, replaceable=frozenset(), files: bool = True):
+    """What every command that regenerates checks before its first write, under the lock of the project (6.0, M4): an
+    installation, R-4, a migration that did not finish, an agent file of the project named by a 5.x id (K1; not with
+    `files` false, for the commands that write no agent)."""
+    require_installed(swarm)
+    swarm = Path(swarm)
+    root = root_of(swarm)
+    folder = os.path.relpath(swarm.resolve(), root)
+    MG = _migrate()
+    texts = MG.Texts(swarm, language(swarm))
+    with MG.lock(root, texts("flip_running")):
+        refuse_before_write(swarm, root, folder)   # R-4: before any write
+        MG.refuse_started(root, folder, texts)
+        bad = MG.named_files(root, G.targets_of(root), MG.Names(swarm), texts, False, replaceable) if files else []
+        if bad:
+            raise Error("\n".join([texts("flip_refused")] + bad))
+        yield
 
 
 # --- generation ---
@@ -318,12 +322,11 @@ def _retire_60(root, swarm):
 def regenerate(swarm: Path, replaceable=frozenset(), lang: str | None = None, clean=()) -> tuple[dict, list[str]]:
     """Generates again. `clean`: targets removed explicitly, whose generated files go; the other inactive targets are
     neither touched nor examined."""
-    require_installed(swarm)
-    root = root_of(swarm)
-    refuse_before_write(swarm, root, os.path.relpath(Path(swarm).resolve(), root))   # R-4: before any write
-    data = G.catalog(swarm, root, lang or language(swarm))
-    check_collisions(data)
-    out = G.write(swarm, root, data, replaceable, clean)
+    with ready(swarm, replaceable):
+        root = root_of(swarm)
+        data = G.catalog(swarm, root, lang or language(swarm))
+        check_collisions(data)
+        out = G.write(swarm, root, data, replaceable, clean)
     warn_reserved(swarm, data)
     return data, out
 
@@ -439,22 +442,29 @@ def detect_folder(root: Path, lang: str | None = None) -> str:
     return S.localized_name(None, "swarmer", lang or "en")
 
 
-def merge_db(local: dict, new: dict) -> dict:
+def merge_db(local: dict, new: dict, dropped: "list | None" = None) -> dict:
     """Joins the database of the project with the new factory one: the new factory entries are added, those added
     in the project stay; for an id in both, the project's version stays, and a new factory language is added. Both
     arguments in format 2 (entries files)."""
     a = {"format": 2, "entries": [dict(v) for v in local.get("entries", [])]}
-    # 5.4 (R-2, E2): a project entry spelled by a «former» id of a new entry (a database written by 6.0) is that
-    # entry: it takes the new entry's id (5.4 writes the 5.x ids), its texts stay the project's
+    # 5.4 (R-2, E2): a project entry spelled by a «former» id of a new entry (a database written by 5.x) is that
+    # entry: it takes the new entry's id, its texts stay the project's
     for v in new.get("entries", []):
         fs = set(v.get("former") or [])
-        if not fs or any(x["id"] == v["id"] for x in a["entries"]):
+        if not fs:
             continue
-        for x in a["entries"]:
-            if x["id"] in fs:
-                x["id"] = v["id"]
-                if "former" in v:
-                    x["former"] = list(v["former"])
+        if any(x["id"] == v["id"] for x in a["entries"]):
+            # 6.0 (K-002): both spellings: an older swarmer.sh added its factory entry again (approve refuses such an id)
+            # (its texts, where they are not the new entry's, go into `dropped`: they are the project's)
+            if dropped is not None:
+                dropped += [x for x in a["entries"] if x["id"] in fs
+                            and any(v.get("texts", {}).get(l) != t for l, t in (x.get("texts") or {}).items())]
+            a["entries"] = [x for x in a["entries"] if x["id"] not in fs]
+            continue
+        for i, x in enumerate(a["entries"]):
+            if x["id"] in fs:   # the keys in the order of the factory's entry
+                a["entries"][i] = dict({"id": v["id"], "former": list(v["former"])},
+                                       **{k: y for k, y in x.items() if k not in ("id", "former")})
                 break
     ids = {v["id"] for v in a["entries"]}
     for v in new.get("entries", []):
@@ -466,6 +476,22 @@ def merge_db(local: dict, new: dict) -> dict:
             for l, t in v.get("texts", {}).items():
                 old.setdefault("texts", {}).setdefault(l, t)
     return a
+
+
+DROPPED = "dropped_entries.json"
+
+
+def keep_dropped(swarm: Path, entries: list) -> list:
+    """Adds the entries that merge_db dropped with a text of the project to db/dropped_entries.json, which no command
+    reads. Returns their ids."""
+    if not entries:
+        return []
+    p = swarm / "db" / DROPPED
+    S.no_links(swarm, p)
+    kept = _load_entries(p).get("entries", []) if p.is_file() else []
+    kept += [x for x in entries if x not in kept]
+    S.write(swarm, p, json.dumps({"format": 2, "entries": kept}, ensure_ascii=False, indent=1) + "\n")
+    return sorted({x["id"] for x in entries})
 
 
 def _load_entries(p: Path) -> dict:
@@ -521,6 +547,21 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
         G.preflight(root, final, clean)
     except C.Error as e:
         raise Error(str(e))
+    # the language: the option, then LANGUAGE (or its 4.0 name), it for a 4.0, en
+    marker = swarm / C.MIGRATING
+    from40 = old_fab.is_file() or (marker.is_file() and marker.read_text(encoding="utf-8").startswith("4."))
+    lang = lang_arg
+    if not lang:
+        p = state_file(swarm, "LANGUAGE")
+        lang = (p.read_text(encoding="utf-8").strip() if p.is_file() else "") or ("it" if from40 else "en")
+    if lang not in G.available_languages(src):
+        raise Error(msg(src, "cli_language_unknown", language=lang, languages=", ".join(G.available_languages(src))))
+    # 6.0: the files of the project, looked for before the first write (a link there stopped it after 12 files)
+    S.no_links(swarm, marker)
+    loc = S.fixed_local(swarm, lang)
+    for base, n in ((swarm, "EXPERT_REQUESTS.md"), (loc, "LOCAL_README.md"), (loc, "FORBIDDEN.txt")):
+        S.no_links(swarm, S.find_project_file(base, n, lang, src))
+    S.no_links(root, S.config_path(root, lang))
     if swarm.exists() and any(swarm.iterdir()) and ((force and not known) or is31):
         copy = unique_dest(root / f"{folder.replace('/', '_')}.before-{datetime.datetime.now():%Y%m%d-%H%M%S}")
         shutil.copytree(swarm, copy, symlinks=True)
@@ -528,18 +569,9 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
     replaceable = G.replaceable_31(swarm, root) if is31 else frozenset()
     swarm.mkdir(parents=True, exist_ok=True)
     S.no_links(root, swarm)
-    marker = swarm / C.MIGRATING
-    from40 = old_fab.is_file() or (marker.is_file() and marker.read_text(encoding="utf-8").startswith("4."))
     migrating = from40 or marker.is_file() or any((swarm / o).exists() for o in C.STATE_NAMES.values())
     if migrating:
         S.write(swarm, marker, "4.0\n" if from40 else "\n")
-    # the language: the option, then LANGUAGE (or its 4.0 name), it for a 4.0, en
-    lang = lang_arg
-    if not lang:
-        p = state_file(swarm, "LANGUAGE")
-        lang = (p.read_text(encoding="utf-8").strip() if p.is_file() else "") or ("it" if from40 else "en")
-    if lang not in G.available_languages(src):
-        raise Error(msg(src, "cli_language_unknown", language=lang, languages=", ".join(G.available_languages(src))))
     # 1. the old factory and the new one
     old = read_factory(swarm)
     sources = [(rel, (src / rel).read_bytes()) for rel in factory_files(src)]
@@ -551,7 +583,7 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
             sources.append((n, (src / n).read_bytes()))
     fab = {}
     suffix = S.localized_name(src, ".new", lang)
-    protected, written = [], 0
+    protected, written, dropped = [], 0, []
     db_rel = f"db/{P.DB_FILE}"
     old_db = swarm / "db" / C.OLD_DB[P.DB_FILE]
     # 2. every factory file of 5.0
@@ -561,11 +593,14 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
         h = hashlib.sha256(data).hexdigest()
         if rel == db_rel and (dst.is_file() or old_db.is_file()):
             # the database is always merged: the entries approved in the project stay, the new factory ones enter
-            local_db = {"format": 2, "entries": []}
+            local_db, lost = {"format": 2, "entries": []}, []
             for p in (old_db, dst):
                 if p.is_file():
-                    local_db = merge_db(local_db, _load_entries(p))
-            merged = merge_db(local_db, _load_entries_bytes(data))
+                    local_db = merge_db(local_db, _load_entries(p), lost)
+            merged = merge_db(local_db, _load_entries_bytes(data), lost)
+            dropped = keep_dropped(swarm, lost)
+            refs = dict(merged, cores=P.load(src / "db")["cores"])
+            P.canonical_refs(refs)   # 6.0 (M10): core and parent of the entries kept, in place, with the new ids
             text = json.dumps(merged, ensure_ascii=False, indent=1) + "\n"
             if not dst.is_file() or dst.read_text(encoding="utf-8") != text:
                 S.write(swarm, dst, text)
@@ -607,7 +642,6 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
     tpl = src / "docs" / lang / "_EXPERT_REQUESTS.md"
     if not reg.exists() and tpl.is_file():
         S.write(swarm, reg, tpl.read_bytes())
-    loc = S.fixed_local(swarm, lang)
     readme = S.find_project_file(loc, "LOCAL_README.md", lang, src)
     tpl = src / "docs" / lang / "_LOCAL.md"
     if not readme.exists() and tpl.is_file():
@@ -630,6 +664,8 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
         new["folder"] = folder
     if wanted is not False or (not known and cfg.get("targets") is None):
         new["targets"] = final   # chosen, or a new installation: the targets of the project
+    if cfg.get("models"):
+        new["models"] = canonical_models(src, cfg["models"])   # 6.0 (N-4)
     S.write_config(root, new, lang)
     # 5. regenerate
     data, done = regenerate(swarm, replaceable, lang, clean)
@@ -640,7 +676,6 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
             S.remove_file(swarm, p)
     if marker.is_file():
         S.remove_file(swarm, marker)
-    _retire_60(root, swarm)   # E-1: an update that takes an installation back from 6.0
     skipped = [f for f in done if f.startswith("skipped")]
     print(msg(swarm, "cli_installed", version=G.VERSION, root=root, language=data["language"],
               agents=len({Path(f).stem for f in done if any(f.startswith(d + "/") for d, _e in G.agent_dirs())}),
@@ -651,6 +686,8 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
     pending_translations(swarm, data)
     if protected:
         print(msg(swarm, "cli_updated", n=written, protected=", ".join(protected)))
+    if dropped:
+        print(msg(swarm, "cli_entries_dropped", ids=", ".join(dropped), path=f"{folder}/db/{DROPPED}"))
     if left:
         print(msg(swarm, "cli_left_modified", n=len(left), files=", ".join(left), protected=", ".join(left)))
     if migrating:
@@ -659,6 +696,25 @@ def install(src: Path, root: Path, folder: str | None, lang_arg: str | None, for
         print(msg(swarm, "cli_migrated", version=G.VERSION, command=command_line(swarm, "instructions"),
                   path=claude if old_par else ""))
     return swarm
+
+
+def canonical_models(swarm: Path, models: dict) -> dict:
+    """6.0 (N-4): the keys of «models» with the ids of 6.0. Of two spellings of one role or core the 5.x one stays:
+    it is the one 5.x used."""
+    d = P.load(Path(swarm) / "db")
+    ids = dict(P.former_ids(d, "cores"), **P.former_ids(d))
+    out = {k: v for k, v in models.items() if k not in ids}
+    out.update({ids[k]: v for k, v in models.items() if k in ids})
+    return out if out != models else models
+
+
+def typed_id(swarm: Path, who: str) -> str:
+    """6.0 (N-4): a role or core id typed on the command line, in either spelling; a former id says so once."""
+    RS = _resolver()
+    try:
+        return RS.typed("role", who, swarm=swarm)
+    except RS.WrongKind:
+        return RS.typed("core", who, swarm=swarm)
 
 
 def _load_entries_bytes(b: bytes) -> dict:
@@ -713,7 +769,7 @@ def launch(swarm: Path, strategy: str, ns) -> None:
             if r.startswith(p + "-"):
                 r = r[len(p) + 1:]
         if r:
-            roles.append(r)
+            roles.append(typed_id(swarm, r))
     for r in roles:
         if r not in ids:
             raise Error(msg(swarm, "cli_unknown_role", role=r))
@@ -942,6 +998,8 @@ def approve(swarm: Path, file: Path, rebuild: bool = True, generic_of_local: boo
             raise Error(f"{pre}-{v['id']}: cannot go into the public database: " + "; ".join(prob))
         d["entries"].append(v)
         ids.add(v["id"])
+    _resolver().refuse_former([v["id"] for v in entries], swarm=swarm)   # 6.0 (R-2)
+    P.canonical_refs(d)   # 6.0 (M10): a core or parent written with a former id
     # English is mandatory only in the public database (K.1): locally an entry may have only the language of the
     # installation, and stays local (propose refuses it) until it has the English texts
     errors = P.validate(d, langs, existing=before, required=())
@@ -1042,6 +1100,7 @@ def translate(swarm: Path, rid: str, file: Path, lang: str | None = None) -> str
     if not ID_ARG.match(rid):
         raise Error(f"invalid id: {rid}")
     d = P.load(swarm / "db")
+    given, rid = rid, typed_id(swarm, rid)
     entry = next((v for v in d["entries"] if v.get("id") == rid), None)
     if entry is None:
         raise Error(msg(swarm, "cli_unknown_role", role=rid))
@@ -1049,7 +1108,7 @@ def translate(swarm: Path, rid: str, file: Path, lang: str | None = None) -> str
     if not isinstance(raw, dict):
         raise Error(f"{file}: an object with name, short, keywords and body is needed")
     obj = C.to_canonical(raw, C.TRANSLATION_SCHEMA, str(file))
-    if obj.get("id") not in (None, rid):
+    if obj.get("id") not in (None, rid, given):
         raise Error(f"{file}: the id is «{obj['id']}», not «{rid}»")
     if obj.get("language") not in (None, lang):
         raise Error(f"{file}: the language is «{obj['language']}», not «{lang}»")
@@ -1127,6 +1186,8 @@ def propose(swarm: Path, ids: list[str], send: bool, yes: bool, lang: str | None
         if not ID_ARG.match(s):
             raise Error(f"invalid id: {s}")
         p = props / f"{s}.json"
+        if not p.is_file():
+            p = props / f"{typed_id(swarm, s)}.json"
         if not p.is_file():
             raise Error(f"{p} is missing: first {command_line(swarm, 'approve', '<card>')}")
         entries.append(P.entry_v2(json.loads(p.read_text(encoding="utf-8"))))
@@ -1743,8 +1804,9 @@ def change_extensions(swarm: Path, al: dict, add: str | None, remove: str | None
             p = S.find_project_file(S.state_dir(root, language(swarm)), st, language(swarm), swarm)
             if p.exists():
                 print(msg(swarm, "cli_extension_state_kept", name=x, path=p))
-    S.write_config(root, dict(S.config(root), extensions=new), language(swarm))
-    regenerate(swarm)
+    with ready(swarm):
+        S.write_config(root, dict(S.config(root), extensions=new), language(swarm))
+        regenerate(swarm)
     return new
 
 
@@ -1752,6 +1814,7 @@ def change_extensions(swarm: Path, al: dict, add: str | None, remove: str | None
 
 def instructions(swarm: Path, file: Path, remove: bool = False) -> str:
     root = root_of(swarm)
+    S.no_links(root, file)   # 6.0 (M12): before it is read
     t = file.read_text(encoding="utf-8") if file.is_file() else ""
     found = []
     for l, (begin, end, begin_prefix) in C.CLAUDE_MARKS.items():
@@ -1821,8 +1884,9 @@ def change_targets(swarm: Path, new: list[str], named=()) -> list[str]:
     except C.Error as e:
         raise Error(str(e))
     cfg = S.config(root)
-    S.write_config(root, dict(cfg, targets=new), language(swarm))
-    regenerate(swarm, clean=clean)
+    with ready(swarm):
+        S.write_config(root, dict(cfg, targets=new), language(swarm))
+        regenerate(swarm, clean=clean)
     keep = {f.name for f in instruction_files(swarm, new)}
     for f in instruction_files(swarm, old):
         if f.name not in keep and f.is_file():
@@ -1857,6 +1921,13 @@ def build_parser(al: dict, swarm: Path = SWARM) -> argparse.ArgumentParser:
         A.arg(q, al, "--project-managed", action="store_true",
               help="the agents of the overrides are generated by the project: the swarm does not write them")
         A.arg(q, al, "--targets", help="claude,codex,antigravity,gemini,agents or auto")
+        A.arg(q, al, "--dry-run", action="store_true", help="every check and the plan; nothing is written")
+    q = add("restore")   # 6.0: back to the version before the migration (migrate.py)
+    A.arg(q, al, "--from", dest="src", type=Path)
+    A.arg(q, al, "--root", type=Path)
+    A.arg(q, al, "--folder")
+    A.arg(q, al, "--dry-run", action="store_true", help="every check and the plan; nothing is written")
+    A.arg(q, al, "--yes", action="store_true", help="puts back also engine files the project had changed")
     for s in G.STRATEGIES:
         q = add(s)
         q.add_argument("request", nargs="?")
@@ -2003,10 +2074,9 @@ def main(argv=None) -> None:
     try:
         c = ns.command
         if c in ("install", "update"):
-            s = install(ns.src.resolve(), ns.root.resolve(), ns.folder, ns.language, ns.force, ns.local,
-                        ns.project_managed, ns.targets)
-            if ns.instructions:
-                all_instructions(s)
+            install_command(ns)
+        elif c == "restore":
+            restore_command(swarm, ns)
         elif c in G.STRATEGIES:
             launch(swarm, c, ns)
         elif c == "help":
@@ -2025,13 +2095,14 @@ def main(argv=None) -> None:
                 if ns.code not in langs:
                     raise Error(msg(swarm, "cli_language_unknown", language=ns.code, languages=", ".join(langs)))
                 require_installed(swarm)
-                S.write(swarm, swarm / "LANGUAGE", ns.code + "\n")
-                old = swarm / C.STATE_NAMES["LANGUAGE"]
-                if old.is_file():
-                    S.remove_file(swarm, old)
-                if ns.code == "it":
-                    ensure_alias_stubs(swarm)
-                regenerate(swarm)
+                with ready(swarm):
+                    S.write(swarm, swarm / "LANGUAGE", ns.code + "\n")
+                    old = swarm / C.STATE_NAMES["LANGUAGE"]
+                    if old.is_file():
+                        S.remove_file(swarm, old)
+                    if ns.code == "it":
+                        ensure_alias_stubs(swarm)
+                    regenerate(swarm)
                 print(msg(swarm, "cli_language_changed", language=ns.code))
         elif c in ("lane", "criteria", "merge-arbiter"):   # C-1, C-2, E-4: convene.py's commands; nothing parsed here
             import convene
@@ -2064,8 +2135,11 @@ def main(argv=None) -> None:
                     G.preflight(root, new, clean)
                 except C.Error as e:
                     raise Error(str(e))
-                S.write_config(root, dict(S.config(root), targets=new), language(swarm))
-            data, done = regenerate(swarm, clean=clean)
+                with ready(swarm):
+                    S.write_config(root, dict(S.config(root), targets=new), language(swarm))
+                    data, done = regenerate(swarm, clean=clean)
+            else:
+                data, done = regenerate(swarm, clean=clean)
             print(msg(swarm, "cli_aligned", roles=len(data["roles"]), profiles=len(data["profiles"])))
             pending_translations(swarm, data)
             skipped = [f for f in done if f.startswith("skipped")]
@@ -2073,17 +2147,18 @@ def main(argv=None) -> None:
                 print(msg(swarm, "cli_skipped", n=len(skipped)))
         elif c == "remove":
             require_installed(swarm)
-            for f in instruction_files(swarm, list(G.TARGETS)):
-                S.no_links(root_of(swarm), f)
-            removed = G.remove(root_of(swarm))
-            for f in instruction_files(swarm, list(G.TARGETS)):
-                if f.is_file():
-                    instructions(swarm, f, remove=True)
+            with ready(swarm, files=False):
+                for f in instruction_files(swarm, list(G.TARGETS)):
+                    S.no_links(root_of(swarm), f)
+                removed = G.remove(root_of(swarm))
+                for f in instruction_files(swarm, list(G.TARGETS)):
+                    if f.is_file():
+                        instructions(swarm, f, remove=True)
             print(msg(swarm, "cli_removed", n=len(removed), path=swarm,
                       state=S.state_dir(root_of(swarm), language(swarm)).name))
         elif c == "instructions":
-            require_installed(swarm)
-            all_instructions(swarm, ns.remove)
+            with ready(swarm, files=False):
+                all_instructions(swarm, ns.remove)
         elif c == "targets":
             require_installed(swarm)
             root = root_of(swarm)
@@ -2117,27 +2192,30 @@ def main(argv=None) -> None:
             require_installed(swarm)
             root = root_of(swarm)
             cfg = S.config(root)
-            m = dict(cfg.get("models", {}))
+            m = dict(canonical_models(swarm, cfg.get("models", {})))   # 6.0 (N-4)
             assignments = list(ns.assignments) + ([f"*={ns.all}"] if ns.all else [])
             for a in assignments:
                 who, _, val = a.partition("=")
                 if not val or not G.MODEL_RE.match(val) or not re.match(r"^[a-z0-9*][a-z0-9-]*$", who):
                     raise Error(f"form: role=model, core=model or --all model, with simple names ({a})")
-                m[who] = val
+                m[who if who == "*" else typed_id(swarm, who)] = val
             if assignments:
-                S.write_config(root, dict(cfg, models=m), language(swarm))
-                regenerate(swarm)
+                with ready(swarm):
+                    S.write_config(root, dict(cfg, models=m), language(swarm))
+                    regenerate(swarm)
             print(json.dumps(m, ensure_ascii=False, indent=1) if m else msg(swarm, "cli_models_none"))
         elif c in ("requests", "count"):
             import jury
             jury.main(["requests", str(S.find_project_file(swarm, "EXPERT_REQUESTS.md", language(swarm), swarm))]
                       if c == "requests" else ["count", ns.folder, ns.round])
         elif c == "approve":
-            print(approve(swarm, ns.file, not ns.without_script, ns.generic_from_local))
+            with ready(swarm):
+                print(approve(swarm, ns.file, not ns.without_script, ns.generic_from_local))
         elif c == "propose":
             print(propose(swarm, ns.ids, ns.send, ns.yes, ns.language))
         elif c == "translate":
-            print(translate(swarm, ns.id, ns.file, ns.language))
+            with ready(swarm):
+                print(translate(swarm, ns.id, ns.file, ns.language))
         elif c == "build":
             output = ns.output or swarm / "swarmer.sh"
             if ns.check:
@@ -2175,25 +2253,69 @@ def main(argv=None) -> None:
             bad = [s["id"] for s in new if s["id"] in P.RESERVED]
             if bad:
                 raise Error("reserved ids, rename the cards: " + ", ".join(bad))
+            _resolver().refuse_former([s["id"] for s in new], swarm=swarm)   # 6.0 (R-2): before the first write
             if new:
                 pre_ = G.prefix_of(root, language(swarm))
                 cards = [re.sub(r"— `(?:" + P.PREFIX_ALT + r")-", f"— `{pre_}-", s["card"], count=1) for s in new]
                 text = dest.read_text(encoding="utf-8") if dest.is_file() else "# Local cards\n"
                 text = text.rstrip("\n") + "\n\n" + "\n\n".join(cards) + "\n"
-                S.write(root, dest, text)
-                regenerate(swarm)
+                with ready(swarm):
+                    S.write(root, dest, text)
+                    regenerate(swarm)
             print(msg(swarm, "cli_cards_imported", n=len(new), path=dest))
     except (C.Error, OSError, json.JSONDecodeError, subprocess.CalledProcessError) as e:
-        lang = _target_language(ns) if ns.command in ("install", "update") else None
+        lang = _target_language(ns) if ns.command in ("install", "update", "restore") and ns.root else None
         prefix = G.fmt(G.i18n(swarm, lang).get("cli_prefix", "swarmer: ")) if lang else msg(swarm, "cli_prefix")
         print(f"{prefix}{e}", file=sys.stderr)
         sys.exit(1)
 
 
+def install_command(ns) -> None:
+    """`install` and `update`: under the lock of the project, every refusal first; an update that crosses from 5.x ids
+    to 6.0's is the migration (migrate.py)."""
+    MG = _migrate()
+    src, root = ns.src.resolve(), ns.root.resolve()
+    try:
+        S.config(root)   # before anything reads it: one that is not JSON, or not UTF-8, is named
+    except (OSError, ValueError, RecursionError) as e:
+        raise Error(f"{S.config_path(root)} cannot be read as JSON: {e}")
+    lang = _target_language(ns)
+    texts = MG.Texts(src, lang if lang in G.available_languages(src) else "en")
+    with MG.lock(root, texts("flip_running")):
+        S.config(root)   # before any write (E): a configuration that cannot be read stops here
+        folder = S.valid_folder(root, ns.folder or detect_folder(root, ns.language)).relative_to(root).as_posix()
+        refuse_before_write(src, root, folder)
+        given = G.parse_targets(ns.targets) if ns.targets else []
+        targets = set(G.detect_targets(root) if given is None else given) | set(G.targets_of(root))
+
+        def run(where: Path) -> None:
+            s = install(src, where, folder, ns.language, ns.force, ns.local, ns.project_managed, ns.targets)
+            if ns.instructions:
+                all_instructions(s)
+        MG.update(sys.modules[__name__], src, root, folder, run, texts, ns.dry_run, targets)
+
+
+def restore_command(swarm: Path, ns) -> None:
+    """`restore`: the installation as it was before the migration. swarmer.sh runs it from its own files (--from), so
+    that it also works while the installed engine is half of each version."""
+    MG = _migrate()
+    src = (ns.src or swarm).resolve()
+    if ns.root is None:
+        require_installed(swarm)
+        root, folder = root_of(swarm), swarm.relative_to(root_of(swarm)).as_posix()
+    else:
+        root = ns.root.resolve()
+        folder = S.valid_folder(root, ns.folder or detect_folder(root)).relative_to(root).as_posix()
+    texts = MG.Texts(src, S.installed_language(root / folder))
+    engine_owner()   # loaded before its file is replaced
+    with MG.lock(root, texts("flip_running")):
+        MG.restore(sys.modules[__name__], src, root, folder, texts, ns.dry_run, ns.yes)
+
+
 def _target_language(ns) -> str | None:
     """The language of the installation that install/update writes (the option, its LANGUAGE, it for a 4.0): the
     swarm that runs is the extracted source, which has none."""
-    if ns.language:
+    if getattr(ns, "language", None):
         return ns.language
     try:
         t = S.valid_folder(ns.root.resolve(), ns.folder or detect_folder(ns.root.resolve()))

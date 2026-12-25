@@ -22,7 +22,7 @@ Commands (the paths become absolute):
   prepare   --name N --strategy single|fan-out|classic|full --profile P --question TEXT [--roles a,b] [--dest D]
             [--seed S] [--n N --form slices|race|mixed --rule first|ranking|best]   (fan-out)
   snapshot  C                     as soon as the lanes have delivered, before reading them
-  gate      C PHASE --notes TEXT [--not-delivered ROLE,…] [--verify] [--rules 1|2|3]
+  gate      C PHASE --notes TEXT [--not-delivered ROLE,…] [--verify] [--rules 1|2|3|4]
             PHASE = f0, A1 (the amendment AMENDMENT_1.md or AMENDMENT_A1.md), f1, f2, f3/H-001, f4/H-001, f5
             (f4/H-001 is the branch's latest round, f5 the latest closure or the next one: see the rounds below)
   seal      C FILE…               time and sha256 in SEALS.jsonl
@@ -34,8 +34,14 @@ Commands (the paths become absolute):
   status    C
 
 The rules of the gates have a version (the manifest key gate_rules; a missing key means 1). A new convening is born
-with the rules 3; a gate is always recomputed under the rules it was approved with, so upgrading the engine never
-invalidates an approved gate. `gate --rules 2` (or 3) applies those rules to one new gate of an older convening.
+with the rules 4; a gate is always recomputed under the rules it was approved with, so upgrading the engine never
+invalidates an approved gate. `gate --rules 2` (or 3) applies those rules to one new gate of an older convening. The
+rules 4 (6.0) are the rules 3 with one change, how a symbolic link into the convening is bound (`_link`): they hold only
+in a convening born on 6.0.
+
+The ids (6.0). A new convening carries `"ids": 2` in its manifest and names its folders with the ids of the db; one
+without the key was born on 5.x or before and keeps the 5.x spelling in every folder and path (`spell`), whatever the
+engine that continues it. Roles are compared through the resolver, and a brief always names the agent that exists.
 
 The rounds (5.3). A branch re-pinned with `repin` has a round 2 of f4 in f4_2/<H#>/ (then f4_3/ …), with its own
 briefs, dossier and gate GATE_f4_2_<H#>.json; its G4 runs under the rules 3 and binds only the round's own files, and
@@ -91,7 +97,7 @@ KID = re.compile(r"\bK-0*([0-9]{1,3})\b(?!-\d)")
 KTOKEN = re.compile(r"\bK-\d+(?:-\d+)*\b")
 LIMIT_F1 = 40   # minutes for a brief of f1
 LIMIT_BRANCH = 60
-GATE_RULES = 3   # the rules of the gates a new convening is born with
+GATE_RULES = 4   # the rules of the gates a new convening is born with (4 only with the marker «ids»: 2)
 FILES_PER_FOLDER = 200   # a folder with more regular files than this is bound as one tree entry
 PROVEN = ("proven", "verified")   # the Correctness values that count as «proven»
 # Folders that do not belong to the convening's own files: the declared workspace of a role, the state folder of a
@@ -119,6 +125,7 @@ ROLE_DIR_2 = re.compile(r"^\d\d-", re.ASCII)
 AMENDMENT_LABEL = re.compile(r"A\d+", re.ASCII)
 GATE_AMENDMENT = re.compile(r"GATE_A\d+\.json", re.ASCII)
 VERSION_NUMBER = re.compile(r"\d+\.\d+", re.ASCII)
+ROLE_ID = re.compile(r"[a-z][a-z0-9-]*")
 # The output of each briefed folder NN-<role> of a round of f4, by its two digits (select and repin write them so):
 # what the predictions of that folder are ordered against under the rules 3 (ENG-19).
 F4_OUTPUTS = {"00": "REVISION.md", "01": "COUNTERCHECKS.md", "02": "DEFECTS.md", "08": "HIDDEN_ASSUMPTIONS.md",
@@ -246,6 +253,7 @@ class Convening:
         self.folder = Path(folder)
         self.lang = lang or C.convene_dialect(self.folder)
         self.m = m
+        self.ids = RS.ids_marker(m, "MANIFEST.json")   # 6.0: the ids generation, 1 for a manifest without the key
 
     @classmethod
     def load(cls, folder) -> "Convening":
@@ -258,6 +266,7 @@ class Convening:
         p = c.file("MANIFEST.json")
         c.m = C.to_canonical(loads_capped(p.read_text(encoding="utf-8"), p.name, JSON_FILE_CAP), C.MANIFEST_SCHEMA,
                              p.name)   # 5.5 (X-4)
+        c.ids = RS.ids_marker(c.m, p.name)
         c.m.setdefault("selected", [])
         c.m.setdefault("radical", None)
         if os.path.lexists(folder / "f0" / "ASSEMBLY_LOCK.json"):
@@ -362,24 +371,26 @@ def brief(conv: Convening, folder: Path, role: str, phase: str, output: str, tex
     out = folder / conv.name("TASK.md")
     out.write_text(body, encoding="utf-8")
     _assembly_emit(conv, folder, role, phase, body)
-    BRIEFED.append(role)
+    BRIEFED.append(_role_of(role))
     return out
 
 
 def brief_text(conv: Convening, folder: Path, role: str, phase: str, output: str, text: str, inputs: list[Path],
                *, canary: str | None = None, minutes: int = LIMIT_F1, h: str | None = None,
-               output_path: Path | None = None) -> str:
-    """The text of a TASK.md, written by nothing: `brief` writes it, `close_branch` compares it."""
+               output_path: Path | None = None, spelling=None) -> str:
+    """The text of a TASK.md, written by nothing: `brief` writes it, `close_branch` compares it (`spelling`: the role
+    as another engine wrote it in the title and in the agent line)."""
     m = conv.m
     lang = language()
+    named = (spelling or _role_of)(role)   # the agent that exists, whatever the spelling of the folders
     lines = []
     if canary:
         lines += [f"{C.CONVENE_LINES['canary'].get(lang, C.CONVENE_LINES['canary']['en'])} {canary}", "",
                   T("canary"), ""]
     lines += [
-        f"# {T('brief')}: {role}, {T('phase')} {phase}" + (f", {h}" if h else ""),
+        f"# {T('brief')}: {named}, {T('phase')} {phase}" + (f", {h}" if h else ""),
         "",
-        f"- **{T('agent')}:** `{prefix()}-{role}`",
+        f"- **{T('agent')}:** `{prefix()}-{named}`",
         f"- **{T('convening')}:** {m['name']} ({T('strategy')} {shown('strategy', m['strategy'])}, {T('profile')} "
         f"{shown('profile', m['profile'])})",
         f"- **{T('question')}:** {m['question']}",
@@ -443,8 +454,8 @@ def _assembly_where(conv: Convening, folder: Path, role: str, phase: str):
         brief_rel = (Path(folder) / conv.name("TASK.md")).relative_to(conv.folder).as_posix()
     except ValueError:
         raise Error(f"{folder} is outside the convening {conv.folder}: no inputs can be assembled for it")
-    role_id = RS.R_or_none("role", role) or role             # INTERFACES §5: the id R gives (5.x ids)
-    return AS, str(root), rel, brief_rel, role_id, phase
+    # The lock of an older convening scopes its sources by the 5.x ids: the role goes in the convening's spelling.
+    return AS, str(root), rel, brief_rel, spell(conv, role), phase
 
 
 def _assembly_lines(conv: Convening, folder: Path, role: str, phase: str) -> list[str]:
@@ -559,7 +570,7 @@ def prepare(ns) -> None:
         raise Error(f"strategy {ns.strategy}: one of {', '.join(STRATEGIES)}")
     form = A.value(al, "form", ns.form)
     rule = A.value(al, "rule", ns.rule)
-    extra = [_role_id(r) for r in (ns.roles or "").split(",") if r.strip()]
+    extra = [RS.typed("role", _role_id(r)) for r in (ns.roles or "").split(",") if r.strip()]
     for r in extra:
         if r not in ids:
             raise Error(f"unknown role: {r}")
@@ -581,8 +592,9 @@ def prepare(ns) -> None:
     c.mkdir(parents=True)
     conv = Convening(c, lang)
     m = {"version": swarmer_version(), "name": name, "strategy": strategy, "profile": profile, "question": ns.question,
-         "seed": seed, "created": now(), "f1": {}, "selected": [], "radical": None, "gate_rules": GATE_RULES}
-    conv.m = m
+         "seed": seed, "created": now(), "f1": {}, "selected": [], "radical": None, "gate_rules": GATE_RULES,
+         RS.MARKER_KEY: RS.IDS_WRITTEN}
+    conv.m, conv.ids = m, RS.IDS_WRITTEN
     conv.file("CONTRACT.md").write_text(contract(m, lang), encoding="utf-8")
     (c / "f0").mkdir()
     inputs = [conv.file("CONTRACT.md")]
@@ -627,13 +639,14 @@ def prepare(ns) -> None:
                 brief(conv, folder, role, "f1", deliverable, mission(missions[lane]), inputs, canary=canaries[key])
                 lane_map[role] = {"folder": str(folder), "lane": lane, "canary": canaries[key]}
                 m["f1"][role] = {"folder": str(folder), "lane": lane}
+        consolidation = c / "f1c" / spell(conv, C.ROLES["arbiter"])
         if strategy == "full":
-            brief(conv, c / "f1c" / C.ROLES["arbiter"], C.ROLES["arbiter"], "f1c", "CONSOLIDATION.md",
+            brief(conv, consolidation, C.ROLES["arbiter"], "f1c", "CONSOLIDATION.md",
                   mission("consolidation") + " " + k_note(conv),
                   inputs + [Path(v["folder"]) / conv.name(deliverable) for v in lane_map.values()], minutes=60)
         f1_out = [Path(v["folder"]) / conv.name(deliverable) for v in m["f1"].values()]
         if strategy == "full":
-            f1_out = [c / "f1c" / C.ROLES["arbiter"] / conv.name("CONSOLIDATION.md")]
+            f1_out = [consolidation / conv.name("CONSOLIDATION.md")]
         translator = next((r for r in prof["translates"] + [C.ROLES["formalist"], C.ROLES["logician"]] if r not in m["f1"]), C.ROLES["logician"])
         f2 = c / "f2"
         n = conv.name
@@ -680,6 +693,30 @@ def _role_id(r: str) -> str:
         if r.startswith(p + "-"):
             return r[len(p) + 1:]
     return r
+
+
+def spell(conv: Convening, role: str) -> str:
+    """The spelling of a role in the folders, keys and paths of a convening (6.0, N-3): the id of the db where the
+    manifest carries `"ids": 2`, the 5.x id where it does not, so no container ever holds one role under two names. A
+    token the resolver does not know as a role (a local role) stays as given."""
+    try:
+        return RS.R("role", role) if conv.ids >= 2 else RS.id5("role", role)
+    except (RS.UnknownToken, RS.WrongKind):
+        return role
+
+
+def order_key(conv: Convening, role: str) -> str:
+    """The sort key of every draw: the spelling of the convening, so that the seed of an older one draws the role
+    that 5.x drew."""
+    return spell(conv, role)
+
+
+def _nd_token(conv: Convening, token: str, typed: bool) -> str:
+    """A role of --not-delivered as the gate records it: in the spelling of the convening, any prefix kept; anything
+    that is no role (agent-1) as typed. `typed`: a former id is said once on stderr."""
+    r = _role_id(token)
+    got = spell(conv, RS.typed("role", r) if typed else r)
+    return token[:len(token) - len(r)] + got
 
 
 def snapshot(ns) -> None:
@@ -1037,25 +1074,82 @@ def fingerprints_v1(conv: Convening, phase: str) -> dict[str, str]:
     return {str(p): sha(p) for p in files}
 
 
-def _link(p: Path, exclude: set[str], seen: frozenset) -> str:
-    """A symbolic link, bound by its target: the sha256 of the file, or the tree of the folder, it points to."""
-    target = os.readlink(p)
+def _under(target: str, root: Path) -> str | None:
+    """The rest of an absolute `target` lexically under `root` («.» for the root itself), else None; a target with
+    «..» is never read as under it."""
+    parts = Path(target).parts
+    if not os.path.isabs(target) or ".." in parts or parts[:len(root.parts)] != root.parts:
+        return None
+    return "/".join(parts[len(root.parts):]) or "."
+
+
+def _inside(p: Path, home: Path, root: Path) -> Path | None:
+    """The file or folder that the link `p` reaches inside the convening `home`, followed link by link with every
+    absolute target under `root` (the folder of the convening when the gate was approved) read under `home`: a rebased
+    copy reads its own files, never those of the folder it was copied from. None when the way leaves `home`, dangles
+    or loops."""
     try:
-        real = p.resolve(strict=True)
-    except (OSError, RuntimeError):
-        return "link:" + target
+        cur, todo = home, list(reversed(p.relative_to(home).parts))
+    except ValueError:
+        return None
+    hops = 0
+    while todo:
+        x = todo.pop()
+        if x == "..":
+            if cur == home or not cur.is_dir():
+                return None
+            cur = cur.parent
+            continue
+        q = cur / x
+        if q.is_symlink():
+            hops += 1
+            target = os.readlink(q)
+            if hops > 40:
+                return None
+            if os.path.isabs(target):
+                target = _under(target, root)
+                if target is None:
+                    return None
+                cur = home
+            todo += reversed(Path(target).parts)
+            continue
+        if not os.path.lexists(q):
+            return None
+        cur = q
+    return cur
+
+
+def _link(p: Path, exclude: set[str], seen: frozenset, home: Path | None = None, root: Path | None = None) -> str:
+    """A symbolic link, bound by its target: the sha256 of the file, or the tree of the folder, it points to. Under the
+    rules 4 (`home`, the convening's folder, and `root`, that folder when the gate was approved) an absolute target
+    inside the convening is written relative to it, `link:@/<rest>`, and what is hashed is the copy's own file. Without
+    `home` (the rules 1-3) every byte is as before."""
+    target = shown_ = os.readlink(p)
+    real = _inside(p, home, root) if home is not None else None
+    if real is not None and os.path.isabs(target):
+        shown_ = "@/" + _under(target, root)
+    if real is None:
+        try:
+            real = p.resolve(strict=True)
+        except (OSError, RuntimeError):
+            return "link:" + target
+        # A relative link that a copy cannot follow in itself, but only back into the folder it was copied from,
+        # dangles: the old folder's file is not the copy's.
+        if home is not None and home != root and not os.path.isabs(target) and _under(str(real), root):
+            return "link:" + target
     if real.is_dir():
         if str(real) in seen:
-            return f"link:{target} -> loop"
-        return f"link:{target} -> " + _tree(real, exclude, seen)
+            return f"link:{shown_} -> loop"
+        return f"link:{shown_} -> " + _tree(real, exclude, seen, home, root)
     if real.is_file():
-        return f"link:{target} -> " + sha(real)
+        return f"link:{shown_} -> " + sha(real)
     return "link:" + target
 
 
-def _entry(p: Path, exclude: set[str], seen: frozenset = frozenset()) -> str | None:
+def _entry(p: Path, exclude: set[str], seen: frozenset = frozenset(), home: Path | None = None,
+           root: Path | None = None) -> str | None:
     if p.is_symlink():
-        return _link(p, exclude, seen)
+        return _link(p, exclude, seen, home, root)
     if p.is_file():
         return sha(p)
     return None
@@ -1094,20 +1188,21 @@ def _aggregated(d: Path, walked: bool = False) -> bool:
         return False
 
 
-def _tree(d: Path, exclude: set[str], seen: frozenset = frozenset()) -> str:
+def _tree(d: Path, exclude: set[str], seen: frozenset = frozenset(), home: Path | None = None,
+          root: Path | None = None) -> str:
     lines = []
     try:
         seen = seen | {str(d.resolve())}
     except (OSError, RuntimeError):
         pass
-    for root, dirs, files in os.walk(d):
-        r = Path(root)
+    for top, dirs, files in os.walk(d):
+        r = Path(top)
         keep = []
         for x in sorted(dirs):
             if x in SKIP_DIRS:
                 continue
             if (r / x).is_symlink():
-                lines.append(f"{(r / x).relative_to(d).as_posix()}\0{_link(r / x, exclude, seen)}\n")
+                lines.append(f"{(r / x).relative_to(d).as_posix()}\0{_link(r / x, exclude, seen, home, root)}\n")
                 continue
             keep.append(x)
         dirs[:] = keep
@@ -1115,7 +1210,7 @@ def _tree(d: Path, exclude: set[str], seen: frozenset = frozenset()) -> str:
             p = r / f
             if f.endswith(".pyc") or str(p) in exclude:
                 continue
-            e = _entry(p, exclude, seen)
+            e = _entry(p, exclude, seen, home, root)
             if e is not None:
                 lines.append(f"{p.relative_to(d).as_posix()}\0{e}\n")
     # A name that is not UTF-8 (ENG-13) is hashed by its own bytes, which surrogateescape gives back; a UTF-8 name as
@@ -1123,23 +1218,23 @@ def _tree(d: Path, exclude: set[str], seen: frozenset = frozenset()) -> str:
     return "tree:" + hashlib.sha256("".join(sorted(lines)).encode("utf-8", "surrogateescape")).hexdigest()
 
 
-def _bind(top: Path, out: dict, exclude: set[str]) -> None:
+def _bind(top: Path, out: dict, exclude: set[str], home: Path | None = None, root: Path | None = None) -> None:
     if not top.is_dir():
         return
     if _aggregated(top, walked=True):
-        out[str(top) + "/"] = _tree(top, exclude)
+        out[str(top) + "/"] = _tree(top, exclude, home=home, root=root)
         return
-    for root, dirs, files in os.walk(top):
-        r = Path(root)
+    for folder, dirs, files in os.walk(top):
+        r = Path(folder)
         keep = []
         for x in sorted(dirs):
             p = r / x
             if x in SKIP_DIRS:
                 continue
             if p.is_symlink():
-                out[str(p)] = _link(p, exclude, frozenset())
+                out[str(p)] = _link(p, exclude, frozenset(), home, root)
             elif _aggregated(p, walked=r == top and role_dir(x)):
-                out[str(p) + "/"] = _tree(p, exclude)
+                out[str(p) + "/"] = _tree(p, exclude, home=home, root=root)
             else:
                 keep.append(x)
         dirs[:] = keep
@@ -1147,7 +1242,7 @@ def _bind(top: Path, out: dict, exclude: set[str]) -> None:
             p = r / f
             if f.startswith("GATE_") or f.endswith(".pyc") or str(p) in exclude:
                 continue
-            e = _entry(p, exclude)
+            e = _entry(p, exclude, home=home, root=root)
             if e is not None:
                 out[str(p)] = e
 
@@ -1158,10 +1253,10 @@ def dossier_of(conv: Convening, h: str, k: int = 1) -> Path:
     return conv.folder / "f3" / h / f"{h}.md" if k == 1 else f4_dir(conv, h, k) / f"{h}.md"
 
 
-def fingerprints_v2(conv: Convening, phase: str) -> dict[str, str]:
+def fingerprints_v2(conv: Convening, phase: str, home: Path | None = None, root: Path | None = None) -> dict[str, str]:
     """The fingerprints of the rules 2: every file of the phase (code, raw outputs, archives too), a workspace, a
     nested convening or a folder of more than FILES_PER_FOLDER files as one tree entry; the dossier of an H# is bound
-    at G4, where the arbiter completes it, not at G3."""
+    at G4, where the arbiter completes it, not at G3. `home` and `root`: the rules 4 (`_link`)."""
     out = {}
     exclude = set()
     h = phase[3:] if phase[:3] in ("f3/", "f4/") else None
@@ -1170,7 +1265,7 @@ def fingerprints_v2(conv: Convening, phase: str) -> dict[str, str]:
     if phase.startswith("f3/"):
         exclude.add(str(dossier_of(conv, h)))
     for folder in phase_folders(conv, phase):
-        _bind(folder, out, exclude)
+        _bind(folder, out, exclude, home, root)
     if phase.startswith("f4/") and dossier_of(conv, h).is_file():
         out[str(dossier_of(conv, h))] = sha(dossier_of(conv, h))
     return out
@@ -1179,20 +1274,41 @@ def fingerprints_v2(conv: Convening, phase: str) -> dict[str, str]:
 _FP: dict = {}
 
 
-def fingerprints(conv: Convening, phase: str, rules: int = 1) -> dict[str, str]:
-    key = (str(conv.folder), phase, rules)
+def root_parts(folder: Path) -> list[str]:
+    """The folder of a convening as a gate of the rules 4 records it: a list of path parts, which a textual rebase of
+    a copy (the old path replaced in its .json files) leaves alone."""
+    return Path(folder).as_posix().split("/")
+
+
+def recorded_root(g: dict) -> Path | None:
+    """The folder of the convening at the approval of a gate of the rules 4, or None when its `root` is not a list of
+    path parts that make an absolute path: such a record is not valid."""
+    v = g.get("root")
+    if not isinstance(v, list) or len(v) < 2 or not all(isinstance(x, str) for x in v):
+        return None
+    if any(x in ("", ".", "..") or "/" in x or "\0" in x for x in v[1:]) or not os.path.isabs("/".join(v)):
+        return None
+    return Path("/".join(v))
+
+
+def fingerprints(conv: Convening, phase: str, rules: int = 1, root: Path | None = None) -> dict[str, str]:
+    """The fingerprints of a phase under `rules`; `root` (the rules 4 only): the folder recorded in the gate being
+    checked again, the convening's own when a gate is approved."""
+    home = conv.folder if rules >= 4 else None
+    root = (root or home) if rules >= 4 else None
+    key = (str(conv.folder), phase, rules, str(root))
     if key not in _FP:
         if amendment_label(phase):
             p = amendments(conv, []).get(phase)
             _FP[key] = {str(p): sha(p)} if p else {}
         else:
-            fp = (fingerprints_v2 if rules >= 2 else fingerprints_v1)(conv, phase)
+            fp = fingerprints_v2(conv, phase, home, root) if rules >= 2 else fingerprints_v1(conv, phase)
             if rules >= 3 and phase == "f5":
                 # ENG-17: the first G5 of the rules 3 also binds the folders of the sentinels of f3 and f4, which no
                 # gate of a branch binds (they are convening-wide); a later closure binds its own folder alone.
                 for ph in ("f3", "f4"):
                     for d in SENTINEL_DIRS:
-                        _bind(conv.folder / ph / d, fp, set())
+                        _bind(conv.folder / ph / d, fp, set(), home, root)
             _FP[key] = fp
     return dict(_FP[key])
 
@@ -1220,7 +1336,10 @@ def valid(conv: Convening, phase: str, drop=()) -> bool:
     if g is None:
         return False
     old = g.get("fingerprints") or {}
-    new = fingerprints(conv, phase, gate_rules(g))
+    root = recorded_root(g) if gate_rules(g) >= 4 else None
+    if gate_rules(g) >= 4 and root is None:
+        return False
+    new = fingerprints(conv, phase, gate_rules(g), root)
     if drop:
         drop = {str(x) for x in drop}
         old = {k: v for k, v in old.items() if k not in drop}
@@ -1259,39 +1378,69 @@ def gate_seal_conflicts(conv: Convening, g: dict) -> tuple[list, list]:
     return errors, warnings
 
 
-def _absolute_link(entry: str):
-    """(link, target) of the first symbolic link under a fingerprint entry (a link, or a tree «folder/») whose target
-    is an absolute path, else None."""
+def _leaves(q: str, home: Path | None, root: Path | None) -> str | None:
+    """The target of the link `q` when a copy of the convening cannot reproduce its fingerprint: under the rules 1-3
+    (no `home`) an absolute one; under the rules 4 one that is absolute and not inside the convening, or relative and
+    out of it. Else None."""
+    t = os.readlink(q)
+    if home is None:
+        return t if os.path.isabs(t) else None
+    if _inside(Path(q), home, root) is not None:
+        return None
+    if os.path.isabs(t):
+        return t
+    real = Path(os.path.realpath(q))
+    return None if real == home or home in real.parents else t
+
+
+def _bound_link(entry: str, home: Path | None = None, root: Path | None = None):
+    """(link, target) of the first symbolic link under a fingerprint entry (a link, or a tree «folder/») that a copy
+    cannot reproduce (`_leaves`), else None."""
     p = Path(entry.rstrip("/"))
     try:
         if p.is_symlink():
-            t = os.readlink(p)
-            return (str(p), t) if os.path.isabs(t) else None
+            t = _leaves(str(p), home, root)
+            return (str(p), t) if t is not None else None
         if not entry.endswith("/") or not p.is_dir():
             return None
-        for root, dirs, files in os.walk(p):
+        for top, dirs, files in os.walk(p):
             dirs.sort()
             for x in sorted(dirs) + sorted(files):
-                q = os.path.join(root, x)
+                q = os.path.join(top, x)
                 if os.path.islink(q):
-                    t = os.readlink(q)
-                    if os.path.isabs(t):
+                    t = _leaves(q, home, root)
+                    if t is not None:
                         return q, t
     except OSError:
         return None
     return None
 
 
-def not_relocatable(g: dict) -> list:
+def not_relocatable(conv: Convening, g: dict) -> list:
     """5.5 (S5.4, DBG-4, U-ea3797e7b79c option a): the fingerprint of a link holds its target's text (_link), so an
     entry with an absolute link cannot be reproduced by a copy of the convening elsewhere; a recheck names each such
-    entry «not relocatable». No change to _link."""
+    entry «not relocatable». Under the rules 4 (C-8) a link into the convening can, and is not named; one that leaves
+    it is, absolute or relative."""
+    root = recorded_root(g) if gate_rules(g) >= 4 else None
+    home = conv.folder if root is not None else None
     out = []
     for entry in sorted(g.get("fingerprints") or {}):
-        hit = _absolute_link(entry)
+        hit = _bound_link(entry, home, root)
         if hit:
-            out.append(T("gate_not_relocatable", entry=entry, link=hit[0], target=hit[1]))
+            absolute = os.path.isabs(hit[1])
+            out.append(T("gate_not_relocatable", entry=entry, link=hit[0], target=hit[1]) if absolute else
+                       RS.text("gate_link_leaves", GATE_LINK_LEAVES, entry=entry, link=hit[0], target=hit[1]))
     return out
+
+
+# The English defaults of the messages of 6.0 (i18n: gate_*).
+GATE_LINK_LEAVES = ("not relocatable: {entry} holds a link that leaves the convening ({link} -> {target}); a copy of the "
+                    "convening elsewhere cannot reproduce this fingerprint")
+GATE_RULES4_OLD = "rules 4 hold for convenings born on swarmer 6.0 only: this one keeps its rules"
+GATE_AGENT_BARE = ("{path}: its agent line names «{value}», which is not the full name of an agent: write `{agent}`, and "
+                   "launch that agent")
+GATE_AGENT_UNKNOWN = ("{path}: its agent line names «{value}», which is no agent of the swarm (`{prefix}-<id>`); a "
+                      "provisional expert is written with the word «provisional» on that line")
 
 
 def g3_holds(conv: Convening, h: str, lvl: int) -> bool:
@@ -1573,7 +1722,7 @@ def arbiter_verdict(conv: Convening, h: str, d: Path | None = None) -> Path:
     for x in folders:
         if (x / conv.name("VERDICT.md")).is_file():
             return x / conv.name("VERDICT.md")
-    return d / f"09-{C.ROLES['arbiter']}" / conv.name("VERDICT.md")
+    return d / f"09-{spell(conv, arbiter)}" / conv.name("VERDICT.md")
 
 
 def _merge_round(conv: Convening, token: str) -> tuple[str, Path]:
@@ -1598,8 +1747,9 @@ def _merge_round(conv: Convening, token: str) -> tuple[str, Path]:
 
 def merge_arbiter(ns) -> None:
     """`merge-arbiter C H` (5.5, E-4): the arbiter's folder in two spellings goes, whole, into the workspace of the
-    folder that stays (the one 5.4 briefs), as 5.4's printed line did, but run by the engine: every check comes before
-    the first write, and a destination that exists (a collision) is refused with 0 files changed, never skipped."""
+    folder that stays (the one the engine briefs in this convening), as 5.4's printed line did, but run by the engine:
+    every check comes before the first write, and a destination that exists (a collision) is refused with 0 files
+    changed, never skipped."""
     conv = Convening.load(Path(ns.C).resolve())
     h, d = _merge_round(conv, ns.hypothesis)
     arbiter = _role_of(C.ROLES["arbiter"])
@@ -1608,7 +1758,7 @@ def merge_arbiter(ns) -> None:
     if len({ROLE_DIR.sub("", x.name, count=1) for x in folders}) < 2:
         print(T("merge_nothing", folder=where, n=len(folders)))
         return
-    keep = next((x for x in folders if ROLE_DIR.sub("", x.name, count=1) == C.ROLES["arbiter"]), folders[0])
+    keep = next((x for x in folders if ROLE_DIR.sub("", x.name, count=1) == spell(conv, arbiter)), folders[0])
     work = keep / conv.name("work")
     moves = [(x, work / x.name) for x in folders if x != keep]
     for x in [keep] + [x for x, _ in moves]:
@@ -1726,6 +1876,85 @@ def brief_agent(task: Path) -> str | None:
     return next((_role_id(x) for x in re.findall(r"`([^`/\s]+)`", text) if x.startswith(agents)), None)
 
 
+AGENT_LINE = re.compile(r"^- \*\*(?:Agent|Agente):\*\*[ \t]*(.*?)[ \t]*$", re.M)   # as brief_text writes it, en and it
+PROVISIONAL = re.compile(r"provisional|provvisori", re.I)
+GENERIC_AGENT = "general-purpose"   # how a provisional expert is launched (COORDINATOR_INSTRUCTIONS, «In every tool»)
+
+
+def phase_briefs(conv: Convening, label: str) -> list[Path]:
+    """The briefs of a gate's phase, where the engine writes them: the TASK.md of each lane of f1 and of f1c, and of
+    each folder of f2, of the branch's round, of the closure. A TASK.md deeper than that is a role's own file."""
+    if label == "f0" or amendment_label(label):
+        return []
+    task = conv.name("TASK.md")
+    out = []
+    for folder in phase_folders(conv, label):
+        lane = split_label(label)[0] == "f1" and folder != conv.folder / "f1c"
+        dirs = [folder] if lane else sorted(d for d in folder.iterdir() if d.is_dir()) if folder.is_dir() else []
+        out += [d / task for d in dirs if (d / task).is_file()]
+    return out
+
+
+def _swarm_agent(name: str) -> str | None:
+    """The full name of the agent that a word of an agent line means («Planner», `pianificatore`, `Swarmer-planner`),
+    None when it means no role."""
+    word = "-".join(name.lower().replace("_", " ").split())
+    for w in dict.fromkeys((_role_id(name.strip()), _role_id(word))):
+        try:
+            got = RS.R_or_none("role", w)
+        except C.Error:
+            got = None
+        if got:
+            return f"{prefix()}-{got}"
+    return None
+
+
+def _agent_exists(value: str) -> bool:
+    """`value` is the full name of an agent: a role of the db in either spelling, a role of the catalog (a local card),
+    or an agent file of the project with that name."""
+    rid = _role_id(value)
+    if rid == value:   # no prefix
+        return False
+    try:
+        if RS.R_or_none("role", rid):
+            return True
+    except C.Error:
+        pass
+    try:
+        if rid in {r["id"] for r in catalog()["roles"]}:
+            return True
+    except (Error, OSError, ValueError, KeyError):
+        pass
+    return bool(ROLE_ID.fullmatch(rid)) and any((root_dir() / d / f"{value}{ext}").is_file() for d, ext in C.AGENT_DIRS)
+
+
+def agent_errors(conv: Convening, label: str) -> list[str]:
+    """6.0 (llm-2-R3, U-4d867deb9b2b): the briefs of the phase whose agent line names no agent by its full name. The
+    English ids are common words, and a coding tool may have an agent of its own called `planner`: the coordinator
+    launches what the brief says, so the brief says `<prefix>-<id>`. A provisional expert, launched as a generic agent,
+    passes: the line names the generic agent, or says «provisional» for a word that is no role. The engine never sees
+    what the tool really launches (the declared limit). Only for a new approval, never for a recheck."""
+    errors = []
+    for task in phase_briefs(conv, label):
+        mt = AGENT_LINE.search(task.read_text(encoding="utf-8", errors="replace"))
+        if not mt:
+            continue
+        span = re.search(r"`([^`]*)`", mt.group(1))
+        value = (span.group(1) if span else mt.group(1)).strip()
+        if _agent_exists(value) or value == GENERIC_AGENT:
+            continue
+        agent = _swarm_agent(value)
+        try:
+            where = task.relative_to(conv.folder)
+        except ValueError:
+            where = task
+        if agent:
+            errors.append(RS.text("gate_agent_bare", GATE_AGENT_BARE, path=where, value=value, agent=agent))
+        elif not PROVISIONAL.search(mt.group(1)):
+            errors.append(RS.text("gate_agent_unknown", GATE_AGENT_UNKNOWN, path=where, value=value, prefix=prefix()))
+    return errors
+
+
 def outcome_of(conv: Convening, k: int = 1) -> str | None:
     """The canonical outcome of the k-th closure, f5/CLOSURE.md (f5_<k>/CLOSURE.md), «closed» or «not closed», or
     None."""
@@ -1737,7 +1966,7 @@ def outcome_of(conv: Convening, k: int = 1) -> str | None:
 
 
 def _not_delivered(conv: Convening, role: str, nd: set[str]) -> bool:
-    return role in nd or conv.name(role) in nd or f"{prefix()}-{role}" in nd
+    return role in nd or conv.name(role) in nd or _role_of(role) in {_role_of(_role_id(x)) for x in nd}
 
 
 def chain_errors(conv: Convening, label: str, lvl: int) -> list[str]:
@@ -1842,7 +2071,7 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
         canary_words = tuple(C.CONVENE_LINES["canary"].values())
         for role, v in m["f1"].items():
             out = Path(v["folder"]) / n("DELIVERABLE.md")
-            if role in not_delivered or conv.name(role) in not_delivered:
+            if _not_delivered(conv, role, not_delivered):
                 continue
             if not full(out):
                 errors.append(f"{role}: the deliverable {out} is missing")
@@ -1862,8 +2091,9 @@ def conditions(conv: Convening, phase: str, not_delivered: set[str], lvl: int = 
                 errors.append("the snapshot of the reads is missing: snapshot C, before reading")
             elif _iso(conv.read_json(shot, "snapshot")["time"]) < last - 1:
                 errors.append("the snapshot is older than the last deliverable: take it again")
-        if m["strategy"] == "full" and not full(c / "f1c" / C.ROLES["arbiter"] / n("CONSOLIDATION.md")):
-            errors.append(f"the consolidation of the arbiter is missing (f1c/{C.ROLES['arbiter']}/{n('CONSOLIDATION.md')})")
+        arb = spell(conv, C.ROLES["arbiter"])
+        if m["strategy"] == "full" and not full(c / "f1c" / arb / n("CONSOLIDATION.md")):
+            errors.append(f"the consolidation of the arbiter is missing (f1c/{arb}/{n('CONSOLIDATION.md')})")
     elif phase == "f2":
         f2 = c / "f2"
         triage = f2 / n("03-triage") / n("TRIAGE.md")
@@ -2316,21 +2546,26 @@ def gate(ns) -> None:
     # its gate was approved with, unless the caller names them (an explicit value, even empty, wins), and checks the
     # gate's own fingerprints, which before only a later gate's conditions read (the last gate was checked by nothing).
     rec = read_gate(conv, label) if ns.verify else None
+    typed_nd = ns.not_delivered is not None   # typed now, not replayed from the record
     if rec is not None:
         if ns.rules is None:
             ns.rules = gate_rules(rec)
         if ns.not_delivered is None:
             ns.not_delivered = ",".join(rec.get("not_delivered") or [])
     lvl = max(level(conv), ns.rules or 1)
-    nd = {r.strip() for r in (ns.not_delivered or "").split(",") if r.strip()}
+    if lvl >= 4 and conv.ids < 2:   # C-8 (D4): the older gates keep their rules and their form
+        raise Error(RS.text("gate_rules4_old", GATE_RULES4_OLD))
+    nd = {_nd_token(conv, r.strip(), typed_nd) for r in (ns.not_delivered or "").split(",") if r.strip()}
     errors, info = conditions(conv, label, nd, lvl, verify=rec is not None)   # 5.6 (C-1): a recheck warns on the chain
     errors = errors + cost_checks(conv, label, lvl)   # 5.4, C-3
-    if rec is not None:
+    if rec is None:
+        errors += agent_errors(conv, label)
+    else:
         if not valid(conv, label):
             errors = list(errors) + [f"the gate {label} itself no longer holds: its files differ from its record"]
         later, earlier = gate_seal_conflicts(conv, rec)   # DBG-3 (F-1): a later seal refuses, an earlier one warns
         errors = list(errors) + later
-        for w in earlier + not_relocatable(rec):   # DBG-4 (U-ea3797e7b79c, option a): named, the rc unchanged
+        for w in earlier + not_relocatable(conv, rec):   # DBG-4 (U-ea3797e7b79c, option a): named, the rc unchanged
             print(T("gate_warning", text=w))
     rows = getattr(ns, "checks", None)   # 5.5 (H-049): None without --checks; "" is proposal 5's case
     if rows is not None and sys.version_info < CHECKS_FLOOR:   # R20-3 (P10-30): fail closed, never skip the rows
@@ -2360,6 +2595,8 @@ def gate(ns) -> None:
                   "fingerprints": fingerprints(conv, label, lvl)})
         if lvl >= 2:   # a gate of the rules 1 keeps the keys of 5.0, so that an engine of 5.x still reads it
             g["rules"] = lvl
+            if lvl >= 4:
+                g["root"] = root_parts(conv.folder)
             if phase == "f5":
                 g["closed"] = info.get("closed", False)
             if info["warnings"]:
@@ -2410,10 +2647,11 @@ def owner_of(conv: Convening, h: str, prof: dict) -> str:
 
 
 def _branch_briefs(conv: Convening, h: str, owner_id: str | None, prof: dict, write: bool = True, k: int = 1,
-                   rules: int | None = None) -> dict[Path, str]:
+                   rules: int | None = None, spelling=None) -> dict[Path, str]:
     """The dossier and the briefs of the branch `h`: f3 and the first round of f4 (select, fund), or round k of f4
     alone (repin), in f4_<k>/<H#>/ with a dossier of its own; written, or only returned (TASK path → text). `rules`
-    are the rules the briefs are written for (those of the convening; 3 for a round after the first)."""
+    are the rules the briefs are written for (those of the convening; 3 for a round after the first); `spelling` as in
+    brief_text. Roles are ids of the db; the folders have the convening's spelling (`spell`)."""
     c, n = conv.folder, conv.name
     rules = level(conv) if rules is None else rules
     base_in = base_inputs(conv)
@@ -2423,40 +2661,45 @@ def _branch_briefs(conv: Convening, h: str, owner_id: str | None, prof: dict, wr
     if write:
         (f3 if k == 1 else f4).mkdir(parents=True, exist_ok=k == 1)
         dossier.write_text(hypothesis_card().replace("H-000", h), encoding="utf-8")
-    owner = owner_id or prof["f3"][0]
+    owner = _role_of(owner_id or prof["f3"][0])
     check = next((r for r in prof["f3"][1:] if r not in (C.ROLES["adversary"], C.ROLES["metrologist"], owner)), C.ROLES["logician"])
     adv, dbg, arb = C.ROLES["adversary"], C.ROLES["debugger"], C.ROLES["arbiter"]
-    inv = C.ROLES["inverter"]
-    sol = f3 / f"01-{owner}" / n("SOLUTION.md")
-    checks = f4 / f"01-{adv}" / n("COUNTERCHECKS.md")
-    defects = f4 / "02-debugger" / n("DEFECTS.md")
-    auditor = inv if inv not in (owner, check, C.ROLES["metrologist"], adv) else dbg
+    inv, met = C.ROLES["inverter"], C.ROLES["metrologist"]
+
+    def at(base: Path, nn: str, role: str) -> Path:
+        return base / f"{nn}-{spell(conv, role)}"
+
+    sol = at(f3, "01", owner) / n("SOLUTION.md")
+    f4_adv, f4_dbg = at(f4, "01", adv), at(f4, "02", dbg)
+    checks = f4_adv / n("COUNTERCHECKS.md")
+    defects = f4_dbg / n("DEFECTS.md")
+    auditor = inv if inv not in (owner, check, met, adv) else dbg
     f3_ = [f3] + prev   # what every brief of f4 reads of the branch: f3, and the previous round
     # ENG-20: G3 wants the line «decides: yes|no» in every PREDICTIONS.md of f3, so every f3 brief asks for it, the
     # companions' as the owner's (whose mission already says so).
     decides = " " + mission("f3_predictions")
     plan = [
-        (f3 / f"01-{owner}", owner, "f3", "SOLUTION.md", mission("owner_solution", h=h), base_in, LIMIT_BRANCH),
-        (f3 / f"02-{check}", check, "f3", "VERIFICATION.md", mission("proof", h=h) + decides, base_in + [sol],
+        (at(f3, "01", owner), owner, "f3", "SOLUTION.md", mission("owner_solution", h=h), base_in, LIMIT_BRANCH),
+        (at(f3, "02", check), check, "f3", "VERIFICATION.md", mission("proof", h=h) + decides, base_in + [sol],
          LIMIT_BRANCH),
-        (f3 / f"03-{C.ROLES['metrologist']}", C.ROLES["metrologist"], "f3", "MEASUREMENT_PLAN.md",
+        (at(f3, "03", met), met, "f3", "MEASUREMENT_PLAN.md",
          mission("measurement_plan", h=h) + decides, base_in + [sol], 30),
-        (f3 / f"04-{adv}", adv, "f3", "ATTACK.md", mission("attack", h=h) + decides, base_in + [sol], 30),
+        (at(f3, "04", adv), adv, "f3", "ATTACK.md", mission("attack", h=h) + decides, base_in + [sol], 30),
     ] if k == 1 else []
     plan += [
-        (f4 / f"00-{owner}", owner, "f4", F4_OUTPUTS["00"], mission("owner_revision", h=h),
-         base_in + f3_ + [f4 / f"01-{adv}", f4 / "02-debugger"], LIMIT_BRANCH),
-        (f4 / f"01-{adv}", adv, "f4", F4_OUTPUTS["01"], mission("counterchecks", h=h), base_in + f3_, LIMIT_BRANCH),
-        (f4 / "02-debugger", dbg, "f4", F4_OUTPUTS["02"], mission("defects", h=h), base_in + f3_ + [f4 / f"01-{adv}"],
+        (at(f4, "00", owner), owner, "f4", F4_OUTPUTS["00"], mission("owner_revision", h=h),
+         base_in + f3_ + [f4_adv, f4_dbg], LIMIT_BRANCH),
+        (f4_adv, adv, "f4", F4_OUTPUTS["01"], mission("counterchecks", h=h), base_in + f3_, LIMIT_BRANCH),
+        (f4_dbg, dbg, "f4", F4_OUTPUTS["02"], mission("defects", h=h), base_in + f3_ + [f4_adv],
          LIMIT_F1),
     ]
     for i, role in enumerate([r for r in prof["f4"] if r not in (adv, dbg)], start=3):
-        plan.append((f4 / f"{i:02d}-{role}", role, "f4", F4_MEASUREMENTS, mission("proof_contribution", h=h),
-                     base_in + f3_ + [f4 / f"01-{adv}"], LIMIT_F1))
+        plan.append((at(f4, f"{i:02d}", role), role, "f4", F4_MEASUREMENTS, mission("proof_contribution", h=h),
+                     base_in + f3_ + [f4_adv], LIMIT_F1))
     plan += [
-        (f4 / f"08-{auditor}", auditor, "f4", F4_OUTPUTS["08"], mission("hidden_assumption_audit", h=h),
+        (at(f4, "08", auditor), auditor, "f4", F4_OUTPUTS["08"], mission("hidden_assumption_audit", h=h),
          base_in + f3_ + [checks, defects], 30),
-        (f4 / f"09-{arb}", arb, "f4", F4_OUTPUTS["09"], mission("verdict", h=h, dossier=dossier),
+        (at(f4, "09", arb), arb, "f4", F4_OUTPUTS["09"], mission("verdict", h=h, dossier=dossier),
          base_in + f3_ + [f4], 30),
     ]
     out = {}
@@ -2465,7 +2708,8 @@ def _branch_briefs(conv: Convening, h: str, owner_id: str | None, prof: dict, wr
             text += _f4_notes(conv, h, k, f4, prev, output, rules)
         if write:
             brief(conv, folder, role, phase, output, text, inputs, minutes=minutes, h=h)
-        out[folder / n("TASK.md")] = brief_text(conv, folder, role, phase, output, text, inputs, minutes=minutes, h=h)
+        out[folder / n("TASK.md")] = brief_text(conv, folder, role, phase, output, text, inputs, minutes=minutes, h=h,
+                                                   spelling=spelling)
     return out
 
 
@@ -2528,7 +2772,8 @@ def _draw_sentinel(conv: Convening, cat: dict, skip: Path | None = None) -> tupl
     fit = [r for r in free if hits[r["id"]]]
 
     def pool_of(rs):
-        return sorted(r["id"] for r in ([r for r in rs if r.get("type", "professional") == "professional"] or rs))
+        return sorted((r["id"] for r in ([r for r in rs if r.get("type", "professional") == "professional"] or rs)),
+                      key=lambda x: order_key(conv, x))
 
     seed = m.get("seed")
     if fit:
@@ -2606,11 +2851,11 @@ def _sentinel_brief(conv: Convening, cat: dict, k: int = 1) -> Path | None:
         task = f5_dir(conv, j) / n("00-sentinel") / n("TASK.md")
         if task.is_file():
             text = task.read_text(encoding="utf-8", errors="replace")
-            used |= {_role_id(x) for x in re.findall(r"`([^`/\s]+)`", text) if x.startswith(agents)}
+            used |= {_role_of(_role_id(x)) for x in re.findall(r"`([^`/\s]+)`", text) if x.startswith(agents)}
     free = [r for r in cat["roles"] if r["id"] not in used]
-    pool = sorted(r["id"] for r in free if r.get("type", "professional") == "professional") or sorted(
-        r["id"] for r in free) or [C.ROLES["logician"]]
-    role = random.Random(m["seed"]).choice(pool)
+    pool = [r["id"] for r in free if r.get("type", "professional") == "professional"] or [
+        r["id"] for r in free] or [C.ROLES["logician"]]
+    role = random.Random(m["seed"]).choice(sorted(pool, key=lambda x: order_key(conv, x)))
     return brief(conv, f5_dir(conv, k) / n("00-sentinel"), role, "f5", "SENTINEL.md", mission("sentinel"), inputs,
                  minutes=20)
 
@@ -2631,7 +2876,7 @@ def _closure_brief(conv: Convening, k: int = 1) -> Path:
         elif h in branches(conv):
             # The revision and the sentinel only where they were briefed (a convening of 5.0 has neither); the
             # dossier, the revision and the verdict of the branch's latest round.
-            revision = f4_dir(conv, h) / f"00-{owner_of(conv, h, prof)}"
+            revision = f4_dir(conv, h) / f"00-{spell(conv, owner_of(conv, h, prof))}"
             inputs += [dossier_of(conv, h, f4_round(conv, h))] + (
                 [revision / n("REVISION.md")] if (revision / n("TASK.md")).is_file() else []
             ) + [arbiter_verdict(conv, h)]
@@ -2653,8 +2898,9 @@ def _closure_brief(conv: Convening, k: int = 1) -> Path:
     if level(conv) >= 3:
         text += " " + k_note(conv) + " " + mission("k_closure", registry=f"`{conv.file('CONTRADICTIONS.jsonl')}`",
                                                    closure_file=f"`{closure}`")
-    return brief(conv, f5_dir(conv, k) / f"01-{C.ROLES['arbiter']}", C.ROLES["arbiter"], "f5", "CLOSURE.md",
-                 text, inputs, minutes=30, output_path=closure)
+    arb = C.ROLES["arbiter"]
+    return brief(conv, f5_dir(conv, k) / f"01-{spell(conv, arb)}", arb, "f5", "CLOSURE.md", text,
+                 inputs, minutes=30, output_path=closure)
 
 
 def select(ns) -> None:
@@ -2681,7 +2927,7 @@ def select(ns) -> None:
             raise Error(f"{h} is not in the triage and in the countersigned selection")
     cat = catalog()
     prof = cat["profiles"][m["profile"]]
-    owner_id = _role_id(ns.owner) if ns.owner else None
+    owner_id = RS.typed("role", _role_id(ns.owner)) if ns.owner else None
     if owner_id and owner_id not in {r["id"] for r in cat["roles"]}:
         raise Error(f"unknown role: {ns.owner}")
     hypothesis_card()
@@ -2723,7 +2969,7 @@ def fund(ns) -> None:
         raise Error(f"{h} is already closed")
     cat = catalog()
     prof = cat["profiles"][m["profile"]]
-    owner_id = _role_id(ns.owner) if ns.owner else None
+    owner_id = RS.typed("role", _role_id(ns.owner)) if ns.owner else None
     if owner_id and owner_id not in {r["id"] for r in cat["roles"]}:
         raise Error(f"unknown role: {ns.owner}")
     _no_sentinel_owner(conv, owner_id)
@@ -2746,13 +2992,16 @@ def _remove_unused_briefs(conv: Convening, h: str) -> None:
         prof = catalog()["profiles"][conv.m["profile"]]
     except (Error, OSError, KeyError, ValueError):
         return
-    expected = _branch_briefs(conv, h, owner_of(conv, h, prof), prof, write=False)
+    owner = owner_of(conv, h, prof)
+    expected = _branch_briefs(conv, h, owner, prof, write=False)
+    # A brief that 5.x wrote names the role by its 5.x id in the title and in the agent line: it is unchanged too.
+    old = _branch_briefs(conv, h, owner, prof, write=False, spelling=lambda role: spell(conv, role))
     for task, text in expected.items():
         d = task.parent
         if not d.is_dir() or d.is_symlink():
             continue
         files = [p for p in d.rglob("*") if not p.is_dir() and not (p.parent == d and p.name in DERIVED_VIEWS)]
-        if files == [task] and task.read_text(encoding="utf-8", errors="replace") == text:
+        if files == [task] and task.read_text(encoding="utf-8", errors="replace") in (text, old[task]):
             shutil.rmtree(d)
     f4 = conv.folder / "f4" / h
     if f4.is_dir() and not any(f4.iterdir()):
@@ -2820,7 +3069,7 @@ def repin(ns) -> None:
     f5k = f5_open(conv, "re-pinned")
     cat = catalog()
     prof = cat["profiles"][m["profile"]]
-    owner_id = _role_id(ns.owner) if ns.owner else None
+    owner_id = RS.typed("role", _role_id(ns.owner)) if ns.owner else None
     if owner_id and owner_id not in {r["id"] for r in cat["roles"]}:
         raise Error(f"unknown role: {ns.owner}")
     _no_sentinel_owner(conv, owner_id)
@@ -3542,7 +3791,7 @@ def build_parser(al: dict) -> argparse.ArgumentParser:
     A.arg(q, al, "--notes", required=True)
     A.arg(q, al, "--not-delivered")
     A.arg(q, al, "--verify", action="store_true")
-    A.arg(q, al, "--rules", type=int, choices=(1, 2, 3),
+    A.arg(q, al, "--rules", type=int, choices=(1, 2, 3, 4),
           help="the rules of this gate, when higher than the convening's (gate_rules in the manifest)")
     A.arg(q, al, "--checks", metavar="FILE",
           help="5.5: the certified check rows (CHECKS.tsv) run over the lanes of the phase; findings are warnings")

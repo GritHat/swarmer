@@ -2,13 +2,13 @@
  "format": 2,
  "entries": [
   {
-   "id": "formalista",
+   "id": "formalist",
    "former": [
-    "formalist"
+    "formalista"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -52,13 +52,13 @@
    }
   },
   {
-   "id": "logico",
+   "id": "logician",
    "former": [
-    "logician"
+    "logico"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -100,13 +100,13 @@
    }
   },
   {
-   "id": "matematico",
+   "id": "mathematical-analyst",
    "former": [
-    "mathematical-analyst"
+    "matematico"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -150,13 +150,13 @@
    }
   },
   {
-   "id": "sistemi-complessi",
+   "id": "complex-systems",
    "former": [
-    "complex-systems"
+    "sistemi-complessi"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -198,13 +198,13 @@
    }
   },
   {
-   "id": "informazione",
+   "id": "information-theory",
    "former": [
-    "information-theory"
+    "informazione"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -250,7 +250,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "modelli",
+   "core": "ai-models",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -300,13 +300,13 @@
    }
   },
   {
-   "id": "generativi",
+   "id": "generative-models",
    "former": [
-    "generative-models"
+    "generativi"
    ],
    "type": "professional",
    "parent": null,
-   "core": "modelli",
+   "core": "ai-models",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -354,7 +354,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "modelli",
+   "core": "ai-models",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -400,13 +400,13 @@
    }
   },
   {
-   "id": "inferenza",
+   "id": "inference",
    "former": [
-    "inference"
+    "inferenza"
    ],
    "type": "professional",
    "parent": null,
-   "core": "modelli",
+   "core": "ai-models",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -452,7 +452,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "modelli",
+   "core": "ai-models",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -493,13 +493,13 @@
    }
   },
   {
-   "id": "linguaggi",
+   "id": "languages",
    "former": [
-    "languages"
+    "linguaggi"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -547,13 +547,13 @@
    }
   },
   {
-   "id": "prestazioni",
+   "id": "performance",
    "former": [
-    "performance"
+    "prestazioni"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -597,13 +597,13 @@
    }
   },
   {
-   "id": "ottimizzazione",
+   "id": "optimization",
    "former": [
-    "optimization"
+    "ottimizzazione"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -645,13 +645,13 @@
    }
   },
   {
-   "id": "statistico",
+   "id": "statistician",
    "former": [
-    "statistician"
+    "statistico"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -695,13 +695,13 @@
    }
   },
   {
-   "id": "metrologo",
+   "id": "metrologist",
    "former": [
-    "metrologist"
+    "metrologo"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -743,9 +743,9 @@
    }
   },
   {
-   "id": "architetto",
+   "id": "architect",
    "former": [
-    "architect"
+    "architetto"
    ],
    "type": "professional",
    "parent": null,
@@ -793,9 +793,9 @@
    }
   },
   {
-   "id": "sviluppatore",
+   "id": "developer",
    "former": [
-    "developer"
+    "sviluppatore"
    ],
    "type": "professional",
    "parent": null,
@@ -893,9 +893,9 @@
    }
   },
   {
-   "id": "sicurezza",
+   "id": "security-analyst",
    "former": [
-    "security-analyst"
+    "sicurezza"
    ],
    "type": "professional",
    "parent": null,
@@ -945,9 +945,9 @@
    }
   },
   {
-   "id": "infrastruttura",
+   "id": "infrastructure",
    "former": [
-    "infrastructure"
+    "infrastruttura"
    ],
    "type": "professional",
    "parent": null,
@@ -1001,9 +1001,9 @@
    }
   },
   {
-   "id": "dati",
+   "id": "data-engineer",
    "former": [
-    "data-engineer"
+    "dati"
    ],
    "type": "professional",
    "parent": null,
@@ -1053,9 +1053,9 @@
    }
   },
   {
-   "id": "interfacce",
+   "id": "interaction",
    "former": [
-    "interaction"
+    "interfacce"
    ],
    "type": "professional",
    "parent": null,
@@ -1163,13 +1163,13 @@
    }
   },
   {
-   "id": "ricercatore",
+   "id": "researcher",
    "former": [
-    "researcher"
+    "ricercatore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1211,13 +1211,13 @@
    }
   },
   {
-   "id": "redattore",
+   "id": "editor",
    "former": [
-    "editor"
+    "redattore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1267,13 +1267,13 @@
    }
   },
   {
-   "id": "didatta",
+   "id": "teacher",
    "former": [
-    "teacher"
+    "didatta"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1320,13 +1320,13 @@
    }
   },
   {
-   "id": "traduttore",
+   "id": "translator",
    "former": [
-    "translator"
+    "traduttore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1370,13 +1370,13 @@
    }
   },
   {
-   "id": "visualizzatore",
+   "id": "information-designer",
    "former": [
-    "information-designer"
+    "visualizzatore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1418,13 +1418,13 @@
    }
   },
   {
-   "id": "esperto-dominio",
+   "id": "domain-expert",
    "former": [
-    "domain-expert"
+    "esperto-dominio"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1472,13 +1472,13 @@
    }
   },
   {
-   "id": "requisiti",
+   "id": "requirements",
    "former": [
-    "requirements"
+    "requisiti"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1522,13 +1522,13 @@
    }
   },
   {
-   "id": "pianificatore",
+   "id": "planner",
    "former": [
-    "planner"
+    "pianificatore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1574,13 +1574,13 @@
    }
   },
   {
-   "id": "economista",
+   "id": "economic-analyst",
    "former": [
-    "economic-analyst"
+    "economista"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1626,13 +1626,13 @@
    }
   },
   {
-   "id": "normativo",
+   "id": "regulatory",
    "former": [
-    "regulatory"
+    "normativo"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1676,13 +1676,13 @@
    }
   },
   {
-   "id": "scelta-sociale",
+   "id": "social-choice",
    "former": [
-    "social-choice"
+    "scelta-sociale"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -1728,13 +1728,13 @@
    }
   },
   {
-   "id": "garante",
+   "id": "guarantor",
    "former": [
-    "guarantor"
+    "garante"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -1777,13 +1777,13 @@
    }
   },
   {
-   "id": "avversario",
+   "id": "adversary",
    "former": [
-    "adversary"
+    "avversario"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1821,13 +1821,13 @@
    }
   },
   {
-   "id": "rovesciatore",
+   "id": "inverter",
    "former": [
-    "inverter"
+    "rovesciatore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1865,13 +1865,13 @@
    }
   },
   {
-   "id": "fonti",
+   "id": "sources",
    "former": [
-    "sources"
+    "fonti"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1913,13 +1913,13 @@
    }
   },
   {
-   "id": "arbitro",
+   "id": "arbiter",
    "former": [
-    "arbiter"
+    "arbitro"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -1959,13 +1959,13 @@
    }
   },
   {
-   "id": "creativo",
+   "id": "creative",
    "former": [
-    "creative"
+    "creativo"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -2012,7 +2012,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -2058,13 +2058,13 @@
    }
   },
   {
-   "id": "lettore",
+   "id": "critical-reader",
    "former": [
-    "critical-reader"
+    "lettore"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "3.0",
    "status": "active",
    "texts": {
@@ -2104,13 +2104,13 @@
    }
   },
   {
-   "id": "visione",
+   "id": "vision",
    "former": [
-    "vision"
+    "visione"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2163,7 +2163,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2215,7 +2215,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2265,13 +2265,13 @@
    }
   },
   {
-   "id": "sensori",
+   "id": "perception-sensors",
    "former": [
-    "perception-sensors"
+    "sensori"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2323,13 +2323,13 @@
    }
   },
   {
-   "id": "nuvole-punti",
+   "id": "point-clouds",
    "former": [
-    "point-clouds"
+    "nuvole-punti"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2378,13 +2378,13 @@
    }
   },
   {
-   "id": "fusione",
+   "id": "sensor-fusion",
    "former": [
-    "sensor-fusion"
+    "fusione"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2431,7 +2431,7 @@
    "former": [],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2479,13 +2479,13 @@
    }
   },
   {
-   "id": "tracciamento",
+   "id": "object-tracking",
    "former": [
-    "object-tracking"
+    "tracciamento"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2534,13 +2534,13 @@
    }
   },
   {
-   "id": "scene-dinamiche",
+   "id": "dynamic-scenes",
    "former": [
-    "dynamic-scenes"
+    "scene-dinamiche"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2585,13 +2585,13 @@
    }
   },
   {
-   "id": "tempo-reale",
+   "id": "real-time",
    "former": [
-    "real-time"
+    "tempo-reale"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2643,13 +2643,13 @@
    }
   },
   {
-   "id": "validazione",
+   "id": "perception-validation",
    "former": [
-    "perception-validation"
+    "validazione"
    ],
    "type": "professional",
    "parent": null,
-   "core": "percezione",
+   "core": "perception-estimation",
    "version": "3.1",
    "status": "active",
    "texts": {
@@ -2701,9 +2701,9 @@
    }
   },
   {
-   "id": "affidabilita",
+   "id": "reliability",
    "former": [
-    "reliability"
+    "affidabilita"
    ],
    "type": "professional",
    "parent": null,
@@ -2749,13 +2749,13 @@
    }
   },
   {
-   "id": "archivista",
+   "id": "archivist",
    "former": [
-    "archivist"
+    "archivista"
    ],
    "type": "professional",
    "parent": null,
-   "core": "conoscenza",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -2799,13 +2799,13 @@
    }
   },
   {
-   "id": "controlli",
+   "id": "control-systems",
    "former": [
-    "control-systems"
+    "controlli"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -2848,13 +2848,13 @@
    }
   },
   {
-   "id": "etico",
+   "id": "ethics",
    "former": [
-    "ethics"
+    "etico"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -2898,13 +2898,13 @@
    }
   },
   {
-   "id": "fattori-umani",
+   "id": "human-factors",
    "former": [
-    "human-factors"
+    "fattori-umani"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -2947,13 +2947,13 @@
    }
   },
   {
-   "id": "ricerca-operativa",
+   "id": "operations-research",
    "former": [
-    "operations-research"
+    "ricerca-operativa"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -2997,13 +2997,13 @@
    }
   },
   {
-   "id": "ricerca-persone",
+   "id": "people-research",
    "former": [
-    "people-research"
+    "ricerca-persone"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3047,9 +3047,9 @@
    }
   },
   {
-   "id": "rilascio",
+   "id": "release",
    "former": [
-    "release"
+    "rilascio"
    ],
    "type": "professional",
    "parent": null,
@@ -3097,13 +3097,13 @@
    }
   },
   {
-   "id": "risolutori",
+   "id": "solvers",
    "former": [
-    "solvers"
+    "risolutori"
    ],
    "type": "professional",
    "parent": null,
-   "core": "teorico",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3142,9 +3142,9 @@
    }
   },
   {
-   "id": "sicurezza-funzionale",
+   "id": "functional-safety",
    "former": [
-    "functional-safety"
+    "sicurezza-funzionale"
    ],
    "type": "professional",
    "parent": null,
@@ -3189,9 +3189,9 @@
    }
   },
   {
-   "id": "sistemi-distribuiti",
+   "id": "distributed-systems",
    "former": [
-    "distributed-systems"
+    "sistemi-distribuiti"
    ],
    "type": "professional",
    "parent": null,
@@ -3236,13 +3236,13 @@
    }
   },
   {
-   "id": "analisi-numerica",
+   "id": "numerical-analysis",
    "former": [
-    "numerical-analysis"
+    "analisi-numerica"
    ],
    "type": "subprofessional",
-   "parent": "matematico",
-   "core": "teorico",
+   "parent": "mathematical-analyst",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3284,13 +3284,13 @@
    }
   },
   {
-   "id": "anteriorita",
+   "id": "prior-art",
    "former": [
-    "prior-art"
+    "anteriorita"
    ],
    "type": "subprofessional",
-   "parent": "ricercatore",
-   "core": "conoscenza",
+   "parent": "researcher",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3332,13 +3332,13 @@
    }
   },
   {
-   "id": "bayesiano",
+   "id": "bayesian",
    "former": [
-    "bayesian"
+    "bayesiano"
    ],
    "type": "subprofessional",
-   "parent": "statistico",
-   "core": "sperimentale",
+   "parent": "statistician",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3380,12 +3380,12 @@
    }
   },
   {
-   "id": "catena-fornitura",
+   "id": "supply-chain",
    "former": [
-    "supply-chain"
+    "catena-fornitura"
    ],
    "type": "subprofessional",
-   "parent": "rilascio",
+   "parent": "release",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -3430,13 +3430,13 @@
    }
   },
   {
-   "id": "code-capacita",
+   "id": "queueing-capacity",
    "former": [
-    "queueing-capacity"
+    "code-capacita"
    ],
    "type": "subprofessional",
-   "parent": "ricerca-operativa",
-   "core": "teorico",
+   "parent": "operations-research",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3480,13 +3480,13 @@
    }
   },
   {
-   "id": "complessita",
+   "id": "complexity",
    "former": [
-    "complexity"
+    "complessita"
    ],
    "type": "subprofessional",
-   "parent": "formalista",
-   "core": "teorico",
+   "parent": "formalist",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3527,13 +3527,13 @@
    }
   },
   {
-   "id": "compressione-modelli",
+   "id": "model-compression",
    "former": [
-    "model-compression"
+    "compressione-modelli"
    ],
    "type": "subprofessional",
    "parent": "ml",
-   "core": "modelli",
+   "core": "ai-models",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3577,12 +3577,12 @@
    }
   },
   {
-   "id": "concorrenza",
+   "id": "concurrency",
    "former": [
-    "concurrency"
+    "concorrenza"
    ],
    "type": "subprofessional",
-   "parent": "sistemi-distribuiti",
+   "parent": "distributed-systems",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -3624,13 +3624,13 @@
    }
   },
   {
-   "id": "equita-algoritmica",
+   "id": "algorithmic-fairness",
    "former": [
-    "algorithmic-fairness"
+    "equita-algoritmica"
    ],
    "type": "subprofessional",
-   "parent": "etico",
-   "core": "decisione",
+   "parent": "ethics",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3671,12 +3671,12 @@
    }
   },
   {
-   "id": "incidenti",
+   "id": "incidents",
    "former": [
-    "incidents"
+    "incidenti"
    ],
    "type": "subprofessional",
-   "parent": "affidabilita",
+   "parent": "reliability",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -3718,13 +3718,13 @@
    }
   },
   {
-   "id": "inferenza-causale",
+   "id": "causal-inference",
    "former": [
-    "causal-inference"
+    "inferenza-causale"
    ],
    "type": "subprofessional",
-   "parent": "statistico",
-   "core": "sperimentale",
+   "parent": "statistician",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3766,13 +3766,13 @@
    }
   },
   {
-   "id": "interpretabilita",
+   "id": "interpretability",
    "former": [
-    "interpretability"
+    "interpretabilita"
    ],
    "type": "subprofessional",
    "parent": "ml",
-   "core": "modelli",
+   "core": "ai-models",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3815,13 +3815,13 @@
    }
   },
   {
-   "id": "licenze-software",
+   "id": "software-licensing",
    "former": [
-    "software-licensing"
+    "licenze-software"
    ],
    "type": "subprofessional",
-   "parent": "normativo",
-   "core": "decisione",
+   "parent": "regulatory",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3865,13 +3865,13 @@
    }
   },
   {
-   "id": "linguaggio-chiaro",
+   "id": "plain-language",
    "former": [
-    "plain-language"
+    "linguaggio-chiaro"
    ],
    "type": "subprofessional",
-   "parent": "redattore",
-   "core": "conoscenza",
+   "parent": "editor",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -3912,12 +3912,12 @@
    }
   },
   {
-   "id": "modernizzazione",
+   "id": "modernization",
    "former": [
-    "modernization"
+    "modernizzazione"
    ],
    "type": "subprofessional",
-   "parent": "architetto",
+   "parent": "architect",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -3962,13 +3962,13 @@
    }
   },
   {
-   "id": "ontologie",
+   "id": "ontologies",
    "former": [
-    "ontologies"
+    "ontologie"
    ],
    "type": "subprofessional",
-   "parent": "archivista",
-   "core": "conoscenza",
+   "parent": "archivist",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4010,13 +4010,13 @@
    }
   },
   {
-   "id": "prestazioni-gpu",
+   "id": "gpu-performance",
    "former": [
-    "gpu-performance"
+    "prestazioni-gpu"
    ],
    "type": "subprofessional",
-   "parent": "prestazioni",
-   "core": "sperimentale",
+   "parent": "performance",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4060,12 +4060,12 @@
    }
   },
   {
-   "id": "privacy-tecnica",
+   "id": "technical-privacy",
    "former": [
-    "technical-privacy"
+    "privacy-tecnica"
    ],
    "type": "subprofessional",
-   "parent": "sicurezza",
+   "parent": "security-analyst",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -4110,13 +4110,13 @@
    }
   },
   {
-   "id": "psicometria",
+   "id": "psychometrics",
    "former": [
-    "psychometrics"
+    "psicometria"
    ],
    "type": "subprofessional",
-   "parent": "ricerca-persone",
-   "core": "sperimentale",
+   "parent": "people-research",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4158,13 +4158,13 @@
    }
   },
   {
-   "id": "revisione-sistematica",
+   "id": "systematic-review",
    "former": [
-    "systematic-review"
+    "revisione-sistematica"
    ],
    "type": "subprofessional",
-   "parent": "ricercatore",
-   "core": "conoscenza",
+   "parent": "researcher",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4209,12 +4209,12 @@
    }
   },
   {
-   "id": "ricerca-utenti",
+   "id": "user-research",
    "former": [
-    "user-research"
+    "ricerca-utenti"
    ],
    "type": "subprofessional",
-   "parent": "interfacce",
+   "parent": "interaction",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -4259,13 +4259,13 @@
    }
   },
   {
-   "id": "schedulazione",
+   "id": "scheduling",
    "former": [
-    "scheduling"
+    "schedulazione"
    ],
    "type": "subprofessional",
-   "parent": "ricerca-operativa",
-   "core": "teorico",
+   "parent": "operations-research",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4307,13 +4307,13 @@
    }
   },
   {
-   "id": "scrittura-scientifica",
+   "id": "scientific-writing",
    "former": [
-    "scientific-writing"
+    "scrittura-scientifica"
    ],
    "type": "subprofessional",
-   "parent": "redattore",
-   "core": "conoscenza",
+   "parent": "editor",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4354,13 +4354,13 @@
    }
   },
   {
-   "id": "scrittura-tecnica",
+   "id": "technical-writer",
    "former": [
-    "technical-writer"
+    "scrittura-tecnica"
    ],
    "type": "subprofessional",
-   "parent": "redattore",
-   "core": "conoscenza",
+   "parent": "editor",
+   "core": "knowledge",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4401,13 +4401,13 @@
    }
   },
   {
-   "id": "teoria-apprendimento",
+   "id": "learning-theory",
    "former": [
-    "learning-theory"
+    "teoria-apprendimento"
    ],
    "type": "subprofessional",
-   "parent": "matematico",
-   "core": "teorico",
+   "parent": "mathematical-analyst",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4449,9 +4449,9 @@
    }
   },
   {
-   "id": "test-generativi",
+   "id": "generative-testing",
    "former": [
-    "generative-testing"
+    "test-generativi"
    ],
    "type": "subprofessional",
    "parent": "tester",
@@ -4499,13 +4499,13 @@
    }
   },
   {
-   "id": "unicode-codifiche",
+   "id": "unicode-encodings",
    "former": [
-    "unicode-encodings"
+    "unicode-codifiche"
    ],
    "type": "subprofessional",
-   "parent": "linguaggi",
-   "core": "sperimentale",
+   "parent": "languages",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4548,13 +4548,13 @@
    }
   },
   {
-   "id": "valore-informazione",
+   "id": "value-of-information",
    "former": [
-    "value-of-information"
+    "valore-informazione"
    ],
    "type": "subprofessional",
-   "parent": "economista",
-   "core": "decisione",
+   "parent": "economic-analyst",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4595,13 +4595,13 @@
    }
   },
   {
-   "id": "valutazione-llm",
+   "id": "llm-evaluation",
    "former": [
-    "llm-evaluation"
+    "valutazione-llm"
    ],
    "type": "subprofessional",
    "parent": "llm",
-   "core": "modelli",
+   "core": "ai-models",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4645,13 +4645,13 @@
    }
   },
   {
-   "id": "verifica-meccanizzata",
+   "id": "mechanized-verification",
    "former": [
-    "mechanized-verification"
+    "verifica-meccanizzata"
    ],
    "type": "subprofessional",
-   "parent": "formalista",
-   "core": "teorico",
+   "parent": "formalist",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4692,13 +4692,13 @@
    }
   },
   {
-   "id": "verifica-reti",
+   "id": "neural-network-verification",
    "former": [
-    "neural-network-verification"
+    "verifica-reti"
    ],
    "type": "subprofessional",
-   "parent": "formalista",
-   "core": "teorico",
+   "parent": "formalist",
+   "core": "theory",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4789,13 +4789,13 @@
    }
   },
   {
-   "id": "prodotto",
+   "id": "product",
    "former": [
-    "product"
+    "prodotto"
    ],
    "type": "professional",
    "parent": null,
-   "core": "decisione",
+   "core": "design-decision",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4840,13 +4840,13 @@
    }
   },
   {
-   "id": "simulazione",
+   "id": "simulation",
    "former": [
-    "simulation"
+    "simulazione"
    ],
    "type": "professional",
    "parent": null,
-   "core": "sperimentale",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4889,13 +4889,13 @@
    }
   },
   {
-   "id": "valutatore-indipendente",
+   "id": "independent-evaluator",
    "former": [
-    "independent-evaluator"
+    "valutatore-indipendente"
    ],
    "type": "professional",
    "parent": null,
-   "core": "critico",
+   "core": "critical",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4938,13 +4938,13 @@
    }
   },
   {
-   "id": "addestramento",
+   "id": "training",
    "former": [
-    "training"
+    "addestramento"
    ],
    "type": "subprofessional",
    "parent": "ml",
-   "core": "modelli",
+   "core": "ai-models",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -4987,13 +4987,13 @@
    }
   },
   {
-   "id": "architetture-ia",
+   "id": "model-architecture",
    "former": [
-    "model-architecture"
+    "architetture-ia"
    ],
    "type": "subprofessional",
    "parent": "ml",
-   "core": "modelli",
+   "core": "ai-models",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -5034,12 +5034,12 @@
    }
   },
   {
-   "id": "motori-gioco",
+   "id": "game-engines",
    "former": [
-    "game-engines"
+    "motori-gioco"
    ],
    "type": "subprofessional",
-   "parent": "sviluppatore",
+   "parent": "developer",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -5085,12 +5085,12 @@
    }
   },
   {
-   "id": "reti",
+   "id": "networking",
    "former": [
-    "networking"
+    "reti"
    ],
    "type": "subprofessional",
-   "parent": "infrastruttura",
+   "parent": "infrastructure",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -5136,12 +5136,12 @@
    }
   },
   {
-   "id": "revisione-sicurezza",
+   "id": "security-review",
    "former": [
-    "security-review"
+    "revisione-sicurezza"
    ],
    "type": "subprofessional",
-   "parent": "sicurezza",
+   "parent": "security-analyst",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -5185,13 +5185,13 @@
    }
   },
   {
-   "id": "scale-invarianti",
+   "id": "scaling-invariants",
    "former": [
-    "scaling-invariants"
+    "scale-invarianti"
    ],
    "type": "subprofessional",
-   "parent": "simulazione",
-   "core": "sperimentale",
+   "parent": "simulation",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -5234,12 +5234,12 @@
    }
   },
   {
-   "id": "sicurezza-difensiva",
+   "id": "defensive-security",
    "former": [
-    "defensive-security"
+    "sicurezza-difensiva"
    ],
    "type": "subprofessional",
-   "parent": "sicurezza",
+   "parent": "security-analyst",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -5281,12 +5281,12 @@
    }
   },
   {
-   "id": "sicurezza-offensiva",
+   "id": "offensive-security",
    "former": [
-    "offensive-security"
+    "sicurezza-offensiva"
    ],
    "type": "subprofessional",
-   "parent": "sicurezza",
+   "parent": "security-analyst",
    "core": "software",
    "version": "4.0",
    "status": "active",
@@ -5328,13 +5328,13 @@
    }
   },
   {
-   "id": "simulazione-chimica",
+   "id": "chemical-simulation",
    "former": [
-    "chemical-simulation"
+    "simulazione-chimica"
    ],
    "type": "subprofessional",
-   "parent": "simulazione",
-   "core": "sperimentale",
+   "parent": "simulation",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {
@@ -5375,13 +5375,13 @@
    }
   },
   {
-   "id": "simulazione-fisica",
+   "id": "physical-simulation",
    "former": [
-    "physical-simulation"
+    "simulazione-fisica"
    ],
    "type": "subprofessional",
-   "parent": "simulazione",
-   "core": "sperimentale",
+   "parent": "simulation",
+   "core": "experiments",
    "version": "4.0",
    "status": "active",
    "texts": {

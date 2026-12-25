@@ -65,6 +65,7 @@
  "cli_approved": "Ruolo {ids} aggiunto al database ({type}). Rigenerati agenti, skill e documenti; sciame.sh ricostruito: {script}. Proposta per il repository pubblico: {path}",
  "cli_proposal_written": "Proposta scritta in {path}. Per inviarla come pull request: {command}",
  "cli_updated": "Aggiornati {n} file di fabbrica; protetti perché modificati nel progetto: {protected}",
+ "cli_entries_dropped": "il database aveva due volte questi ruoli; restano quelli della 6.0, i testi del progetto negli altri sono in {path}: {ids}",
  "cli_left_modified": "Lasciati al loro posto perché modificati nel progetto (confrontali con la versione nuova, poi toglili a mano): {files}",
  "cli_migrated": "Installazione portata a swarmer {version}; il ritorno alla 4.0 non è supportato. Se CLAUDE.md ha il paragrafo dello sciame 4.0, {command} lo riscrive.",
  "cli_removed": "tolti {n} file generati; restano {path} e la cartella di stato del progetto",
@@ -95,7 +96,6 @@
  "build_not_up_to_date": "{path}: NON aggiornato: costruisci",
  "jury_line": "{decision}: {state}{extra} — sì {yes}/{n} — {option}",
  "jury_regressive": " (revisione regressiva scartata: sì del giro {yes}/{n})",
- "jury_marker_giuria": "{file}: la chiave «{marker}» segna un contenitore della generazione 2 degli identificativi, che questo sciame non legge in un {file}; nulla è stato scritto",
  "requests_line": "{role}: {requests} richieste, {convenings} convocazioni, {requesters} richiedenti — {verdict}",
  "requests_to_create": "DA CREARE",
  "requests_below": "sotto la soglia",
@@ -250,6 +250,9 @@
   ],
   "merge-arbiter": [
    "unisci-arbitro"
+  ],
+  "restore": [
+   "ripristina"
   ]
  },
  "options": {
@@ -391,6 +394,9 @@
   "--cli": [],
   "--add": [
    "--aggiungi"
+  ],
+  "--dry-run": [
+   "--prova"
   ]
  },
  "values": {
@@ -484,7 +490,7 @@
   "cards": "Una scheda per idea: oggetto, enunciato preciso, tipo, rischi, ipotesi critica e controesempio candidato, come la si verifica. Niente fusioni: due idee sono la stessa solo se enunciato e tipo coincidono. Ogni scheda dice da quale consegna viene.",
   "triage": "Assegna gli H# nella forma H-001, con la classe TESTARE, RIFORMULARE, APERTA o SMENTITA (solo con una prova), e le prime tre in ordine. Il coordinatore sigilla il triage appena arriva.",
   "tournament": "Esegui il falsificatore di ogni H# TESTARE o APERTA del triage sigillato, al più cinque minuti ciascuno, con l'esito atteso registrato prima. Una smentita vale per l'idea solo se la decide un controllo che non condivide il prototipo; altrimenti l'H# torna RIFORMULARE.",
-  "selection": "Sugli esiti del torneo proponi al più tre H# più una radicale, con le priorità ordinali (informazione attesa, costo, probabilità di un controesempio). Chiudi con la riga «Controfirma: arbitro».",
+  "selection": "Sugli esiti del torneo proponi al più tre H# più una radicale, con le priorità ordinali (informazione attesa, costo, probabilità di un controesempio). Chiudi con la riga «Controfirma: arbiter».",
   "consolidation": "Consolida i contributi della tornata globale, prima per nucleo e poi d'insieme: fatti F# con lo stato, contraddizioni K#, idee candidate con l'origine (ruolo e file), domande aperte, ruoli da chiamare dopo. Niente voto. Le idee candidate entreranno in f2 come schede d'ingresso.",
   "lane_a": "Sei nella corsia A, conservativa. Diagnosi del problema e dei vincoli; due proposte, ciascuna con l'enunciato, il guadagno atteso, i vincoli, chi la può provare e il falsificatore più economico (al più cinque minuti) con l'esito atteso scritto prima in PREVISIONI.md.",
   "lane_b": "Sei nella corsia B, divergente. Il creativo: al più quattro idee da campi lontani, ciascuna con il meccanismo tradotto e il test. Il rovesciatore: al più due rovesciamenti dei presupposti, ciascuno con l'alternativa concreta e il test. Ogni idea con il falsificatore più economico in PREVISIONI.md.",
@@ -599,5 +605,59 @@
  "owner_refused": "owner: rifiutato: {why}",
  "owner_waits": "{n} percorso/i aspettano la tua approvazione al tuo terminale; nulla importato",
  "owner_written": "scritto: {path} (sha256 {sha}); esegui tu la riga qui sotto",
- "owner_wrong_uid": "questo uid ({uid}) non è l'uid del proprietario registrato dalla configurazione ({owner})"
+ "owner_wrong_uid": "questo uid ({uid}) non è l'uid del proprietario registrato dalla configurazione ({owner})",
+ "ids_former_new": "{id}: è la sigla precedente di «{new}»: chiama la scheda «{new}» per sostituire quel ruolo, o scegli un'altra sigla: non è stato scritto nulla",
+ "ids_typed": "nota: «{old}» è la sigla precedente di «{new}»: uso «{new}»",
+ "gate_rules4_old": "le regole 4 valgono solo per le convocazioni nate sulla 6.0: questa tiene le sue",
+ "gate_link_leaves": "non ricollocabile: {entry} contiene un collegamento che esce dalla convocazione ({link} -> {target}); una copia della convocazione altrove non può riprodurne l'impronta",
+ "gate_agent_bare": "{path}: la riga dell'agente nomina «{value}», che non è il nome completo di un agente: scrivi `{agent}`, e lancia quell'agente",
+ "gate_agent_unknown": "{path}: la riga dell'agente nomina «{value}», che non è un agente dello sciame (`{prefix}-<sigla>`); un esperto provvisorio si scrive con la parola «provvisorio» su quella riga",
+ "flip_pending": "aggiornamento alla 6.0 rifiutato, non è stato scritto nulla: {n} incarichi in sospeso nominano un agente della 5.x:",
+ "flip_unparsed": "la riga Agente o Uscita non si legge",
+ "flip_deliver": "consegnalo, o chiudi la sua convocazione",
+ "flip_damaged": "il suo manifesto è danneggiato: prima riparalo",
+ "flip_same": "basta il comando qui sopra",
+ "flip_refused": "rifiutato, non è stato scritto nulla:",
+ "flip_outbox": "prima importa o scarta la posta in uscita dell'agente (owner import)",
+ "flip_owner": "questo è l'uid dell'agente: questo comando lo esegue il proprietario, nel proprio albero",
+ "flip_card": "{path} sostituisce «{old}», che nella 6.0 è «{new}»: rinominalo «{prefix}-{new}» per tenere la sostituzione",
+ "flip_agent": "{path} sostituisce «{old}», che nella 6.0 è «{new}»: rinominalo «{prefix}-{new}» per tenere la sostituzione",
+ "flip_new": "{path} ha la sigla che «{old}» prende nella 6.0: rinominalo (per esempio «{id}-local»)",
+ "flip_kept": "{path} resta, come sostituzione di «{id}» del progetto",
+ "flip_link": "{path} è un collegamento simbolico",
+ "flip_name": "{path}: il punto di ripristino non può contenere questo nome (non è UTF-8, o è troppo lungo): spostalo fuori dal progetto, poi rilancia aggiorna",
+  "flip_links": "{n} collegamenti simbolici tuoi nelle cartelle di agenti e skill restano come sono, e non sono nel punto di ripristino: {paths}",
+ "flip_running": "è in corso un'altra migrazione di questo progetto",
+ "flip_started": "una migrazione precedente non è finita: esegui {command}",
+ "flip_leftover": "{path} c'è già, e non è una copia di questa installazione com'è ora: spostalo fuori dal progetto, poi rilancia aggiorna",
+ "flip_unwritable": "{path}/ non è scrivibile da questo utente: rendila scrivibile, poi rilancia aggiorna",
+ "flip_edited_engine": "{path} è stato cambiato nel progetto: con una seconda versione accanto, crossroads rifiuta ogni record del proprietario; spostalo, poi rilancia aggiorna",
+ "flip_edited": "{n} file generati sono stati cambiati a mano; l'aggiornamento li riscrive, il loro testo è nel punto di ripristino: {paths}",
+ "flip_plan": "piano: {added} file aggiunti, {changed} cambiati, {removed} tolti; non è stato scritto nulla",
+ "flip_differs": "il progetto non è come l'aggiornamento lo voleva ({paths}): torna indietro con {command}",
+ "flip_not_started": "l'aggiornamento si è fermato prima della prima modifica ({why}): l'installazione è com'era; rilancia lo stesso aggiornamento",
+ "flip_moved": "{path} è cambiato durante l'aggiornamento",
+ "flip_stopped": "l'aggiornamento si è fermato a metà ({why}): torna indietro con {command}",
+ "flip_done": "{n} ruoli e {m} nuclei hanno sigle inglesi; le precedenti valgono ancora se scritte; per tornare indietro: {command}",
+ "flip_point": "il punto di ripristino è {path}/: non metterlo sotto git; toglilo quando non ti serve più tornare indietro",
+ "flip_unpinned": "il canale del proprietario è chiuso: queste voci non sono di crossroads: {paths}",
+ "flip_unpinned_unknown": "il canale del proprietario non è stato controllato ({why})",
+ "restore_refused": "ripristino rifiutato, non è stato scritto nulla:",
+ "restore_nothing": "niente da ripristinare: manca {path}",
+ "restore_whole": "il progetto è intero; tolto ciò che un'esecuzione interrotta aveva lasciato: {paths}",
+ "restore_folder": "{path} è una cartella, dove swarmer ha un file: spostala fuori dal progetto, poi rilancia lo stesso comando",
+ "restore_damaged": "ripristino rifiutato, non è stato scritto nulla: {n} voci del punto di ripristino non sono come la migrazione le ha scritte: {paths}. Per questo basta una copia del progetto fatta di collegamenti fisici (cp -al, certe istantanee), senza alcun danno: togli quella copia, poi rilancia lo stesso comando",
+ "restore_changed": "ripristino rifiutato, non è stato scritto nulla: {n} percorsi cambiati dopo la migrazione: {paths}",
+ "restore_altered": "{n} file di swarmer erano stati cambiati nel progetto prima della 6.0, e tornano così: {paths}",
+ "restore_confirm": "ripristino rifiutato, non è stato scritto nulla: alcuni di questi file sono programmi: leggili, poi ripeti con --si",
+ "restore_overwritten": "{n} percorsi non sono né la versione vecchia né la nuova, e vengono rimessi com'erano; ciò che contengono ora è salvato prima: {paths}",
+ "restore_extra": "{n} file sono nati dopo la migrazione e restano: {paths}",
+ "restore_plan": "piano: {n} file rimessi com'erano, {m} tolti; non è stato scritto nulla",
+ "restore_differs": "il ripristino non è completo ({paths}): eseguilo di nuovo: {command}",
+ "restore_saved": "{path}: la tua versione è salvata in {copy}; non mettere quella cartella sotto git",
+ "restore_way": "se si ferma prima della fine, prosegui con {command}",
+ "restore_bundle": "bash <lo swarmer.sh della 6.0> -C {root} {word} (usa il file con cui hai aggiornato: ora nessuno script in {folder}/ può farlo)",
+  "restore_done": "è tornata swarmer {version}: {n} file rimessi com'erano, {m} tolti",
+ "restore_brief": "{path} nomina un agente che l'installazione ripristinata non ha",
+ "restore_born60": "{path} è nata sulla 6.0: la 5.6 la rifiuta; finiscila sulla 6.0"
 }

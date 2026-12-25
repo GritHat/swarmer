@@ -664,8 +664,8 @@ def _records_store(ctx: dict) -> "list[Path]":
 
 
 def owner_records_for(ctx: dict, item: str) -> "list[str]":
-    """f4 C39 (K-035-4), under U-b96c56db6828: route reads the U records that name this item as ecc-first, and until
-    crossroads' user-only channel (U-2) exists an owner record fails closed: it is listed, never applied."""
+    """f4 C39 (K-035-4), under U-b96c56db6828: route reads the U records that name this item as ecc-first, and it
+    reads no owner channel (6.0: the assembler's lock does), so an owner record is listed, never applied."""
     ids = []
     for d in _records_store(ctx):
         for f in sorted(d.glob("U-*.md")) if d.is_dir() else []:
@@ -772,7 +772,7 @@ def route_cli(state: Path, ctx: dict, item: str) -> int:
     rec = owner_records_for(ctx, row["item"])
     if rec:
         res["records_not_applied"] = rec
-        res["records_why"] = "owner records fail closed until crossroads' user-only channel exists (U-b96c56db6828)"
+        res["records_why"] = "ecc route reads no owner channel, so an owner record is listed and not applied (U-b96c56db6828)"
     out(res)
     return 0
 
@@ -2144,7 +2144,7 @@ def _refuse_bytecode(ctx) -> "int | None":
 # extension folder (path, bytes, sha256), ecc.py by name only; its own sha256 is this constant, so the list cannot be
 # edited without editing ecc.py, which is the trust root (K71-SELF). tests/gen_engine_manifest.py writes both.
 ENGINE_MANIFEST = "ENGINE_MANIFEST.tsv"
-ENGINE_MANIFEST_SHA256 = "a518173aba9a0b06e472626ba92511f9d0bb460031f09b9f937bdabb336347ad"
+ENGINE_MANIFEST_SHA256 = "8c34d64968b1210d43dfd4873d3970371745e03ac314f3af1847b793669b0650"
 
 
 def unpinned(root) -> "list[str]":

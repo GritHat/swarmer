@@ -1,4 +1,4 @@
-# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 5.6)
+# swarmer: lo sciame di agenti universale per gli agenti di programmazione (versione 6.0)
 
 Uno sciame di professionisti e sottoprofessionisti specialistici, che un coordinatore convoca per una richiesta con
 una di otto strategie. Il coordinatore è la sessione dell'agente di programmazione aperta nel progetto (Claude Code,
@@ -74,7 +74,7 @@ ruolo senza la lingua dell'installazione si genera dall'inglese con il segno `tr
 coordinatore lo traduce alla prima convocazione con `bash sciame/sciame.sh traduci <sigla> <file.json>`
 (sovrapposizione locale `locale/traduzioni/`, mai pubblicata: `locale/LEGGIMI.md` di questa cartella). `AGENTI.md`, gli agenti, le skill e il
 catalogo si generano da lì, nella lingua scelta: non si modificano a mano. Le sigle dei ruoli sono dati e sono
-le stesse in ogni lingua.
+le stesse in ogni lingua (`arbiter`, `adversary`, `debugger`, …).
 
 `bash sciame/sciame.sh professionisti` stampa l'albero; `bash sciame/sciame.sh ruoli "domanda"` i ruoli che una
 domanda richiama.
@@ -170,3 +170,89 @@ dei suoi cancelli, una nuova nasce con le regole 3, che leggono l'ordine di f4 d
 le applica a un cancello nuovo di una convocazione più vecchia. `rifissa` apre un giro nuovo di un ramo, e dopo un G5
 «non chiuso» la chiusura successiva va in `f5_2/` (`PIPELINE.md`, §«I rami, gli spazi di lavoro e la chiusura»;
 `CHANGELOG.it.md`).
+
+**Dalla 5.x alla 6.0.** 99 ruoli e 7 nuclei passano da una sigla italiana a una inglese (`arbitro` → `arbiter`), in ogni
+lingua dell'installazione; `PIPELINE.md`, §«Che cosa cambia», dice che cosa comporta per le convocazioni. Usa il
+`swarmer.sh` della 6.0, con il tuo utente, nella tua copia del progetto:
+1. `bash swarmer.sh -C <progetto> aggiorna --prova` fa ogni controllo, stampa il piano e non scrive nulla. Esce con 0 se
+   l'aggiornamento partirebbe, con 1 se qualcosa lo ferma.
+2. `bash swarmer.sh -C <progetto> aggiorna` salva un punto di ripristino, `<cartella dello sciame>.before-6.0/`, poi
+   rinomina gli agenti e converte il database e i modelli di `.sciame/config.json`. Non cambia nessuna convocazione,
+   giuria o record. Il punto di ripristino contiene copie dei tuoi file: non metterlo nel registro del progetto.
+3. `bash sciame/sciame.sh ripristina` torna a ciò che avevi prima; `ripristina --prova` controlla soltanto.
+
+Se qualcosa ferma l'aggiornamento, il comando stampa i motivi e non scrive nulla. Prima i collegamenti simbolici, da soli;
+poi, da soli, i nomi che il punto di ripristino non può contenere; poi gli altri insieme, tranne un file di incroci cambiato e
+una cartella non scrivibile, che compaiono quando il resto è a posto. Ripara, poi rilancia `aggiorna --prova`:
+
+| il messaggio dice | che cosa fare |
+|---|---|
+| incarichi in sospeso nominano un agente della 5.x | per ogni consegna esegui il comando stampato accanto, nella cartella del progetto, anche dopo `aggiorna` con `-C` (uno che ne sblocca più d'una è stampato una volta): consegnala, chiudi il suo ramo o la sua convocazione, o registra un sì che la nomina. Solo un sì chiaro la sblocca: vedi sotto |
+| prima importa o scarta la posta in uscita dell'agente | `owner import`, o togli il pacchetto (`docs/it/OWNER.md`) |
+| un file sostituisce «vecchia», che nella 6.0 è «nuova» | la tua scheda locale o il tuo file d'agente ha una sigla della 5.x: rinominalo come stampato, e sostituisce lo stesso ruolo. A un tuo file d'agente sotto l'altro prefisso (`swarmer-logico.md`), accanto all'agente generato di quel ruolo, è poi chiesto un secondo nome, per esempio `logician-local`: rinominalo di nuovo. Il tuo testo resta |
+| un file ha la sigla che «vecchia» prende nella 6.0 | rinomina il tuo file, per esempio `<sigla>-local` |
+| un percorso è un collegamento simbolico | sta su un percorso che swarmer scrive, o il suo nome comincia come quelli degli agenti di swarmer (`swarmer-`, `sciame-`, il tuo prefisso): metti al suo posto il file o la cartella. I collegamenti tuoi accanto agli agenti e alle skill di swarmer non fermano l'aggiornamento: sono elencati e restano come sono |
+| il punto di ripristino non può contenere questo nome | un file o una cartella accanto a quelli di swarmer ha un nome che non è UTF-8, o è troppo lungo: spostalo fuori dal progetto |
+| una cartella non è scrivibile da questo utente | rendila scrivibile |
+| `….before-6.0`, `MIGRATION_6.0.json` o `MIGRATION_6.0.swarmer.sh` c'è già | l'ha lasciato un'altra installazione, è un file tuo, o hai cambiato un file dopo un'esecuzione interrotta: spostalo fuori dal progetto |
+| un file di incroci è stato cambiato nel progetto | sposta altrove la tua copia: con due versioni affiancate incroci rifiuta ogni record del proprietario |
+| questo è l'uid dell'agente | esegui il comando con il tuo utente, nel tuo albero |
+| è in corso un'altra migrazione di questo progetto | aspetta che finisca |
+| una migrazione precedente non è finita, o l'aggiornamento si è fermato a metà | esegui il `ripristina` stampato, dalla cartella del progetto, poi aggiorna di nuovo. Fino alla fine il comando è `<cartella dello sciame>/MIGRATION_6.0.swarmer.sh`: lo `swarmer.sh` installato può essere quello precedente. Se il messaggio dice che nessuno script lì può farlo (quel file è stato cambiato o tolto), esegui `ripristina` con lo `swarmer.sh` della 6.0 con cui hai aggiornato |
+
+**La risposta a una consegna in sospeso.** Il comando `crossroads decide` stampato registra un sì, e quella consegna non
+ferma più l'aggiornamento. Lo fa solo un sì chiaro: l'opzione scelta è «sì», «si», «yes» o «y» e nessun'altra parola,
+come in «(a) sì»; maiuscole e segni non contano. La sua etichetta è una lettera dalla a alla z diversa da `n`, un numero
+o una di quelle quattro parole, chiusa da una parentesi tonda; un'etichetta che è una di quelle parole non ha bisogno di
+testo, come in «(y) | (n)». Ogni altra risposta lascia la consegna in sospeso: un no, «aspetta», «(n) nuovo piano», e
+anche «sì, aggiorna» o «(y) aggiorna». Se un sì detto con parole tue non sblocca la consegna, esegui il comando stampato
+così com'è. Un record su un'altra domanda che nomina la consegna la sblocca, qualunque sia la risposta. Per ritirare un
+sì, riesegui il comando scegliendo il no, con `--supersedes "<sigla del sì>"`; ogni risposta che non è un sì chiaro fa
+lo stesso. Senza `--supersedes` il sì vale ancora.
+
+Una convocazione la cui chiusura ha un cancello G5 che regge non ferma nulla, a meno che il cancello registri «non chiuso».
+Un G5 delle regole 1 (convocazioni nate prima della 5.2) non lo registra: una convocazione così lascia passare le sue
+consegne anche quando la sua chiusura dice «non chiuso».
+
+`ripristina` si ferma, e non scrive nulla, quando:
+- **«niente da ripristinare»:** manca il punto di ripristino o il suo giornale.
+- **«percorsi cambiati dopo la migrazione»:** hai cambiato file che sovrascriverebbe. Salva altrove le tue modifiche,
+  rimetti quei file com'erano ed eseguilo di nuovo. Dopo un aggiornamento non finito non si ferma: salva ciò che
+  contengono in `<cartella dello sciame>.saved-6.0/`, nomina ogni copia e li rimette com'erano. Le copie hanno
+  nomi che uno strumento di programmazione non carica (`dot.claude/agents/x.md.<12 cifre>`). Contiene
+  testo tuo: non metterla sotto git. Prendi ciò che ti serve, poi toglila.
+- **lo stesso messaggio, dopo un comando di swarmer:** finito il passaggio alla 6.0, un `aggiorna` successivo con un'altra
+  6.0, o `destinazioni --aggiungi`, `estensioni --aggiungi` o `lingua`, cambia anche quei file. Conserva lo `swarmer.sh`
+  della 6.0.0. Dopo un'altra 6.0, esegui `aggiorna` con quello `swarmer.sh`, poi `ripristina`. Dopo gli altri comandi
+  (prima rimetti la lingua di prima, se l'hai cambiata), prendi ogni percorso che il messaggio nomina: rimetti la sua
+  copia da `<cartella dello sciame>.before-6.0/` (lì `.claude` è `dot.claude`, e `CLAUDE.md` è `CLAUDE.md.bak`), o
+  toglilo se lì non ha una copia. Poi esegui `ripristina`; il messaggio nomina al più venti percorsi, quindi può servire
+  più di un giro. I file aggiunti dal comando possono restare.
+- **«voci del punto di ripristino non sono come la migrazione le ha scritte»:** non ne prende nulla. È
+  danneggiato, oppure vale una di due cause innocue. Esiste una copia del progetto fatta di collegamenti fisici (`cp -al`, certe
+  istantanee): togli quella copia, poi rilancia lo stesso comando. Oppure un nome di file ha accenti e il comando gira in una
+  localizzazione senza UTF-8: eseguilo in quella dell'aggiornamento.
+- **alcuni di questi file sono programmi:** prima della 6.0 il progetto aveva una sua versione di un programma di swarmer.
+  Leggi i file che nomina, poi ripeti con `--si`.
+- **«è una cartella, dove swarmer ha un file»:** sposta la cartella fuori dal progetto, poi rilancia lo stesso comando.
+- un percorso che scrive è un collegamento simbolico, un altro comando è in corso, o sei l'uid dell'agente.
+
+Dopo un `aggiorna` o un `ripristina` non finito, esegui il comando stampato prima di ogni altro comando di swarmer. Quasi
+nessuno si ferma: leggono o scrivono con un motore per metà di una versione e per metà dell'altra, e una convocazione
+fatta in quel momento può essere da rifare. La via del ritorno funziona anche dopo; i
+file fatti da loro possono restare.
+
+Un punto di ripristino senza il suo giornale è accettato quando tutto ciò che contiene è uguale, byte per byte, in questo
+progetto, anche se l'ha fatto un altro progetto: con lui non si perde nulla. Uno diverso è rifiutato.
+
+Dopo un `ripristina` le convocazioni nate sulla 6.0 restano nel progetto, ma la 5.6 le rifiuta: finiscile sulla 6.0. Il
+comando le nomina, e nomina le consegne il cui agente manca nell'installazione ripristinata.
+
+Uno `swarmer.sh` più vecchio non si esegue su un progetto 6.0. Su una 6.0 finita l'`aggiorna` delle versioni dalla 5.4
+alla 5.6 rifiuta e non cambia nulla; quelle dalla 5.0 alla 5.3 non conoscono il controllo (la riparazione è in
+`CHANGELOG.it.md`). Su un `aggiorna` o un `ripristina` della 6.0 non finito, le versioni dalla 5.4 alla 5.6 possono
+proseguire: lasciano un misto, e danno al punto di ripristino il nome `<cartella dello sciame>.before-6.0.retired-<ora>/`.
+Esegui prima il `ripristina` stampato. Il loro motore, eseguito a mano dal proprio albero sorgente, può anche togliere
+(`remove`) un'installazione 6.0. I loro `gate` e `jury count` scrivono i propri record su un progetto 6.0, e la 5.6 conta una
+giuria in inglese nata sulla 6.0, con gli stessi byte della 6.0. Sono limiti dichiarati, in `CHANGELOG.it.md` con la via del
+ritorno.

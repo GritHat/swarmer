@@ -1,4 +1,4 @@
-# swarmer: the universal agent swarm for coding agents (version 5.6)
+# swarmer: the universal agent swarm for coding agents (version 6.0)
 
 A swarm of specialist professionals and sub-professionals, which a coordinator convenes for a request with
 one of eight strategies. The coordinator is the session of the coding agent open in the project (Claude Code, Codex,
@@ -71,7 +71,7 @@ A role without the language of the installation is generated from English with t
 <language>`, and the coordinator translates it at its first convening with `bash swarmer/swarmer.sh translate <id>
 <file.json>` (local overlay `local/translations/`, never published: `local/LOCAL_README.md` of this folder). `AGENTS.md`, the agents, the skills and the
 catalog are generated from it, in the chosen language: they are not edited by hand. The role ids are data and are the
-same in every language (`arbitro`, `avversario`, `debugger`, …).
+same in every language (`arbiter`, `adversary`, `debugger`, …).
 
 `bash swarmer/swarmer.sh professionals` prints the tree; `bash swarmer/swarmer.sh roles "question"` the roles that a
 question calls up.
@@ -163,3 +163,86 @@ new one is born with the rules 2 (`PIPELINE.md`, §«The rules of the gates»).
 new one is born with the rules 3, which read the order of f4 from the seals, and `gate C PHASE --rules 3` applies them
 to one new gate of an older convening. `repin` opens a new round of a branch, and after a G5 «not closed» the next
 closure goes in `f5_2/` (`PIPELINE.md`, §«Branches, workspaces and the closure»; `CHANGELOG.md`).
+
+**From 5.x to 6.0.** 99 roles and 7 cores change their id from Italian to English (`arbitro` → `arbiter`), in every
+language of the installation; `PIPELINE.md`, §«What changes», says what this means for convenings. Use the `swarmer.sh`
+of 6.0, as yourself, in your own copy of the project:
+1. `bash swarmer.sh -C <project> update --dry-run` runs every check, prints the plan and writes nothing. It exits with 0
+   if the update would start, with 1 if something stops it.
+2. `bash swarmer.sh -C <project> update` saves a restore point, `<swarm folder>.before-6.0/`, then renames the agents and
+   maps the database and the models of `.swarmer/config.json`. It changes no convening, jury or record. The restore
+   point holds copies of your files: do not commit it.
+3. `bash swarmer/swarmer.sh restore` goes back to what you had before; `restore --dry-run` only checks.
+
+If something stops the update, it prints the reasons and writes nothing. Symbolic links come first, on their own; then the
+names the restore point cannot hold, on their own; then the others together, except a changed file of crossroads and a
+folder it cannot write, which show when the rest is clear. Repair, then run `update --dry-run` again:
+
+| the message says | what to do |
+|---|---|
+| pending briefs name an agent of 5.x | for each brief run the command printed beside it, in the project folder, also after `update -C` (one that clears several is printed once): deliver it, close its branch or its convening, or record a yes that names it. Only a clear yes frees it: see below |
+| import or drop the agent's outbox first | `owner import`, or remove the bundle (`docs/en/OWNER.md`) |
+| a file overrides «old», which is «new» in 6.0 | your local card or agent file has a 5.x id: rename it as printed, and it overrides the same role. An agent file of yours under the other prefix (`sciame-logico.md`), beside the generated agent of that role, is then asked for a second name, such as `logician-local`: rename it again. Your text is kept |
+| a file has the id that «old» takes in 6.0 | rename your file, for instance `<id>-local` |
+| a path is a symbolic link | it is on a path swarmer writes, or its name begins as those of swarmer's agents do (`swarmer-`, `sciame-`, your prefix): replace the link with the file or folder itself. Your own links beside the agents and skills of swarmer do not stop the update: they are listed and left as they are |
+| the restore point cannot hold this name | a file or folder beside swarmer's has a name that is not UTF-8, or too long: move it out of the project |
+| a folder cannot be written by this user | make it writable |
+| `….before-6.0`, `MIGRATION_6.0.json` or `MIGRATION_6.0.swarmer.sh` is there already | another installation left it, it is a file of yours, or you changed a file after a run that was stopped: move it out of the project |
+| a file of crossroads was changed in the project | move your copy away: with two versions side by side crossroads refuses every owner record |
+| this is the agent's uid | run the command as yourself, in your own tree |
+| another migration of this project is running | wait until it ends |
+| an earlier migration did not finish, or the update stopped half of the way | run the printed `restore`, from the project folder, then update again. Until it ends the command is `<swarm folder>/MIGRATION_6.0.swarmer.sh`: the installed `swarmer.sh` may be the older one. If the message says that no script there can do it (that file was changed or removed), run `restore` with the 6.0 `swarmer.sh` you updated with |
+
+**The answer to a pending brief.** The printed `crossroads decide` records a yes, and that brief no longer stops the
+update. Only a clear yes does this: the option chosen is «yes», «y», «si» or «sì» and no other word, as in «(a) yes»;
+capitals and signs do not count. Its label is one letter from a to z other than `n`, a number, or one of those four
+words, closed by a round bracket; a label that is one of those words needs no text, as in «(y) | (n)». Every other
+answer keeps the brief waiting: a no, «wait», «(n) now», and also «yes, update» or «(y) update». If a yes in your own
+words does not free the brief, run the printed command as it is. A record on another question that names the brief frees
+it, whatever its answer. To take a yes back, run the command again with the no chosen and `--supersedes "<id of the
+yes>"`; any answer that is not a clear yes does the same. Without `--supersedes` the yes still counts.
+
+A convening whose closure has a gate G5 that holds stops nothing, unless the gate records «not closed». A G5 of the rules
+1 (convenings born before 5.2) does not record it: such a convening lets its briefs through even when its closure says
+«not closed».
+
+`restore` stops, and writes nothing, when:
+- **«nothing to restore»:** the restore point or its journal is missing.
+- **«paths changed after the migration»:** you changed files that it would overwrite. Save your changes elsewhere, put
+  those files back as they were, and run it again. After an update that did not finish it does not stop: it saves what
+  they hold in `<swarm folder>.saved-6.0/`, names each copy, and puts them back. The copies have names
+  that a coding agent does not load (`dot.claude/agents/x.md.<12 digits>`). It holds your
+  own text: do not commit it. Take what you need from it, then remove it.
+- **the same message, after a command of swarmer:** once the update to 6.0 is finished, a later `update` with another
+  6.0, or `targets --add`, `extensions --add` or `language`, changes those files too. Keep the `swarmer.sh` of 6.0.0.
+  After another 6.0, run `update` with that `swarmer.sh`, then `restore`. After the other commands (first set the language
+  back, if you changed it), take each path that the message names: put back its copy from `<swarm folder>.before-6.0/`
+  (there `.claude` is `dot.claude`, and `CLAUDE.md` is `CLAUDE.md.bak`), or remove it if it has no copy there. Then run
+  `restore`; the message names twenty paths at most, so it may take more than one round. Files that the command added may
+  stay.
+- **«entries of the restore point are not as the migration wrote them»:** nothing is taken from it. It is
+  damaged, or one of two harmless causes holds. A hard-linked copy of the project exists (`cp -al`, some snapshots): remove
+  that copy, then run the same command again. Or a file name has accents and the command runs in a locale without UTF-8:
+  run it in the locale of the update.
+- **«some of these files are programs»:** the project had its own version of a program of swarmer before 6.0. Read the
+  files it names, then repeat with `--yes`.
+- **«is a folder, where swarmer has a file»:** move the folder out of the project, then run the same command again.
+- a path it writes is a symbolic link, another command is running, or you are the agent's uid.
+
+After an `update` or a `restore` that did not finish, run the printed command before any other command of swarmer. Most
+of them do not stop: they read or write with an engine that is half of each version, and a convening made then may have to
+be made again. The way back still works after them; files they made may stay.
+
+A restore point without its journal is accepted when all it holds is the same, byte for byte, in this project, even if
+another project made it: nothing is lost with it. One that differs is refused.
+
+After a `restore`, convenings born on 6.0 stay in the project, but 5.6 refuses them: finish them on 6.0. The command names
+them, and the briefs whose agent the restored installation does not have.
+
+An older `swarmer.sh` must not be run over a 6.0 project. Over a finished 6.0 the `update` of 5.4 to 5.6 refuses and
+changes nothing; 5.0 to 5.3 do not know the check (the repair is in `CHANGELOG.md`). Over an `update` or a `restore` of
+6.0 that did not finish, 5.4 to 5.6 may go on: they leave a mix, and rename the restore point
+`<swarm folder>.before-6.0.retired-<time>/`. Run the printed `restore` first. Their engine, run by hand from its own
+source tree, can also `remove` a 6.0 installation. Their `gate` and `jury count` write their own records over a 6.0 project,
+and 5.6 counts an English jury born on 6.0, with the same bytes as 6.0. All are declared limits, in `CHANGELOG.md` with the
+way back.

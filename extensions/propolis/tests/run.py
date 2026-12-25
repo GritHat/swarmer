@@ -423,7 +423,10 @@ def s3(c):
     return f"{len(mods)} modules: {', '.join(mods)}"
 
 
-PROSE = ("docs", "i18n")         # natural-language trees: several role ids are ordinary Italian words
+PROSE = ("docs", "i18n")         # natural-language trees: several role ids are ordinary words there
+# swarmer 6.0: two English ids are also plain words of this code (the requirement texts, the source files of a ledger).
+# In code they count only where they name a role; every other id, and every 5.x id, counts wherever it is a word.
+PLAIN = ("requirements", "sources")
 B0, B1 = r"(?<![A-Za-z0-9])", r"(?![A-Za-z0-9])"     # an id is bounded by non-alphanumerics: «-», «_», quotes and spaces count
 
 
@@ -431,10 +434,18 @@ def role_id_rx(ids):
     """(code, prose, m1), all three case-insensitive. code = any id bounded by non-alphanumerics, so «swarmer-<id>»,
     «<nn>-<id>», «f3_<id>» and «<Id>» all count; prose = the contexts in which an id names a role: «swarmer-<id>», a phase
     «f<n>[_<n>]<space, _ or -><id>», a numbered folder «<nn>-<id>»; m1 = M1's S4 rule verbatim, applied to every file, so
-    the lint is a superset of M1's by construction"""
-    alt = "(?:" + "|".join(map(re.escape, sorted(ids, key=len, reverse=True))) + ")"
-    code = re.compile(r"(?i)" + B0 + alt + B1)
-    prose = re.compile(r"(?i)" + B0 + r"(?:swarmer-|f\d+(?:_\d+)?[ _-]|\d\d-)" + alt + B1)
+    the lint is a superset of M1's by construction. An id of PLAIN counts in code in the contexts of prose, and as
+    «who:<id>», «the <id> role», «role = "<id>"» or «"role": "<id>"»"""
+    alt_of = lambda xs: "(?:" + "|".join(map(re.escape, sorted(xs, key=len, reverse=True))) + ")"
+    alt, named = alt_of(ids), r"(?:swarmer-|f\d+(?:_\d+)?[ _-]|\d\d-)"
+    plain = [i for i in ids if i in PLAIN]
+    code = B0 + alt_of([i for i in ids if i not in plain]) + B1
+    if plain:
+        w = alt_of(plain)
+        code += "|" + B0 + "(?:" + named + "|who:)" + w + B1 + "|" + B0 + w + r"[ _-]roles?" + B1 \
+            + "|" + B0 + r"roles?[\"']?\]?\s*(?:[:=]|==|!=|(?:not\s+)?in)\s*[\[({]?\s*[\"']" + w + B1
+    code = re.compile(r"(?i)" + code)
+    prose = re.compile(r"(?i)" + B0 + named + alt + B1)
     m1 = re.compile(r"(?<![\w-])swarmer-" + alt + r"(?![\w-])")
     return code, prose, m1
 
@@ -466,28 +477,47 @@ def s4_probes(w, h):
             ("docs/en/e.md", f"f3_{w} said\n", 1), ("i18n/f.json", f'"swarmer-{h}"\n', 1)]
 
 
+def s4_plain_probes(w):
+    """the same for an id of PLAIN: the five role contexts of s4_probes in code, four more, and the plain uses"""
+    return [p for p in s4_probes(w, w) if p[0][:9] in ("engine/p1", "engine/p2", "engine/p3", "engine/p4", "engine/p5")] + [
+        ("engine/q1.py", f'"who:{w}"\n', 1), ("engine/q2.py", f'role = "{w}"\n', 1), ("engine/q3.py", f'{{"role": "{w}"}}\n', 1),
+        ("engine/q4.py", f"if role in ('{w}', 'x'):\n", 1), ("engine/q5.py", f"{w.upper()} = read({w})  # {w} of a page\n", 0),
+        ("engine/q6.py", f'd["{w}"]\n', 0), ("engine/q7.py", f"x = {w}_x\n", 0)]
+
+
 @case("seal", "S4-role-ids")
 def s4(c):
     """0 literal role ids in the shipped tree (U-987f727e131d), case-insensitive, an id bounded by non-alphanumerics: in
     code any of the swarm's ids; in docs/ and i18n/ the role contexts (swarmer-<id>, f<n> <id>, <nn>-<id>); M1's own rule
-    on every file besides; tests/ ships too, so it is scanned by the code rule (f4 countercheck A7). The ids are read at run
-    time from the swarm's db/professionals.json, so this file holds none.
-    Selftest on a copy: the 14 probes of s4_probes (f3 H-002 A1, A2 and kin) each give their wanted count"""
+    on every file besides; tests/ ships too, so it is scanned by the code rule (f4 countercheck A7). The ids, and the 5.x
+    ones (`former`), are read at run time from the swarm's db/professionals.json; this file holds no id but the two of PLAIN.
+    Selftest on a copy: the 14 probes of s4_probes (f3 H-002 A1, A2 and kin) with a pair of ids and with a pair of 5.x
+    ones, and s4_plain_probes for each id of PLAIN, each give their wanted count"""
     db = c.swarm / "db" / "professionals.json" if c.swarm else None
     if not db or not db.is_file():
         raise Skip("no <swarm>/db/professionals.json (--swarm)")
-    ids = sorted({e["id"] for e in json.loads(db.read_text("utf-8"))["entries"] if isinstance(e, dict) and e.get("id")})
-    w = next((i for i in ids if re.fullmatch(r"[a-z]+", i)), None)         # chosen at run time: this file names no id
-    h = next((i for i in ids if "-" in i), None)
-    assert w and h, "no plain-word or hyphenated id for the selftest"
+    entries = [e for e in json.loads(db.read_text("utf-8"))["entries"] if isinstance(e, dict) and e.get("id")]
+    now = sorted({e["id"] for e in entries})
+    old = sorted({f for e in entries for f in e.get("former") or []} - set(now))
+    ids = sorted({*now, *old})
+    probes = []
+    for group in (now, old) if old else (now,):                            # chosen at run time: this file names no id
+        w = next((i for i in group if re.fullmatch(r"[a-z]+", i) and i not in PLAIN), None)
+        h = next((i for i in group if "-" in i), None)
+        assert w and h, "no plain-word or hyphenated id for the selftest"
+        probes += s4_probes(w, h)
+    for w in sorted(set(PLAIN) & set(ids)):
+        probes += s4_plain_probes(w)
     st = c.tmp("s4self")
-    probes = s4_probes(w, h)
-    for f, text, _ in probes:
-        (st / f).parent.mkdir(parents=True, exist_ok=True)
-        (st / f).write_text(text, "utf-8")
-    got = [len(role_id_hits(st, [st / f], ids)) for f, _, _ in probes]
+    got = []
+    for k, (f, text, _) in enumerate(probes):
+        p = st / str(k) / f
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, "utf-8")
+        got.append(len(role_id_hits(st / str(k), [p], ids)))
     want = [n for _, _, n in probes]
-    assert got == want, f"selftest {got} (want {want})"
+    assert got == want, "selftest: " + "; ".join(f"{x[0]} {x[1].strip()!r} {g} (want {x[2]})"
+                                                 for x, g in zip(probes, got) if g != x[2])
     hits = role_id_hits(c.ext, shipped_files(c.ext) + shipped_tests(c.ext), ids)
     assert not hits, f"role ids: {hits[:8]}"
     return f"{len(ids)} role ids, 0 hits; selftest {len(probes)} probes as wanted"

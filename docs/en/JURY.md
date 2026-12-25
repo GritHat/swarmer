@@ -54,7 +54,7 @@ not change afterwards: `jury.py` records its sha256 and rejects every round coun
   - the statistician if it touches thresholds, power or figures;
   - in a binding jury, the logician, the debugger and an adversary.
 - **Mandatory fields:** `touches_code` and `touches_numbers` (yes or no), `authority`, `delegation`, `classification`
-  (`ordinary` or `plenary`); every new jury also writes `"lexicon": 5` (§11).
+  (`ordinary` or `plenary`); every new jury also writes `"lexicon": 5` (§11) and `"ids": 2` (§12).
 - **Admitted roles:** only the ids of the swarm's roles (`swarmer-*` in `.claude/agents/`, `.codex/agents/`, `.agents/agents/` or `.gemini/agents/`, or `sciame-*` in an installation with that prefix), professionals or
   sub-professionals. A provisional expert (§4) is
   marked `provisional` and has the sealed card `CARD_<role>.md` in the folder; they make up at most a third of the
@@ -375,3 +375,14 @@ The rules of L5:
 
 The printout of `count` (`D1: APPROVED — yes 5/5 — …`) is in the language of the installation; the outcome file stays
 in the dialect of the jury.
+
+## 12. The ids of the roles: the key `ids`
+
+You write `jury.json` by hand, so you write this key too: `"ids": 2` in every new `jury.json` (`"sigle": 2` in a
+`giuria.json`). It says that the jury was born on 6.0, where every role has an English id: `arbiter`, `adversary`,
+`logician`.
+- **Without the key** the jury counts as one born before 6.0. Its roles may have the 5.x ids (`arbitro`), and it is
+  recounted as before: do not add the key to it, because the root file is sealed.
+- **Any other value** is refused.
+- The names `VOTE_<role>.md`, `CARD_<role>.md` and `RECUSAL_<role>.md` use the id as `jury.json` writes it.
+- swarmer 5.6 refuses a `giuria.json` that has the key, and still reads a `jury.json` that has it. Finish either on 6.0.
