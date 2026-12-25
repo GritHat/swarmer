@@ -6,17 +6,29 @@
 tool that reads `AGENTS.md` and Agent Skills — that a coordinator convenes for one request, with one of eight
 strategies. The roles are **professionals** (general skills) and **sub-professionals** (their
 specialisations), kept in one database, in English and optionally in the other languages of the skill. The whole skill — documents, database
-and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library. Version 5.6 adds
-the owner channel (`owner setup`, `launch`, `import`, `approve`): the agents can run under a Unix user of their own,
-and crossroads 1.2 reads the owner's authority only from an owner store that user cannot write (docs/en/OWNER.md);
-5.5 added the learned gate checks (`gate --checks`), a `gate --verify` that rechecks the gate itself and its earlier rounds,
-`merge-arbiter`, `criteria --as-of` and a SKIP state in `tests`; 5.4 added the canonical reading of role ids (a 5.4 engine reads the ids of swarmer 6.0 and refuses, before any write,
-what it cannot read), the fast lane (`lane`) with the generalist card, the `criteria` snapshot of a contract and a
-shorter start for extension commands; 5.3 added the gate rules 3, which read the order of a branch's checks from the seals and tie every gate to the contract, new
-rounds of a branch and of the closure, the sentinels of every phase briefed by the engine and one numbering of the
-contradictions of a convening; 5.2 added optional extensions, the first of which is crossroads (the
-decisions of a project as a graph, and the way back to an upstream fork), and stricter gates for the convenings; 5.1
-made it universal (5.0 was for Claude Code only, and the successor of `sciame` 4.0, which it updates in place).
+and engine — fits in a single file, `swarmer.sh`, using only bash and the Python standard library.
+
+Version 6.0 adds English ids for 99 roles and 7 cores, in every language (`arbitro` is now `arbiter`), with an `update`
+that shows its plan first and can be undone: read [Updating to 6.0](#updating-to-60) before you update a project. The
+packaged versions are in the [latest release](https://github.com/GritHat/swarmer/releases/latest), every change in
+[CHANGELOG.md](CHANGELOG.md).
+
+What the earlier versions added:
+
+- **5.6**: the owner channel (`owner setup`, `launch`, `import`, `approve`). The agents can run under a Unix user of
+  their own, and crossroads reads the owner's authority only from an owner store that user cannot write
+  (docs/en/OWNER.md).
+- **5.5**: the learned gate checks (`gate --checks`), a `gate --verify` that rechecks the gate itself and its earlier
+  rounds, `merge-arbiter`, `criteria --as-of` and a SKIP state in `tests`.
+- **5.4**: the canonical reading of role ids (a 5.4 engine reads the ids of swarmer 6.0 and refuses, before any write,
+  what it cannot read), the fast lane (`lane`) with the generalist card, the `criteria` snapshot of a contract and a
+  shorter start for extension commands.
+- **5.3**: the gate rules 3, which read the order of a branch's checks from the seals and tie every gate to the
+  contract, new rounds of a branch and of the closure, the sentinels of every phase briefed by the engine and one
+  numbering of the contradictions of a convening.
+- **5.2**: optional extensions, the first of which is crossroads (the decisions of a project as a graph, and the way
+  back to an upstream fork), and stricter gates for the convenings.
+- **5.1**: every coding agent, not only Claude Code as in 5.0, the successor of `sciame` 4.0, which it updates in place.
 
 ## Install
 
@@ -124,6 +136,42 @@ everything written into the project is Italian: the `sciame/` folder, `sciame-*`
 the Italian protocol lines. The protocol lines of juries and convenings are read in both languages. New languages are
 welcome as pull requests: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Updating to 6.0
+
+6.0 renames agents, so its `update` is a migration. It first checks everything that could go wrong, and it can be undone:
+
+```
+curl -fsSLO https://raw.githubusercontent.com/GritHat/swarmer/main/swarmer.sh
+bash swarmer.sh -C <project> update --dry-run    # the plan, or every reason that stops it; writes nothing
+bash swarmer.sh -C <project> update              # saves <swarm folder>.before-6.0/ first
+bash swarmer/swarmer.sh restore                  # only if you want to go back
+```
+
+Around the update:
+
+- **Before:** deliver or close the briefs still waiting for an agent. A pending brief that names an agent of 5.x stops the
+  update, which prints a command for each. If that command is refused with «AUTHORITY user is refused for this uid», run
+  it again with ` --authority recommendation` at its end.
+- **After:** reopen the session of your coding agent, and change the old agent names in your own files (`CLAUDE.md`,
+  `AGENTS.md`, `.claude/settings.json`, scripts): the update does not look for them.
+- **Keep** the `swarmer.sh` of 6.0.0, which `restore` may need after a later 6.0, and never run an older `swarmer.sh` over
+  a 6.0 project.
+
+The old ids still work when you type them, and no convening, jury or record is changed. A convening born on 6.0 cannot be
+continued by an older engine. What each refusal asks of you is in `docs/en/README.md`, «From 5.x to 6.0».
+If an `update` or a `restore` stops before its end, run the command it prints before any other command of swarmer.
+
+### If an older swarmer.sh ran over a 6.0 project
+A swarmer.sh of 5.0-5.3 does not know 6.0: its `update` stops halfway and leaves both sets of ids (over a finished 6.0,
+5.4-5.6 refuse and write nothing; over an unfinished one see `docs/en/README.md`).
+Do not use `restore` for this. Put the 6.0 swarmer.sh in the root of the project and run, from there:
+```
+bash swarmer.sh update
+bash swarmer/swarmer.sh check
+rm swarmer.sh
+```
+The project is again as 6.0 had left it; your cards, records and convenings are not touched, and `restore` works as before.
+
 ## Updating from sciame 4.0
 
 ```
@@ -141,7 +189,7 @@ same `sciame-*` agents and skills; an English 4.0 moves to `swarmer-*` and Engli
 ## Updating from swarmer 5.2
 
 The same `update` leaves every gate already approved valid: a convening keeps the rules of its gates, a new one is born
-with the rules 3, which read the order of f4 from the seals, and `gate C PHASE --rules 3` applies them to one new gate
+with the rules 3 (4 since 6.0), which read the order of f4 from the seals, and `gate C PHASE --rules 3` applies them to one new gate
 of an older convening. `repin` opens a new round of a branch, and after a G5 «not closed» the next closure goes in
 `f5_2/`. What changes, and what an engine of 5.2 sees of a convening of 5.3: [CHANGELOG.md](CHANGELOG.md).
 
@@ -149,7 +197,7 @@ of an older convening. `repin` opens a new round of a branch, and after a G5 «n
 
 The same `update` enables no extension (`bash swarmer/swarmer.sh extensions --add crossroads` when you want it) and
 leaves every gate already approved valid: a convening started before keeps the rules 1 of its gates, a new one is born
-with the rules 2, and `gate C PHASE --rules 2` applies them to one new gate of an older convening.
+with the rules 2 (4 since 6.0), and `gate C PHASE --rules 2` applies them to one new gate of an older convening.
 
 ## Updating from swarmer 5.0
 
@@ -176,7 +224,7 @@ languages are optional, and an installation translates a missing one at its firs
 | `db/` | the single database of professionals, sub-professionals and cores (`professionals.json`, `cores.json`) |
 | `docs/<lang>/` | the documents, one folder per language, under their canonical names |
 | `i18n/<lang>.json` | generator and command texts, and the localized names of commands, options, values and files |
-| `engine/` | the engine: `swarmer.py` (CLI), `generate.py` (the generators of every target), `professionals.py`, `convene.py`, `jury.py`, `compat.py` (the Italian names and the 4.0 formats), `head.sh` |
+| `engine/` | the engine: `swarmer.py` (CLI), `generate.py` (the generators of every target), `professionals.py`, `convene.py`, `jury.py`, `migrate.py` (the move to 6.0 and `restore`), `compat.py` (the Italian names and the 4.0 formats), `head.sh` |
 | `wrappers/` | `convene.py` and `jury.py`, copied to the root of an installation |
 | `extensions/` | the extensions, one folder each (`extension.json`, `engine/`, `docs/<lang>/`, `i18n/<lang>.json`): `crossroads`, `ecc`, `propolis` |
 | `tests/` | the test batteries |

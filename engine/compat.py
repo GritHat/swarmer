@@ -369,7 +369,7 @@ CONVENE_LINES = {
     # the fields of the contract that an amendment changes
     "amends_re": r"^(?:Amends|Modifica): *(\S.*)$",
     "amends": {"en": "«Amends: <contract fields>»", "it": "«Modifica: <campi del contratto>»"},
-    "countersign": {"en": "Countersign: arbitro", "it": "Controfirma: arbitro"},
+    "countersign": {"en": "Countersign: arbiter", "it": "Controfirma: arbiter"},
     "not_relevant": {"en": "not relevant:", "it": "non pertinente:"},
     "results": {"DONE": "FATTO", "ISSUES": "PROBLEMI", "BLOCKED": "BLOCCATO"},
     "missing_expert": {"en": "MISSING-EXPERT", "it": "ESPERTO-MANCANTE"},
@@ -390,15 +390,15 @@ LABELS = {
            "core_heading": "Core:"},
 }
 # The role ids that the protocols name (data: never translated).
-ROLES = {'arbiter': 'arbitro',
-         'adversary': 'avversario',
-         'inverter': 'rovesciatore',
-         'logician': 'logico',
+ROLES = {'arbiter': 'arbiter',
+         'adversary': 'adversary',
+         'inverter': 'inverter',
+         'logician': 'logician',
          'debugger': 'debugger',
-         'statistician': 'statistico',
-         'guarantor': 'garante',
-         'formalist': 'formalista',
-         'metrologist': 'metrologo'}
+         'statistician': 'statistician',
+         'guarantor': 'guarantor',
+         'formalist': 'formalist',
+         'metrologist': 'metrologist'}
 AGENT_PREFIXES = ("swarmer", "sciame")
 # The folders of the agents of each target (generate.TARGETS), with their extension: Claude Code, Codex,
 # Antigravity, Gemini CLI.
@@ -628,7 +628,7 @@ JURY_SCHEMA = Schema("jury.json", {
     "classification": ("classificazione", VALUES["jury_form"]), "form": ("forma", VALUES["jury_form"]),
     "protocol": ("protocollo",), "lexicon": ("lessico",), "round_limit": ("limite_giri",),
     "relevance": ("pertinenza", VALUES["jury_relevance"]),
-    "previous": ("precedenti",),
+    "previous": ("precedenti",), "ids": ("sigle",),   # 6.0 (N-1): the ids generation, read by resolver.ids_marker
 })
 _DECISION = {
     "option": ("opzione",), "operative_text": ("dispositivo",), "proposal_sha": ("sha_proposta",),
@@ -660,13 +660,14 @@ MANIFEST_SCHEMA = Schema("manifest", {
     "selected": ("selezionate",), "radical": ("radicale",), "map": ("mappa",),
     "gate_rules": ("regole_cancelli",), "radical_funded": ("radicale_finanziato",),
     "fan_out": ("ventaglio", None, {"n": ("n",), "form": ("forma", VALUES["form"]), "rule": ("regola", VALUES["rule"])}),
+    "ids": ("sigle",),   # 6.0 (N-1): the ids generation, read by resolver.ids_marker
 }, keymaps={("f1", "*"): [("agent-", "agente-")]})
 CONVENE_KEYS = {
     "manifest": MANIFEST_SCHEMA,
     "snapshot": Schema("snapshot", {"time": ("ora",), "file": ("file", None, {"*": (None, None, {
         "mtime": ("mtime",), "read_after": ("letto_dopo",)})})}),
     "seal": Schema("seal", {"time": ("ora",), "file": ("file",), "sha256": ("sha256",), "bytes": ("byte",)}),
-    "gate": Schema("gate", {"phase": ("fase",), "time": ("ora",), "notes": ("note",),
+    "gate": Schema("gate", {"phase": ("fase",), "root": ("radice",), "time": ("ora",), "notes": ("note",),
                             "not_delivered": ("non_consegnati",), "fingerprints": ("impronte", None, {"*": (None,)}),
                             "rules": ("regole",), "closed": ("chiuso",), "warnings": ("avvisi",)}),
     "early_closure": Schema("early closure", {"time": ("ora",), "hypothesis": ("ipotesi",), "reason": ("motivo",),

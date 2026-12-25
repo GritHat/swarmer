@@ -73,6 +73,8 @@ def write(base: Path, p: Path, data, mode: int | None = None) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     no_links(base, p.parent)
     b = data.encode("utf-8") if isinstance(data, str) else data
+    if p.is_file() and mode in (None, p.stat().st_mode & 0o7777) and p.read_bytes() == b:
+        return   # 6.0: the same bytes are not written again (a second update writes 0 files)
     if mode is None and p.is_file():
         mode = p.stat().st_mode & 0o7777   # an existing file keeps its permissions
     elif mode is None:

@@ -53,7 +53,7 @@ va tenuta breve e completa.
     4. le proposte nuove, ciascuna con il meccanismo, la previsione e la prova che la smentirebbe;
     5. che cosa proponi dopo.
 
-    Gli identificativi provvisori portano la tua sigla (`creativo-2`): quelli definitivi H#, F# e K# li assegna
+    Gli identificativi provvisori portano la tua sigla (`creative-2`): quelli definitivi H#, F# e K# li assegna
     l'arbitro. Nei lavori lunghi tieni un `stato.md` aggiornato a ogni cambio di stato, così dopo un arresto si
     riparte da lì.
 

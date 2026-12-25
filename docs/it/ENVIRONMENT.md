@@ -53,10 +53,12 @@ dell'ambiente, salvo che la richiesta lo chieda e indichi dove.
 
 ```
 bash sciame/sciame.sh modelli                       # che cosa c'è
-bash sciame/sciame.sh modelli arbitro=opus          # un ruolo
-bash sciame/sciame.sh modelli critico=opus          # un nucleo
+bash sciame/sciame.sh modelli arbiter=opus          # un ruolo
+bash sciame/sciame.sh modelli critical=opus         # un nucleo
 bash sciame/sciame.sh modelli --tutti=inherit       # tutti come la sessione
 ```
+
+Una sigla della 5.x (`arbitro=opus`) è ancora accettata, con una nota che nomina quella nuova.
 
 Il valore finisce nel campo `model` degli agenti generati. Un nome che l'ambiente non conosce non fa danni da sé, ma
 l'agente non parte: dopo il cambio, `bash sciame/sciame.sh controlla`.

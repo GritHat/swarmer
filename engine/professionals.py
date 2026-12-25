@@ -52,6 +52,9 @@ TEXT_FIELDS = ("name", "short", "keywords", "body")
 # existing card number (its core is not the last one).
 GENERALIST_ID = "generalist"
 NUMBERED_LAST = (GENERALIST_ID,)
+# 6.0 (R-2): the English text of i18n's ids_former_new.
+FORMER_NEW = ("{id}: the former id of «{new}»: name the card «{new}» to override that role, or choose another id: "
+              "nothing was written")
 CONTROL = re.compile(r"[\x00-\x1f\x7f  ]")
 
 
@@ -98,7 +101,27 @@ def load(db: Path = DEFAULT_DB) -> dict:
         e, c = to_v2(_read(db, DB_FILE), _read(db, CORES_FILE))
     except (OSError, json.JSONDecodeError, C.Error) as x:
         raise Error(f"database not readable in {db}: {x}")
-    return {"entries": e.get("entries", []), "cores": c.get("cores", []), "languages": languages_of(e)}
+    d = {"entries": e.get("entries", []), "cores": c.get("cores", []), "languages": languages_of(e)}
+    canonical_refs(d)
+    return d
+
+
+def former_ids(d: dict, key: str = "entries") -> dict[str, str]:
+    """former id → id of the entries (or of the «cores») of `d`, without the tokens that are an id of `d`."""
+    items = [v for v in d[key] if isinstance(v, dict)]
+    ids = {v.get("id") for v in items}
+    return {f: v.get("id") for v in items if isinstance(v.get("former"), list) for f in v["former"]
+            if isinstance(f, str) and f not in ids}
+
+
+def canonical_refs(d: dict) -> None:
+    """6.0 (M10): the `core` and `parent` of an entry of the project written with a former id take the id, in place.
+    load() calls it; whoever adds entries to a loaded database calls it before validate()."""
+    maps = {"core": former_ids(d, "cores"), "parent": former_ids(d)}
+    for v in d["entries"]:
+        for k, m in maps.items():
+            if isinstance(v, dict) and isinstance(v.get(k), str) and v[k] in m:
+                v[k] = m[v[k]]
 
 
 def entries_v2(file_data: dict) -> list[dict]:
@@ -182,8 +205,8 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
     """The errors of the database: structure, ids, parents, cores, texts. The languages of `required` (English, by
     default: the public database, K.1) are mandatory for every entry; every other language present in an entry, and
     every language of `langs` it has, must be complete. With `required=()` (the generation in an installation, K.2)
-    an entry needs only one complete language. A reserved id is an error only for an entry that is not in
-    `existing` (a new one)."""
+    an entry needs only one complete language. A reserved id, or the former id of another entry (6.0, R-2), is an
+    error only for an entry that is not in `existing` (a new one)."""
     errors = []
     required = tuple(required)
     existing = set(existing)
@@ -193,6 +216,8 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
             if not n.get("texts", {}).get(l, {}).get("name"):
                 errors.append(f"core {n.get('id')}: name missing in «{l}»")
         errors += former_problems(n, f"core {n.get('id')}")
+    formers = {f: v.get("id") for v in d["entries"] if isinstance(v.get("former"), list) for f in v["former"]
+               if isinstance(f, str) and f != v.get("id")}
     seen, by_id = set(), {}
     for i, v in enumerate(d["entries"]):
         s = v.get("id", "")
@@ -201,6 +226,8 @@ def validate(d: dict, langs: list[str] | None = None, existing=(), required=REQU
             errors.append(f"{where}: id not matching {ID_RE.pattern}")
         if s in RESERVED and s not in existing:
             errors.append(f"{where}: the id is reserved to a strategy")
+        if s in formers and s not in existing:
+            errors.append(FORMER_NEW.format(id=s, new=formers[s]))
         if s in seen:
             errors.append(f"{where}: duplicate id")
         seen.add(s)
@@ -368,12 +395,18 @@ def local_cards(path: Path) -> dict[str, dict]:
 # --- import from a 3.x AGENTS.md (migration) ---
 
 def import_cards(path: Path, lang: str, d: dict) -> list[str]:
-    """Adds to the database the cards of a 3.x AGENTS.md that the database does not have. Reports the others."""
+    """Adds to the database the cards of a 3.x AGENTS.md that the database does not have. Reports the others. A card
+    named by the former id of a role is refused (6.0, R-2), before any card is added."""
+    import resolver as RS   # lazy: resolver imports this module at its first call
+    cards, later = local_cards(path), former_ids(d)
+    bad = [RS.text("ids_former_new", FORMER_NEW, lang=lang, id=x, new=later[x]) for x in cards if x in later]
+    if bad:
+        raise Error("\n".join(bad))
     done = []
     cores_by_name = {core_name(d, n["id"], lang).lower(): n["id"] for n in d["cores"]}
     ids = {v["id"] for v in d["entries"]}
     labels = [x for x in C.LABELS.values()]
-    for cid, s in local_cards(path).items():
+    for cid, s in cards.items():
         if cid in ids:
             done.append(f"{cid}: already there, not touching it")
             continue

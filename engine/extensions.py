@@ -46,7 +46,8 @@ RESERVED = frozenset({"install", "update", "single", "fan-out", "classic", "jury
                       "targets", "instructions", "models", "requests", "count", "approve", "propose", "build", "verify",
                       "tests", "import-cards", "translate", "extensions", "lane", "criteria",   # 5.4: C-1, C-2
                       "merge-arbiter",   # 5.5: E-4 (L1)
-                      "owner"})   # 5.6: O-1 (L4a), INTERFACES §0
+                      "owner",   # 5.6: O-1 (L4a), INTERFACES §0
+                      "restore"})   # 6.0: the way back of the migration (migrate.py)
 
 
 class Error(C.Error):

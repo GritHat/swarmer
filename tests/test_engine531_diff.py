@@ -212,6 +212,22 @@ SITES56 = [
     ("Q2 owner git_version", "owner.py", "git_version", ("([0-9]+)\\.([0-9]+)",), "new56", None),
     ("Q3 owner launch", "owner.py", "launch", ("[^A-Za-z0-9._-]",), "new56", None),
 ]
+# 6.0 (llm-2-R3): the agent line of a brief; the migration. None reads a digit nor a Unicode class.
+SITES60 = [
+    ("60-1 AGENT_LINE", "convene.py", "<module>", ("Agent|Agente",), "new", None),
+    ("60-2 PROVISIONAL", "convene.py", "<module>", ("provisional|provvisori",), "new", None),
+    ("60-3 ROLE_ID", "convene.py", "<module>", ("[a-z][a-z0-9-]*",), "new", None),
+    ("60-4 agent_errors, the code span", "convene.py", "agent_errors", ("`([^`]*)`",), "new", None),
+    # engine/migrate.py (new): its digits are [0-9]
+    ("60-5 migrate, the module's own", "migrate.py", "<module>",
+     ("[0-9a-f]{64}", "f([0-9]+)(?:_[0-9]+)?c?", "(f[45])_([0-9]+)", "H-[0-9]+", "agente?-[0-9]+", "EVIDENCE|EVIDENZA",
+      "QUESTION|DOMANDA", "OPTIONS|OPZIONI", "CHOSE|SCELTA", "SUPERSEDES|SOSTITUISCE", "(?:Agent|Agente):", "(?:Output|Uscita):"), "new", None),
+    ("60-6 migrate, a hidden name", "migrate.py", "esc", ("(?:dot)*\\.",), "new", None),
+    ("60-7 migrate, the sha of a reference", "migrate.py", "pending", ("@[0-9a-f]{12,64}$",), "new", None),
+    ("60-9 migrate, the label of a yes", "migrate.py", "yes", ("[a-mo-z]|[0-9]+",), "new", None),
+    ("60-8 migrate, the name of the exchange", "migrate.py", "waiting_outbox", ("[^A-Za-z0-9._-]",), "new", None),
+]
+
 # 5.4 items that read a Unicode class without re.ASCII, named one by one (H-004 f4, ruling C-R3: a K#, measured, not
 # patched in the test round). A new one fails the check until it is flagged or named here. A key that names no flagged
 # item fails too (5.5, N2/I2, U-65eb049df391): the two _COUNTERSIGNS keys, stale since M1c made that regex ASCII, are
@@ -461,7 +477,7 @@ def make_probes(E, root: Path):
         a.mkdir(parents=True)
         (a / "VERDICT.md").write_text("Correctness: refuted\n", encoding="utf-8")
         p = V.arbiter_verdict(conv(d.parent.parent), "H-001", d)
-        return ("ok", p.parent.name) if p.is_file() else ("none",)
+        return ("ok", p.parent.name.replace(C.ROLES["arbiter"], "<arbiter>")) if p.is_file() else ("none",)   # its id is 6.0's
 
     def role_of(x):
         v = V._role_of(x)
@@ -541,7 +557,7 @@ def make_probes(E, root: Path):
         d = fresh()
         (d / "f3" / "H-001" / x).mkdir(parents=True)
         used = V._convened(conv(d), {})
-        return ("ok", "statistico") if "statistico" in used else ("none",)
+        return ("ok", "tester") if "tester" in used else ("none",)
 
     def sentinel_brief(x):
         d = fresh()
@@ -551,10 +567,10 @@ def make_probes(E, root: Path):
         old = _patch(V, gated_amendments=lambda conv: [], _round_dirs=lambda conv: [], level=lambda conv: 1,
                      brief=lambda conv, folder, role, *a, **k: role)
         try:
-            role = V._sentinel_brief(c, {"roles": [{"id": "statistico"}]})
+            role = V._sentinel_brief(c, {"roles": [{"id": "tester"}]})
         finally:
             _patch(V, **old)
-        return ("ok", "drawn elsewhere") if role != "statistico" else ("none",)
+        return ("ok", "drawn elsewhere") if role != "tester" else ("none",)
 
     def ext_validate(x):
         version, req = x.split("|")
@@ -649,19 +665,19 @@ CORPORA = {
                    ["1", "3", "12"]),
     "version_file": (["{n}.{n}", "{n}.9 a build", "4.{n}"], ["4", "12"]),
     "gate_files": (["GATE_A{n}.json"], ["1", "3", "12"]),
-    "role_folder": (["H-001|{n}-statistico", "H-{n}|01-statistico", "H-{n}|{n}-statistico"], ["03", "3", "001"]),
-    "bind": (["{n}-statistico", "{n}-x"], ["03", "3", "12"]),
+    "role_folder": (["H-001|{n}-tester", "H-{n}|01-tester", "H-{n}|{n}-tester"], ["03", "3", "001"]),
+    "bind": (["{n}-tester", "{n}-x"], ["03", "3", "12"]),
     "fingerprints": (["A{n}"], ["3", "1", "12"]),
     "arbiter": (["{n}"], ["09", "9", "12"]),
-    "role_of": (["{n}-statistico", "{n}-"], ["03", "3", "12"]),
-    "team": (["{n}-statistico"], ["03", "3", "12"]),
+    "role_of": (["{n}-tester", "{n}-"], ["03", "3", "12"]),
+    "team": (["{n}-tester"], ["03", "3", "12"]),
     "conditions_amend": (["A{n}"], ["3", "1", "12"]),
-    "g4_deliverable": (["{n}-statistico"], ["03", "3", "12"]),
+    "g4_deliverable": (["{n}-tester"], ["03", "3", "12"]),
     "g4_audit": (["{n}-auditor"], ["05", "5", "12"]),
-    "order_rules3": (["{n}-statistico"], ["02", "05", "12"]),
+    "order_rules3": (["{n}-tester"], ["02", "05", "12"]),
     "gate_label": (["A{n}", "{n}", "a{n}", "f4/H-{n}", "f3/H-{n}"], ["1", "3", "001", "12"]),
-    "convened": (["{n}-statistico"], ["03", "3", "12"]),
-    "sentinel_brief": (["{n}-statistico"], ["03", "3", "12"]),
+    "convened": (["{n}-tester"], ["03", "3", "12"]),
+    "sentinel_brief": (["{n}-tester"], ["03", "3", "12"]),
     "ext_validate": (["{n}.{n}|>=5.3", "1.0|>={n}.{n}", "1.0|>={s}5.{n}", "1.0|>={s}5.3"], ["5", "12"]),
     "lexicon": ([w + "|" + t for w in ("VOTE", "VOTO", "PREFER", "PREFERISCO", "OPTION", "OPZIONE", "DEPENDS", "DIPENDE",
                                        "TEST-OUTCOME", "ESITO-TEST", "CLASS", "CLASSE", "OPERATIVE", "REVISION",
@@ -823,13 +839,14 @@ def main():
             sys.exit(0)
         # the static part: every changed regex is a site, and every site names one
         changed = changed_regexes(old, new)
-        later = SITES54 + SITES55 + SITES56   # 5.5, 5.6: the later items are claimed and judged by the 5.4 rule
+        later = SITES54 + SITES55 + SITES56 + SITES60   # 5.5, 5.6, 6.0: the later items are claimed and judged by the 5.4 rule
         loose = [f"{side} {f} {w}: {x[:90]}" for side, f, w, x in changed
                  if not claimed((side, f, w, x)) and not claimed((side, f, w, x), later)]
         check(f"every regex the 5.3.1 diff changed in engine/ is a site of this test ({len(changed)} changed items, "
-              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4, {len(SITES55)} of 5.5, {len(SITES56)} of 5.6)", changed and not loose, loose)
+              f"{len(SITES)} sites, {len(SITES54)} sites of 5.4, {len(SITES55)} of 5.5, {len(SITES56)} of 5.6, "
+              f"{len(SITES60)} of 6.0)", changed and not loose, loose)
         named54 = {s[0] for item in changed for s in later if s[0] in claimed(item, later)}
-        check("every 5.4, 5.5 and 5.6 site names a changed regex", named54 == {s[0] for s in later},
+        check("every 5.4, 5.5, 5.6 and 6.0 site names a changed regex", named54 == {s[0] for s in later},
               sorted({s[0] for s in later} - named54))
         flagged, named = unicode54(changed, later)
         check(f"every 5.4 regex that reads \\d \\w \\s \\S or \\b carries re.ASCII or is named ({len(flagged)} "

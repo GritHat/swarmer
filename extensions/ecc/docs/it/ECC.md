@@ -111,9 +111,9 @@ registro, nessuna divulgazione, nessuno snapshot (uscita 1).
 ## Che cosa arriva dopo
 
 - I record del proprietario e gli opt-in. Un record di crossroads che indica una voce come ecc-first è elencato da
-  `ecc route` e mai applicato, finché crossroads non ha un canale che solo l'utente può scrivere.
-- I certificati. `ecc pack` scrive un pacchetto; un brief lo serve solo con un certificato e il record del
-  proprietario, e la 1.0 non ne ammette nessuno.
+  `ecc route` e mai applicato: `ecc route` non legge il canale del proprietario.
+- I certificati. `ecc pack` scrive un pacchetto; un brief lo serve solo con un certificato e un record del
+  proprietario approvato con `owner approve` (swarmer 6.0); la 1.0 non scrive certificati.
 - L'assemblatore dei brief e i controlli appresi del gate (H-042 e H-049 del progetto): nel passo 5.5 di swarmer.
 - Lo strato dei provider. `src/llm` di ECC è mantenuto attraverso lo strato dei provider di swarmer, ogni provider
   con l'opt-in dell'utente. Lo strato non è costruito nella 1.0; il suo progetto viene dopo quello di agent-uid.

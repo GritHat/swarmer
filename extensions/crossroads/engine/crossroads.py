@@ -31,7 +31,7 @@ import compat as C  # noqa: E402
 import jury as J  # noqa: E402
 import paths as S  # noqa: E402
 import aliases as AL  # noqa: E402
-import resolver as RS  # noqa: E402  R, the canonical role id (swarmer >=5.4, X-1)
+import resolver as RS  # noqa: E402  R, the canonical role id, and typed, the one of an id a person typed
 
 _OWNER = []   # 1.2 (O-4): owner.py of this folder, loaded once
 
@@ -51,7 +51,7 @@ def owner_module():
         _OWNER.append(m)
     return _OWNER[0]
 
-VERSION = "1.2"
+VERSION = "1.3"
 NR = "not recorded"
 PAGE_MAX = 7276      # bytes per page an agent reads, every LF included (FORMATS §6, F-3)
 L1_MAX = 1200        # bytes of the L1 card (e16), final LF included
@@ -69,12 +69,19 @@ ENGINE_DIFF = sorted((set(J.FINAL) | {"REVISION"}) ^ set(STATUS_MAP))
 MARKER_KEYS = (RS.MARKER_KEY, "sigle")   # the 6.0 container marker (D4), English and Italian dialect
 
 
+def marked(obj, name):
+    """1.3: a manifest or a jury (canonical keys) of either ids generation, 1 (no marker key, or 1) or 2; any other value
+    is refused (MarkerError → SOURCE-ERROR, the source is skipped). Its roles go through R in both cases."""
+    RS.ids_marker(obj, name)
+    return obj
+
+
 def unmarked(obj, name):
-    """X-1: a container carrying the 6.0 marker key is refused (C.Error → SOURCE-ERROR, the source is skipped), never
-    collected as an unknown key: 1.1 reads only containers written without it."""
+    """X-1: an OUTCOME carrying the marker key is refused (C.Error → SOURCE-ERROR), never collected as an unknown key:
+    the marker belongs to the jury file, and no engine writes it in an outcome."""
     for k in MARKER_KEYS:
         if isinstance(obj, dict) and k in obj:
-            raise C.Error(f"{name}: the marker key «{k}» (a 6.0 container) is refused")
+            raise C.Error(f"{name}: the marker key «{k}» is refused in an outcome")
     return obj
 
 
@@ -95,12 +102,27 @@ def who_refs(xs):
     return [who(x) if str(x).startswith("who:") else x for x in xs]
 
 
+def typed_role(x):
+    """1.3: a role as a person typed it (`arbitro`, `who:arbitro`), with the id the database writes, for a new record;
+    the prefix stays as typed, a former id is noted on stderr, what R does not know as a role stays as typed."""
+    pre = "who:" if x.startswith("who:") else ""
+    try:
+        return pre + RS.typed("role", x[len(pre):])
+    except RS.WrongKind:
+        return x
+
+
+def typed_refs(val):
+    """the `who:` tokens of a typed reference list through typed_role(); None and every other token unchanged"""
+    return None if val is None else " ".join(typed_role(x) if x.startswith("who:") else x for x in val.split(" "))
+
+
 def canon_outcome(obj):
     return C.to_canonical(unmarked(obj, "outcome"), C.OUTCOME_SCHEMA, "outcome", [])
 
 
 def canon_jury(obj):
-    return C.to_canonical(obj, C.JURY_SCHEMA, "jury.json", [])
+    return marked(C.to_canonical(obj, C.JURY_SCHEMA, "jury.json", []), "jury.json")
 
 
 # --- the store: <state>/crossroads/ (Italian <state>/incroci/) ---
@@ -617,7 +639,7 @@ def seals_rows(d):
 
 def load_convening(g, d):
     mp = d / "MANIFEST.json" if (d / "MANIFEST.json").is_file() else d / "MANIFESTO.json"
-    m = C.to_canonical(unmarked(read_json(mp), mp.name), C.MANIFEST_SCHEMA, mp.name, [])
+    m = marked(C.to_canonical(read_json(mp), C.MANIFEST_SCHEMA, mp.name, []), mp.name)
     anchor = f"{m.get('name')}@{m.get('created')}"
     if anchor in g.anchor_dir:
         g.find("DUPLICATE-ANCHOR", anchor, f"two source folders: {g.anchor_dir[anchor].name}, {d.name} (second skipped)")
@@ -680,7 +702,8 @@ def load_convening(g, d):
             i = f.replace("\\", "/").find("/" + d.name + "/")
             rel = f.replace("\\", "/")[i + len(d.name) + 2:] if i >= 0 else ""
             if re.fullmatch(r"f2/[^/]+/[^/]+\.md", rel) and rel.rsplit("/", 1)[1] not in ("TASK.md", "status.md"):
-                ev.append(f"{anchor}/{rel}@{str(s_)[:12]}")
+                h = re.fullmatch(r"(?:link:.* -> )?([0-9a-f]{64})", str(s_), re.S)   # a link entry: its target's sha256
+                ev.append(f"{anchor}/{rel}" + (f"@{h.group(1)[:12]}" if h else ""))
         nid = f"{anchor}/{srel}#select"
         n = decision(nid, "selection", question="which H# get f3", options=opts,
                      chosen=" ".join(chosen + ([f"radical:{rad}"] if rad else [])) or NR, by=[who("coordinator")],
@@ -764,14 +787,14 @@ def load_jury(g, d, by_folder):
         g.find("DUPLICATE-ANCHOR", anchor, f"the same jury folder twice: {d.name} (second skipped)")
         return
     g.anchor_dir[anchor] = d
-    raw = unmarked(json.loads(jb.decode("utf-8")), jp.name)
+    raw = json.loads(jb.decode("utf-8"))
+    j = canon_jury(raw)
     for op in round_files(d):           # X-1: a marked OUTCOME refuses the whole jury before any node of it
         try:
             ob = read_json(op)
         except ValueError:              # unreadable: reported where 1.0 reported it, below
             continue
         unmarked(ob, op.name)
-    j = canon_jury(raw)
     g.add({"id": anchor, "kind": "jury", "node_class": "container", "subject": str(j.get("subject", NR)), "edges": [],
            "_previous": list(j.get("previous", []) or [])})
     outs = round_files(d)
@@ -881,7 +904,7 @@ def load_records(g, st):
                 if o != n["chosen"] and o not in n["rejected"]:
                     n["rejected"][o] = NR
             if n["authority"].startswith("delegated:"):
-                n["delegated"] = n["authority"][10:]
+                n["delegated"] = who_refs([n["authority"][10:]])[0]
             if n["authority"] in OWNER_AUTH and not probs and vouched(st, rid, b):
                 g.vouched.add(rid)
             if not n["evidence"]:
@@ -893,8 +916,8 @@ def load_records(g, st):
         else:
             n = {"id": rid, "kind": "note", "node_class": "record", "about": one("ABOUT"), "time": one("TIME"),
                  "by": [who(one('BY'))], "withdraws": sorted(f.get("WITHDRAWS", [])), "src": [f"records/{rid}.md"],
-                 "adds": {k: f[k] for k in ("QUESTION", "REJECTED", "RATIONALE", "IMPACT", "EVIDENCE")
-                          if k in f}, "edges": []}
+                 "adds": {k: [" ".join(who_refs(x.split(" "))) for x in f[k]] if k == "EVIDENCE" else f[k]
+                          for k in ("QUESTION", "REJECTED", "RATIONALE", "IMPACT", "EVIDENCE") if k in f}, "edges": []}
         if probs:
             g.find("INVALID-RECORD", rid, "; ".join(probs))
             if kind == "U":
@@ -1323,8 +1346,8 @@ def realized_tsv(g):
 
 def source_key(st, extra, use_git):
     """the fingerprint of what derive reads: records, the source files, git refs; a read command re-derives when the
-    view's SOURCE differs (P4)."""
-    hs = hashlib.sha256()
+    view's SOURCE differs (P4). 1.3: the version too, so a view derived before the English ids is derived again."""
+    hs = hashlib.sha256(f"{VERSION}\n".encode())
     hs.update(dumps([sorted(p.name for p in st.records.glob("*.md")) if st.records.is_dir() else [],
                      sorted(str(x) for x in extra), use_git]).encode())
     for kind, d in find_sources(st, extra):
@@ -1585,19 +1608,26 @@ def fresh(st):
     return p.is_file() and s.is_file() and read_text(s).strip() == source_key(st, extra, use_git)
 
 
-def ensure_view(st):
-    """the read commands re-derive (P4: writing the derived view is allowed) when the view is missing or stale."""
+def ensure_view(st, want=None):
+    """the read commands re-derive (P4: writing the derived view is allowed) when the view is missing or stale. 1.3
+    (SHOW): with `want`, an id or a handle, the graph is resolved in memory first and an unknown one writes nothing."""
     if fresh(st):
         return False
     extra, use_git = stored_args(st)
     g, recs = derive(st, extra, use_git)
+    if want is not None and resolve_id(g.nodes, want) is None:
+        raise SystemExit(unknown_id(want))
     F = sorted(set(check(g, st) + snapshot_finds(st, recs)))
     write_views(st, g, recs, F, extra, use_git)
     return True
 
 
-def load_view(st):
-    ensure_view(st)
+def unknown_id(i):
+    return f"error: unknown id {cut(i, 80)}"
+
+
+def load_view(st, want=None):
+    ensure_view(st, want)
     return {n["id"]: n for n in (json.loads(l) for l in read_text(st.view / "graph.jsonl").splitlines() if l.strip())}
 
 
@@ -1658,7 +1688,10 @@ def cmd_decide(st, a):
         raise SystemExit(st.msg("authority_refused", "error: AUTHORITY {au} is refused for this uid: it has no owner "
                                 "folder on a host set up for the owner channel (the agent uid); nothing written. Write --authority "
                                 "binding, recommendation or delegated:<ref>, or ask the owner", au=au))
-    f = {"KIND": "user", "TIME": now(a), "BY": v(a.by, "--by"), "AUTHORITY": au,
+    if au.startswith("delegated:"):
+        au = "delegated:" + typed_refs(au[10:])
+    a.evidence = typed_refs(a.evidence)
+    f = {"KIND": "user", "TIME": now(a), "BY": typed_role(v(a.by, "--by")), "AUTHORITY": au,
          "QUESTION": v(a.question, "--question"),
          "OPTIONS": " | ".join(f"({o})" + (f" {t}" if t else "") for o, t in zip(opts, txt)), "CHOSE": f"({ch})",
          "REJECTED": rej or ["none"], "RATIONALE": v(a.rationale, "--rationale"), "IMPACT": v(a.impact or "none", "--impact"),
@@ -1820,7 +1853,8 @@ def refuse(st, lines):
 
 
 def cmd_note(st, a):
-    f = {"KIND": "note", "TIME": now(a), "BY": clean_value(a.by, "--by"), "ABOUT": clean_value(a.about, "--about")}
+    a.evidence = typed_refs(a.evidence)
+    f = {"KIND": "note", "TIME": now(a), "BY": typed_role(clean_value(a.by, "--by")), "ABOUT": clean_value(a.about, "--about")}
     if a.withdraws: f["WITHDRAWS"] = [clean_value(x, "--withdraws") for x in a.withdraws]
     for k, x in (("RATIONALE", a.rationale), ("QUESTION", a.question), ("IMPACT", a.impact), ("EVIDENCE", a.evidence)):
         if x: f[k] = clean_value(x, k)
@@ -1899,10 +1933,10 @@ def cmd_trailers(st, a):
 
 
 def cmd_show(st, a):
-    N = load_view(st)
+    N = load_view(st, a.id)
     i = resolve_id(N, a.id)
     if i is None:
-        raise SystemExit(f"error: unknown id {cut(a.id, 80)}")
+        raise SystemExit(unknown_id(a.id))
     print(show(N[i], a.level, N))
     return 0
 
@@ -2192,6 +2226,10 @@ def main(argv=None, ctx=None):
     al = AL.load(ctx["swarm"])
     a = build_parser(al).parse_args(argv)
     st = Store(ctx)
+    if getattr(RS, "IDS_WRITTEN", 1) < 2:   # 1.3 dropped into a 5.x installation: `requires` is read at enable and update only
+        print(st.msg("needs_swarmer", "error: crossroads {v} needs swarmer >= 6.0: nothing was written", v=VERSION),
+              file=sys.stderr)
+        return 1
     try:
         return COMMANDS[a.cmd](st, a)
     except FileExistsError:

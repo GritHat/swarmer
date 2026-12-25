@@ -33,10 +33,22 @@ Installs the swarm from this source in a temporary folder and drives `<swarm>/co
   R-agensi: nothing is written under the swarm folder (the package's file list): R-agensi.off; x2.on.agensi (the
   select); R-agensi.on (5.6, A-2), measured directly: the swarm folder at the end of the on state equals the one the
   ECC state began with, but for assemble's own pyc (X-3).
+- LOCK and N-1 (swarmer 6.0, lane LE), in-process on a copy of the installed swarm, with a fixture owner store set through
+  the harness hook of checks.py (U2_OWNER_DIR, which sets owner.py's OWNER_DIR; the real store is never opened):
+  lock.approved: a record the store vouches for, with a valid CERT.json, admits its source; one change each withholds it:
+  not approved, the project's file changed by one byte, superseded (in the project; by a vouched record the project no
+  longer holds), no store, an extra file in owner.py's folder; lock.hand.*: an admission written by hand in
+  ASSEMBLY_LOCK.json, G0 bound to it, is not served (emit, verify-brief), for an id that is not approved, for an approved
+  id with another item, and for a served row that names no record; lock.reask: an admission is served while the store
+  vouches for it and no longer after; lock.inputs: no option and no environment variable supplies the channel; lock.pin:
+  checks.py changed by one byte is refused; lock.floor: Python below 3.10 withholds and says so. Below 3.10 the checks
+  that need an admission are SKIP. n1.mirror: assemble's copy of MANIFEST_SCHEMA has `ids`/`sigle`.
 Output: one line per check `<id> PASS|FAIL|ERROR|SKIP <detail>`; the last line
 `N/M checks passed; FAIL f, ERROR e, SKIP k` (INTERFACES §3). Exits with 1 if a check fails or errs.
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -340,6 +352,7 @@ def main() -> int:
                           "Traceback" not in out, f"rc {rc} {dt:.2f} s {out.strip()[-160:]}")
                 elif where != "manifest":
                     check(f"x4.lock.{name}.{where}", False, "no assembler")
+        lock_tests(sw, base)
         # AT-042-6 R-close, last (it removes the briefs of H-001): off, then on
         for state, cv_ in (("off", c0), ("on", c)):
             r_close(sw, cv_, state)
@@ -357,6 +370,265 @@ def main() -> int:
     finally:
         shutil.rmtree(base, ignore_errors=True)
     return finish()
+
+
+FLOOR = sys.version_info >= (3, 10)     # checks.py's floor: below it no record is admitted
+SKIP_FLOOR = "checks.py needs Python 3.10: below it the lock admits nothing (lock.floor)"
+
+
+def load(asm: Path):
+    """assemble.py as convene.py loads it: compiled from its source, a new module each time (so a new checks.py too)."""
+    m = type(sys)("assemble_lock_test")
+    m.__file__ = str(asm)
+    exec(compile(asm.read_bytes(), str(asm), "exec", dont_inherit=True), m.__dict__)
+    return m
+
+
+class LockCase:
+    """One project with one convening, one pack (class U), its CERT.json, the user record that cites it, and a fixture
+    owner store beside the project. The argument names the one thing that differs from an approved record."""
+    ITEM = b"Use the pack.\n"
+    OTHER = b"Another text, never admitted.\n"
+
+    def __init__(self, base: Path, tag: str, approve=True, store=True):
+        self.root, self.store = base / "lock" / tag / "p", base / "lock" / tag / "store" / "owner"
+        self.rel = ".swarmer/20261222-0900-c1"
+        self.c = self.root / self.rel
+        self.recs = self.root / ".swarmer" / "crossroads" / "records"
+        for d in (self.c / "f1" / "a", self.recs, self.root / ".swarmer" / "ecc" / "packs"):
+            d.mkdir(parents=True)
+        self.pack, self.other = (self.root / ".swarmer" / "ecc" / "packs" / n for n in ("p1.md", "p2.md"))
+        self.pack.write_bytes(self.ITEM)
+        self.other.write_bytes(self.OTHER)
+        when = "2026-12-22T09:00:00+01:00"
+        (self.c / "MANIFEST.json").write_text(json.dumps({"name": "c1", "created": when, "ids": 2}), encoding="utf-8")
+        (self.c / "CONTRACT.md").write_text("# Contract\n", encoding="utf-8")
+        (self.c / "f1" / "a" / "TASK.md").write_text("task\n", encoding="utf-8")
+        cert = json.dumps({"verdict": "admit", "admits": [hashlib.sha256(self.ITEM).hexdigest()], "section": "data",
+                           "rests_on": []}).encode()
+        (self.c / "CERT.json").write_bytes(cert)
+        self.cert_sha = hashlib.sha256(cert).hexdigest()
+        self.cert = f"c1@{when}/CERT.json@{self.cert_sha[:12]}"
+        self.rid = self.record(f"EVIDENCE {self.cert}\n")
+        (self.root / ".swarmer" / "policy.json").write_text(json.dumps(POLICY), encoding="utf-8")
+        self.cands = self.root.parent / "cands.tsv"
+        self.cands.write_text(".swarmer/ecc/packs/p1.md\t*\t*\n", encoding="utf-8")
+        if store:
+            (self.store / "records").mkdir(parents=True)
+            for d in (self.store.parent, self.store, self.store / "records"):
+                d.chmod(0o700)
+            self.approve(*([self.rid] if approve else []))
+
+    def record(self, extra: str) -> str:
+        b = ("KIND user\nTIME 2026-12-22T09:00:00+01:00\nBY user\nAUTHORITY owner\nQUESTION admit\n"
+             "OPTIONS (a) x | (b) y\nCHOSE (a)\n" + extra).encode()
+        rid = "U-" + hashlib.sha256(b).hexdigest()[:12]
+        (self.recs / f"{rid}.md").write_bytes(b)
+        return rid
+
+    def approve(self, *rids):
+        """The store as `owner approve` leaves it after approving exactly these records of the project."""
+        log = self.store / "approved.jsonl"
+        lines = ""
+        for rid in rids:
+            b = (self.recs / f"{rid}.md").read_bytes()
+            q = self.store / "records" / f"{rid}.md"
+            q.write_bytes(b)
+            q.chmod(0o600)
+            lines += json.dumps({"id": rid, "sha256": hashlib.sha256(b).hexdigest(), "time": "t"}) + "\n"
+        log.write_text(lines, encoding="utf-8")
+        log.chmod(0o600)
+
+    def module(self, asm: Path):
+        A = load(asm)
+        if FLOOR and hasattr(A, "_checks"):               # 5.6 has no channel to hook: its lock withholds everything
+            A._checks().U2_OWNER_DIR = str(self.store)
+        return A
+
+    def lock(self, asm: Path, A=None):
+        """(rc, admitted, the owner line's state, all the output) of `assemble.py lock` through main()."""
+        A = A or self.module(asm)
+        find = self.root.parent / "findings.txt"
+        find.write_text("", encoding="utf-8")
+        o = io.StringIO()
+        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(o):
+            rc = A.main(["lock", str(self.root), self.rel, ".swarmer/policy.json", str(self.cands), "--findings",
+                         str(find), "--findings-rc", "0", "--records-digest", A.records_digest(str(self.root), A.NAMES)])
+        rows = [ln.split("\t") for ln in o.getvalue().split("\n")]
+        why = "".join(r[4] for r in rows if r[0] == "owner" and r[1] == self.rid)
+        return rc, sum(r[0] == "admit" for r in rows), why, o.getvalue()
+
+    def bind(self):
+        """GATE_f0.json binds the lock as it is on disk, as `gate C f0` does."""
+        p = self.c / "f0" / "ASSEMBLY_LOCK.json"
+        (self.c / "GATE_f0.json").write_text(json.dumps(
+            {"fingerprints": {str(p): hashlib.sha256(p.read_bytes()).hexdigest()}}), encoding="utf-8")
+
+    def forge(self, item: bytes, **over):
+        """The lock's one pack row rewritten by hand as admitted, with its blob, then bound by G0."""
+        p = self.c / "f0" / "ASSEMBLY_LOCK.json"
+        lk = json.loads(p.read_text(encoding="utf-8"))
+        sh = hashlib.sha256(item).hexdigest()
+        row = next(s for s in lk["sources"] if s["path"].endswith("/p1.md"))
+        row.update(dict(sha256=sh, bytes=len(item), status="data", reason="admitted", admitted_by=self.rid,
+                        cert=self.cert, cert_sha256=self.cert_sha), **over)
+        lk["admission"] = "ok"
+        p.write_text(json.dumps(lk), encoding="utf-8")
+        (self.c / "f0" / "blobs").mkdir(exist_ok=True)
+        (self.c / "f0" / "blobs" / sh).write_bytes(item)
+        self.bind()
+
+    def serve(self, A):
+        """(the text of INPUTS.md or «», verify-brief's findings) after `emit` of the one brief."""
+        q = self.c / "f1" / "a" / "INPUTS.md"
+        A.emit(str(self.root), self.rel, "f1/a/TASK.md", "arbiter", "f1")
+        finds, _ = A.verify_brief(str(self.root), self.rel, "f1/a/TASK.md", "arbiter", "f1")
+        return q.read_text(encoding="utf-8") if q.is_file() else "", finds
+
+
+def lock_tests(sw: Path, base: Path):
+    """LOCK and N-1 of 6.0 (the head of this file). A check that raises is an ERROR, and the others still run."""
+    lsw = base / "lock_sw"
+    shutil.copytree(sw, lsw, symlinks=True)
+    asm = lsw / "engine" / "ecc_core" / "assemble.py"
+    text = LockCase.ITEM.decode().strip()
+
+    def one(cid, fn, needs_admission=False):
+        if needs_admission and not FLOOR:
+            check(cid, "skip", SKIP_FLOOR)
+            return
+        try:
+            check(cid, *fn())
+        except Exception as e:  # noqa: BLE001
+            check(cid, "error", f"{type(e).__name__}: {e}")
+
+    def mirror():
+        A = load(asm)
+        return A._MFIELDS.get(("ids",)) == ("ids", "sigle"), f"{A._MFIELDS.get(('ids',))}"
+    one("n1.mirror", mirror)
+
+    def approved():
+        rc, n, why, out = LockCase(base, "approved").lock(asm)
+        return rc == 0 and n == 1 and why == "live" and "admission: ok" in out, f"rc {rc}, {n} admitted, {why}"
+    one("lock.approved", approved, True)
+
+    def withheld(tag, change=None, say="withheld: ", **kw):
+        def fn():
+            k = LockCase(base, tag, **kw)
+            if change:
+                change(k)
+            rc, n, why, out = k.lock(asm)
+            return rc == 0 and n == 0 and "0 admitted" in out and say in why, f"rc {rc}, {n} admitted, {why}"
+        return fn
+
+    def one_byte(k):
+        q = k.recs / f"{k.rid}.md"
+        q.write_bytes(q.read_bytes().replace(b"QUESTION admit", b"QUESTION admiT"))
+
+    def gone_from_project(k):                              # the withdrawal is approved, then its project file removed
+        w = k.record(f"SUPERSEDES {k.rid}\n")
+        k.approve(k.rid, w)
+        (k.recs / f"{w}.md").unlink()
+
+    def extra_file(k):
+        (lsw / "extensions" / "crossroads" / "engine" / "json.py").write_text("raise SystemExit('PLANT RAN')\n",
+                                                                              encoding="utf-8")
+    one("lock.not_approved", withheld("not_approved", approve=False))
+    one("lock.one_byte", withheld("one_byte", one_byte))
+    one("lock.superseded", withheld("superseded", lambda k: k.record(f"SUPERSEDES {k.rid}\n"), "superseded"))
+    one("lock.superseded_in_store", withheld("superseded_in_store", gone_from_project))
+    one("lock.no_store", withheld("no_store", store=False,
+                                  say="this uid has no owner store" if FLOOR else "withheld: owner records fail closed"))
+    try:
+        one("lock.extra_file", withheld("extra_file", extra_file, "engine-unpinned"), True)
+    finally:
+        (lsw / "extensions" / "crossroads" / "engine" / "json.py").unlink(missing_ok=True)   # absent when skipped
+
+    def hand(tag, item, approve, **over):
+        def fn():
+            k = LockCase(base, tag, approve=approve)
+            A = k.module(asm)
+            k.lock(asm, A)
+            k.forge(item, **over)
+            got, finds = k.serve(A)                       # the record itself is still named by its pointer, as in 5.6
+            hit = item.decode().strip() in got
+            asm_ = json.loads((k.c / "f1" / "a" / "ASSEMBLY.json").read_text(encoding="utf-8")) if got else {}
+            st = [(x["status"], x["reason"]) for x in asm_.get("sources", []) if x["path"].endswith("/p1.md")]
+            return not hit and not finds, f"the item is in INPUTS.md: {hit}; its row {st}; findings {finds[:2]}"
+        return fn
+    one("lock.hand.not_approved", hand("hand1", LockCase.ITEM, False))
+    one("lock.hand.other_item", hand("hand2", LockCase.OTHER, True))
+    one("lock.hand.no_record", hand("hand3", LockCase.OTHER, True, status="served", admitted_by=None, cert=None,
+                                    cert_sha256=None))
+    one("lock.hand.as_instructions", hand("hand4", LockCase.ITEM, True, status="served"))
+
+    def reask():
+        k = LockCase(base, "reask")
+        A = k.module(asm)
+        k.lock(asm, A)
+        k.bind()
+        got, finds = k.serve(A)
+        k.approve()                                        # the store no longer vouches for the record
+        stale = A.verify_brief(str(k.root), k.rel, "f1/a/TASK.md", "arbiter", "f1")[0]
+        after, _ = k.serve(A)
+        return (text in got and not finds and any(x.startswith("INPUTS-CHANGED") for x in stale) and text not in after,
+                f"served {text in got}, findings {finds}; then {[x[:40] for x in stale]}, served {text in after}")
+    one("lock.reask", reask, True)
+
+    def inputs():
+        import argparse
+        A = load(asm)
+        sub_ = next(a for a in A._parser()._actions if isinstance(a, argparse._SubParsersAction))
+        opts = sorted(x for a in sub_.choices["lock"]._actions for x in a.option_strings if x not in ("-h", "--help"))
+        want = sorted(["--findings", "--findings-rc", "--records-digest", "--lang", "--names", "--engine"])
+        k = LockCase(base, "inputs")
+        empty = k.root.parent / "empty"
+        empty.mkdir()
+        reads = [ln.strip() for f in ("assemble.py", "checks.py") for ln in
+                 (asm.parent / f).read_text(encoding="utf-8").split("\n") if "os.environ" in ln or "getenv" in ln]
+        names = ("OWNER_DIR", "OWNER_BASE", "OWNER_CHANNEL", "U2_OWNER_DIR", "U2_OWNER_BASE")
+        names = [p + n for p in ("", "SWARMER_", "SCIAME_") for n in names]
+        os.environ.update({n: str(k.store) for n in names})
+        try:
+            A = load(asm)
+            if FLOOR:                                      # the default place, moved off /var/lib/swarmer: empty
+                A._checks().U2_OWNER_BASE = str(empty)
+            rc, n, why, _ = k.lock(asm, A)
+        finally:
+            for x in names:
+                os.environ.pop(x, None)
+        env_ok = len(reads) == 1 and "SWARMER_ENGINE" in reads[0]   # the engine whose schema check_engine compares
+        return (opts == want and env_ok and rc == 0 and n == 0 and why.startswith("withheld: "),
+                f"options {opts}; environment reads {[x[:60] for x in reads]}; {n} admitted, {why[-60:]}")
+    one("lock.inputs", inputs)
+
+    def pin():
+        q = asm.parent / "checks.py"
+        b = q.read_bytes()
+        q.write_bytes(b.replace(b"OWNER_CHANNEL = None ", b"OWNER_CHANNEL = 'x'  ", 1)[:len(b)])
+        rc, out, _ = run(asm, "digest", base)
+        q.write_bytes(b)
+        rc2, _, _ = run(asm, "digest", base)
+        return rc == 2 and "engine-unpinned" in out and "checks.py" in out and rc2 == 0, f"rc {rc}, restored rc {rc2}"
+    one("lock.pin", pin)
+
+    def floor():
+        old = [sys.executable] if not FLOOR else [x for x in os.environ.get("SWARMER_TEST_PYTHONS", "").split(os.pathsep)
+                                                  if x and os.access(x, os.X_OK)]
+        old = [x for x in old if subprocess.run([x, "-I", "-c", "import sys; sys.exit(sys.version_info >= (3, 10))"],
+                                                stdin=subprocess.DEVNULL).returncode == 0]
+        if not old:
+            return "skip", "no Python below 3.10 in SWARMER_TEST_PYTHONS"
+        k = LockCase(base, "floor")
+        dig = load(asm).records_digest(str(k.root))
+        (k.root.parent / "f.txt").write_text("", encoding="utf-8")
+        p = subprocess.run([old[0], "-I", "-B", str(asm), "lock", str(k.root), k.rel, ".swarmer/policy.json",
+                            str(k.cands), "--findings", str(k.root.parent / "f.txt"), "--findings-rc", "0",
+                            "--records-digest", dig], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env(),
+                           timeout=300)
+        return (p.returncode == 0 and "0 admitted" in p.stdout and "needs Python 3.10" in p.stdout,
+                (p.stdout + p.stderr)[-300:])
+    one("lock.floor", floor)
 
 
 def r_check(root: Path, sw: Path, state: str, keys_before):
@@ -504,7 +776,7 @@ def cands_for(root: Path, name: str, pol: Path) -> Path:
     return p
 
 
-DECLARED_M = 49   # S5.4: the M this suite declares before it runs (round 2: +13, the R-* of AT-042-6; 5.6, A-2: +2,
+DECLARED_M = 65   # 6.0: +16, LOCK and N-1. S5.4: the M this suite declares before it runs (round 2: +13, the R-* of AT-042-6; 5.6, A-2: +2,
 #                 x2.on.ecc_enabled and R-agensi.on); else a FAIL
 
 

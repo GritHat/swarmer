@@ -945,7 +945,7 @@ def main():
             b = [i for i, x in enumerate(L) if x.startswith(b"# <<< pathguard 1")][0]
             out.append(hashlib.sha256(b"\n".join(L[a:b + 1])).hexdigest())
         return out == [PATHGUARD, PATHGUARD], out
-    check("O-9", "O9-2b: the pathguard blocks are byte-equal to 5.5.0 (the self-protection is not retired in 5.6)", pathguard)
+    check("O-9", "O9-2b: the pathguard blocks are byte-equal to 5.5.0 (the self-protection is not retired, in 5.6 or in 6.0)", pathguard)
 
     def engine_lines():
         fx = T / "swarm"
@@ -1375,96 +1375,6 @@ def main():
                 f"equal to S6.0u {len(same)}: {same}; not S6.0u bytes {sorted(other)}; pins = files {files}")
     check("J3", "S6.4: REAL_UID_PINS = the S6.0u pins for 7 helpers; swarmer-real-uid.sh (S6.1 rework) and owner-s64u.sh (new) named", pins_s60u)
 
-    def lock_control():
-        """U-a3d412cadc9e (declared limit): an owner record never admits through assemble.py's lock (channel None, the only
-        value the CLI passes); the control, the same record, certificate and lock with a channel that names its sha256,
-        admits it, so «0 admissions» is a refusal and not a fixture that admits nothing (S6.3 B12 did not bite)."""
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("assemble_s64", str(SOURCE / "engine" / "ecc_core" / "assemble.py"))
-        A = importlib.util.module_from_spec(spec)
-        sys.modules["assemble_s64"] = A
-        try:
-            spec.loader.exec_module(A)
-        finally:
-            del sys.modules["assemble_s64"]
-        root = T / "lock"
-        conv = root / ".swarmer" / "c1"
-        conv.mkdir(parents=True)
-        (conv / "MANIFEST.json").write_text(json.dumps({"name": "c1", "created": "2026-12-20T09:00:00+01:00"}))
-        item = hashlib.sha256(b"an admitted row\n").hexdigest()
-        cert = json.dumps({"verdict": "admit", "admits": [item], "section": "data", "rests_on": []}).encode()
-        (conv / "CERT.json").write_bytes(cert)
-        body = ("KIND user\nTIME 2026-12-20T09:00:00+01:00\nBY user\nAUTHORITY owner\nQUESTION admit\nOPTIONS (a) x | (b) y\n"
-                f"CHOSE (a)\nEVIDENCE c1@2026-12-20T09:00:00+01:00/CERT.json@{hashlib.sha256(cert).hexdigest()[:12]}\n").encode()
-        sh = hashlib.sha256(body).hexdigest()
-        rid = "U-" + sh[:12]
-        rd = root / ".swarmer" / "crossroads" / "records"
-        rd.mkdir(parents=True)
-        (rd / f"{rid}.md").write_bytes(body)
-        policy = {"default": {"cap": 2048, "class": "U", "kind": "other", "render": "verbatim", "tier": "T3"},
-                  "format": "swarmer-assembly-policy/2",
-                  "rules": [{"cap": 65536, "class": "L", "kind": "owner_record", "re": r"\.swarmer/crossroads/records/U-[0-9a-f]{12}\.md",
-                             "render": "pointer", "tier": "T0"}]}
-        dig = A.records_digest(str(root), A.NAMES)
-        got = {}
-        for name, ch in (("none", None), ("control", {rid: sh}), ("wrong", {rid: "0" * 64})):
-            adm, live, state = A.owner_admissions(str(root), policy, "", 0, dig, A.NAMES, ch, [])
-            got[name] = (len(adm), state)
-        src = (SOURCE / "engine" / "ecc_core" / "assemble.py").read_text(encoding="utf-8")
-        calls = [ln for ln in src.splitlines() if re.search(r"\block\(", ln) and "def lock" not in ln]
-        passes = [ln for ln in src.splitlines() if re.search(r"\bchannel\s*=", ln) and "def " not in ln and "channel: " not in ln]
-        ok = (got["none"] == (0, A.NO_CHANNEL) and got["control"] == (1, "ok") and got["wrong"][0] == 0
-              and len(calls) == 1 and not passes)
-        return ok, f"{got}; lock call sites {len(calls)}; call sites passing a channel {passes}"
-    check("LOCK", "S6.4 (U-a3d412cadc9e): no owner record admits through the lock (channel None, the CLI's), the control channel admits 1", lock_control)
-
-    def lock_cli():
-        """I1 (S6.3 round 2): the lock through its CLI, `assemble.py lock` by main(), on a project whose records folder holds
-        an agent-written U-*.md with AUTHORITY owner (the LOCK row's fixture): the owner line says «withheld: owner records
-        fail closed». A CLI that builds a channel of its own (the avversario's mutant ML1) prints «live» and fails here."""
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("assemble_s64cli", str(SOURCE / "engine" / "ecc_core" / "assemble.py"))
-        A = importlib.util.module_from_spec(spec)
-        sys.modules["assemble_s64cli"] = A
-        try:
-            spec.loader.exec_module(A)
-        finally:
-            del sys.modules["assemble_s64cli"]
-        root = T / "lockcli"
-        conv = root / ".swarmer" / "c1"
-        conv.mkdir(parents=True)
-        (conv / "MANIFEST.json").write_text(json.dumps({"name": "c1", "created": "2026-12-20T09:00:00+01:00"}))
-        item = hashlib.sha256(b"an admitted row\n").hexdigest()
-        cert = json.dumps({"verdict": "admit", "admits": [item], "section": "data", "rests_on": []}).encode()
-        (conv / "CERT.json").write_bytes(cert)
-        (conv / "CONTRACT.md").write_text("# Contract\n\n## Question\n\nq\n")
-        body = ("KIND user\nTIME 2026-12-20T09:00:00+01:00\nBY user\nAUTHORITY owner\nQUESTION admit\nOPTIONS (a) x | (b) y\n"
-                f"CHOSE (a)\nEVIDENCE c1@2026-12-20T09:00:00+01:00/CERT.json@{hashlib.sha256(cert).hexdigest()[:12]}\n").encode()
-        rid = "U-" + hashlib.sha256(body).hexdigest()[:12]
-        rd = root / ".swarmer" / "crossroads" / "records"
-        rd.mkdir(parents=True)
-        (rd / f"{rid}.md").write_bytes(body)
-        policy = {"default": {"cap": 2048, "class": "U", "kind": "other", "render": "verbatim", "tier": "T3"},
-                  "format": "swarmer-assembly-policy/2",
-                  "rules": [{"cap": 65536, "class": "L", "kind": "owner_record", "re": r"\.swarmer/crossroads/records/U-[0-9a-f]{12}\.md",
-                             "render": "pointer", "tier": "T0"}]}
-        (root / ".swarmer" / "policy.json").write_text(json.dumps(policy))
-        (T / "lockcli-cands.txt").write_text(f".swarmer/crossroads/records/{rid}.md\tall\tall\n")
-        (T / "lockcli-findings.txt").write_text("")
-        dig = A.records_digest(str(root), A.NAMES)
-        o, e = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
-            try:
-                rc = A.main(["lock", str(root), ".swarmer/c1", ".swarmer/policy.json", str(T / "lockcli-cands.txt"),
-                             "--findings", str(T / "lockcli-findings.txt"), "--findings-rc", "0", "--records-digest", dig])
-            except SystemExit as x:
-                rc = x.code
-        owners = [ln.split("\t") for ln in o.getvalue().splitlines() if ln.startswith("owner\t")]
-        ok = (rc == 0 and len(owners) == 1 and owners[0][1] == rid
-              and owners[0][4].startswith("withheld: owner records fail closed"))
-        return ok, f"rc {rc} owner lines {owners} stderr {e.getvalue()[-200:]!r}"
-    check("LOCK-CLI", "S6.4 (I1): `assemble.py lock` through main() on an agent-written AUTHORITY owner record: «withheld: owner records fail closed»", lock_cli)
-
     def assemble_module(tag):
         """engine/ecc_core/assemble.py of this source, loaded as the LOCK rows load it."""
         import importlib.util
@@ -1476,6 +1386,97 @@ def main():
         finally:
             del sys.modules[tag]
         return A
+
+    def lock_module(tag, store):
+        """assemble.py of this source with the harness hook of checks.py on `store`, never the host's store; None where
+        checks.py does not load (Python below 3.10): the lock then has no channel and opens no store."""
+        A = assemble_module(tag)
+        try:
+            A._checks().U2_OWNER_DIR = str(store)
+        except A.Refused:
+            if sys.version_info >= (3, 10):
+                raise
+            return A, False
+        return A, True
+
+    def lock_case(tag, approve, change=None):
+        """`assemble.py lock` through main() on a project whose records folder holds one AUTHORITY owner record that cites a
+        valid certificate, beside an owner store of the fixture: (rc, sources admitted, the state of the owner line)."""
+        root, store = T / tag / "p", T / tag / "owner"
+        conv, rd = root / ".swarmer" / "c1", root / ".swarmer" / "crossroads" / "records"
+        for x in (conv, rd, root / ".swarmer" / "ecc" / "packs", store / "records"):
+            x.mkdir(parents=True)
+        for x in (T / tag, store, store / "records"):
+            x.chmod(0o700)
+        when, row = "2026-12-20T09:00:00+01:00", b"an admitted row\n"
+        (conv / "MANIFEST.json").write_text(json.dumps({"name": "c1", "created": when}))
+        (conv / "CONTRACT.md").write_text("# Contract\n\n## Question\n\nq\n")
+        (root / ".swarmer" / "ecc" / "packs" / "p.md").write_bytes(row)
+        cert = json.dumps({"verdict": "admit", "admits": [hashlib.sha256(row).hexdigest()], "section": "data", "rests_on": []}).encode()
+        (conv / "CERT.json").write_bytes(cert)
+
+        def record(extra):
+            body = (f"KIND user\nTIME {when}\nBY user\nAUTHORITY owner\nQUESTION admit\nOPTIONS (a) x | (b) y\nCHOSE (a)\n{extra}\n").encode()
+            i = "U-" + hashlib.sha256(body).hexdigest()[:12]
+            (rd / f"{i}.md").write_bytes(body)
+            return i, body
+        rid, body = record(f"EVIDENCE c1@{when}/CERT.json@{hashlib.sha256(cert).hexdigest()[:12]}")
+        if approve:
+            for p, b in ((store / "records" / f"{rid}.md", body), (store / "approved.jsonl", (json.dumps(
+                    {"id": rid, "sha256": hashlib.sha256(body).hexdigest(), "time": when}) + "\n").encode())):
+                p.write_bytes(b)
+                p.chmod(0o600)
+        if change == "byte":
+            (rd / f"{rid}.md").write_bytes(body.replace(b"QUESTION admit", b"QUESTION admiT"))
+        elif change == "superseded":
+            record(f"SUPERSEDES {rid}")
+        policy = {"default": {"cap": 2048, "class": "U", "kind": "other", "render": "verbatim", "tier": "T3"},
+                  "format": "swarmer-assembly-policy/2",
+                  "rules": [{"cap": 65536, "class": "L", "kind": "owner_record", "re": r"\.swarmer/crossroads/records/U-[0-9a-f]{12}\.md",
+                             "render": "pointer", "tier": "T0"}]}
+        (root / ".swarmer" / "policy.json").write_text(json.dumps(policy))
+        (T / tag / "cands").write_text(".swarmer/ecc/packs/p.md\tall\tall\n")
+        (T / tag / "findings").write_text("")
+        A, loads = lock_module("assemble_" + re.sub("[^a-z0-9]", "_", tag), store)
+        o = io.StringIO()
+        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(o):
+            try:
+                rc = A.main(["lock", str(root), ".swarmer/c1", ".swarmer/policy.json", str(T / tag / "cands"), "--findings",
+                             str(T / tag / "findings"), "--findings-rc", "0", "--records-digest", A.records_digest(str(root), A.NAMES)])
+            except SystemExit as x:
+                rc = x.code
+        lines = [ln.split("\t") for ln in o.getvalue().splitlines()]
+        own = [ln[4] for ln in lines if ln[0] == "owner" and ln[1] == rid]
+        return (rc, sum(ln[0] == "admit" for ln in lines), own[0] if len(own) == 1 else repr(own)), loads
+
+    def lock_control():
+        """6.0 (LOCK, U-a3d412cadc9e; ITEM_SPECS §2). Until 5.6 this row asserted that no call passes a channel to the lock and
+        that nothing is admitted: 6.0 passes one, so the row asserts the new behaviour, and asks more. Admitted: the approved record.
+        Withheld: the same not approved, with one byte of the project's file changed, superseded. Below Python 3.10 checks.py
+        does not load, and the approved one is withheld too (fail closed)."""
+        got = {n: lock_case("lock-" + n, ap, ch) for n, ap, ch in (("approved", True, None), ("unapproved", False, None),
+                                                                      ("byte", True, "byte"), ("superseded", True, "superseded"))}
+        loads = got["approved"][1]
+        res = {k: v[0] for k, v in got.items()}
+        ok = (res["approved"] == (0, 1, "live") if loads else res["approved"][:2] == (0, 0)
+              and res["approved"][2].startswith("withheld: owner records fail closed"))
+        ok = ok and all(res[k][:2] == (0, 0) and res[k][2] not in ("", "live") for k in ("unapproved", "byte", "superseded"))
+        return ok and res["superseded"][2] == "superseded", f"checks.py loads {loads}: {res}"
+    check("LOCK", "6.0 (U-a3d412cadc9e): the lock admits the record the owner store vouches for, and withholds it unapproved, "
+          "changed by one byte, superseded", lock_control)
+
+    def lock_cli():
+        """I1 (S6.3 round 2): the lock through its CLI on a project whose records folder holds an agent-written U-*.md with
+        AUTHORITY owner. 6.0: with an owner store that vouches for nothing it is withheld for want of an attestation; with
+        no store at all, as at the agent's uid, «withheld: owner records fail closed». Never «live»."""
+        got, loads = lock_case("lockcli", False)
+        A, _ = lock_module("assemble_lockcli2", T / "lockcli" / "no-store")
+        ch = A.owner_channel(str(T / "lockcli" / "p"))
+        want = "withheld: no user-channel attestation" if loads else "withheld: owner records fail closed"
+        ok = got[:2] == (0, 0) and got[2].startswith(want) and ch[0] is None and bool(ch[1])
+        return ok, f"with an empty store {got}; without one {ch}"
+    check("LOCK-CLI", "6.0 (I1): `assemble.py lock` through main() on an agent-written AUTHORITY owner record that no owner store "
+          "vouches for: withheld; no store gives no channel", lock_cli)
 
     def lock_options():
         """K1 (recheck2 avversario-1, mutant ML4): the options of `assemble.py lock`, read from its real parser, are exactly
@@ -1495,13 +1496,14 @@ def main():
           "--lang, --names, --engine (its real parser)", lock_options)
 
     def lock_text():
-        """S6.4 finish (doc items): the lock's withheld reason is true for 5.6: owner records fail closed because the lock
-        reads no owner channel (U-a3d412cadc9e), while crossroads 1.2's owner store exists; never «does not exist yet»."""
+        """S6.4 finish (doc items): the lock's withheld reason is true (6.0): owner records fail closed when the lock
+        has no attestation from the owner store (U-a3d412cadc9e), which exists since crossroads 1.2; never «does not exist yet»,
+        nor 5.6's «reads no owner channel»."""
         t = assemble_module("assemble_text").NO_CHANNEL
-        ok = (t.startswith("owner records fail closed: ") and "does not exist" not in t and "U-a3d412cadc9e" in t
+        ok = (t.startswith("owner records fail closed: ") and "does not exist" not in t and "reads no owner channel" not in t and "U-a3d412cadc9e" in t
               and "crossroads 1.2" in t and "owner store" in t)
         return ok, repr(t)
-    check("LOCK-TEXT", "S6.4 finish: the lock says owner records fail closed because it reads no owner channel in 5.6 "
+    check("LOCK-TEXT", "S6.4 finish: the lock says owner records fail closed for want of an attestation "
           "(U-a3d412cadc9e), the owner store of crossroads 1.2 existing", lock_text)
 
     def k2_by_name():

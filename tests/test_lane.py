@@ -63,8 +63,8 @@ CASES = [  # (name, diff, expected verdict)
     ("engine/ path", diff("engine/convene.py", ["x = 1"], ["x = 2"]), "convene"),
     ("db/ path", diff("db/professionals.json", ["{"], ["{ "]), "convene"),
     ("state folder .swarmer", diff(".swarmer/c/GATE_f0.json", ["{}"], ["{ }"]), "convene"),
-    ("card folder .claude/agents", diff(".claude/agents/swarmer-arbitro.md", ["a"], ["b"]), "convene"),
-    ("card folder .codex/agents", diff(".codex/agents/swarmer-arbitro.toml", ["a"], ["b"]), "convene"),
+    ("card folder .claude/agents", diff(".claude/agents/swarmer-arbiter.md", ["a"], ["b"]), "convene"),
+    ("card folder .codex/agents", diff(".codex/agents/swarmer-arbiter.toml", ["a"], ["b"]), "convene"),
     ("PREAMBLE.md", diff("docs/en/PREAMBLE.md", ["a"], ["b"]), "convene"),
     ("PREAMBOLO.md", diff("sciame/PREAMBOLO.md", ["a"], ["b"]), "convene"),
     ("CLAUDE.md", diff("CLAUDE.md", ["a"], ["b"]), "convene"),
@@ -183,7 +183,7 @@ def main():
 
         def card():
             g = root / ".claude/agents/swarmer-generalist.md"
-            other = root / ".claude/agents/swarmer-arbitro.md"
+            other = root / ".claude/agents/swarmer-arbiter.md"
             if not g.is_file():
                 return False, "no .claude/agents/swarmer-generalist.md"
             head = "## The rules in brief"

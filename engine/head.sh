@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 5.6
+#: SWARMER, A UNIVERSAL AGENT SWARM FOR CODING AGENTS, version 6.0
 #: (Claude Code, Codex, Antigravity, Gemini CLI, and every tool that reads AGENTS.md and Agent Skills)
 #:
 #: One file: the swarm's documents, its database of professionals and its engine, plus the commands to install
@@ -10,6 +10,7 @@
 #:   bash swarmer.sh install [--language en|it] [--targets claude,codex,...|auto] [--instructions] [--folder DIR]
 #:   bash swarmer/swarmer.sh <single|fan-out|classic|jury|light-jury|full|plenary|expert|auto> "request"
 #:   bash swarmer/swarmer.sh help            # every command, in the chosen language
+#:   bash swarmer.sh update [--dry-run]      # 5.x becomes 6.0 (English ids); `bash swarmer/swarmer.sh restore` goes back
 #:   bash swarmer/swarmer.sh extensions --add crossroads   # the decision graph and the way back (an extension)
 #:
 #: Commands and options have aliases in every available language (see help).
@@ -26,6 +27,7 @@ canonical_command() {
         'update'|'aggiorna') printf '%s' 'update' ;;
         'help'|'-h'|'--help'|'aiuto') printf '%s' 'help' ;;
         'tests'|'prove') printf '%s' 'tests' ;;
+        'restore'|'ripristina') printf '%s' 'restore' ;;
         *) printf '%s' "$1" ;;
     esac
 }
@@ -38,6 +40,8 @@ canonical_option() {
         '--force'|'--forza') printf '%s' '--force' ;;
         '--project-managed'|'--gestiti-dal-progetto') printf '%s' '--project-managed' ;;
         '--targets'|'--destinazioni') printf '%s' '--targets' ;;
+        '--dry-run'|'--prova') printf '%s' '--dry-run' ;;
+        '--yes'|'--si'|'--sì') printf '%s' '--yes' ;;
         *) printf '%s' "$1" ;;
     esac
 }
@@ -149,7 +153,10 @@ folder_from_config() {
         if [ -f "$f" ] && [ ! -L "$f" ]; then
             x="$(python3 -I -B -c '
 import json, os, sys
-c = json.load(open(sys.argv[1], encoding="utf-8"))
+try:
+    c = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError, RecursionError) as e:
+    sys.exit("%s cannot be read as JSON: %s" % (sys.argv[1], e))
 keys = [k for k in sys.argv[2:] if isinstance(c, dict) and k in c]
 if len(keys) > 1:
     sys.exit("both %r and %r in %s" % (keys[0], keys[1], sys.argv[1]))
@@ -219,6 +226,8 @@ install() {
             --force) args+=(--force); shift ;;
             --project-managed) args+=(--project-managed); shift ;;
             --targets) [ $# -ge 2 ] || fail "$(msg sh_needs_value option "$1")"; args+=(--targets "$2"); shift 2 ;;
+            --dry-run) args+=(--dry-run); shift ;;
+            --yes) args+=(--yes); shift ;;
             *) fail "$(msg sh_unknown_option command "$typed" option "$1")" ;;
         esac
     done
@@ -266,9 +275,10 @@ main() {
                 fi
             fi
             return 0 ;;
-        install|update)
+        install|update|restore)
             # update: with the files of this swarmer.sh, without touching those changed in the project (they go
-            # next to them, .new); a 4.0 installation is migrated.
+            # next to them, .new); an installation older than 6.0 is migrated. restore: the way back of that migration,
+            # from these files too, so that it works while the installed engine is half of each version.
             install "$command" "$typed" "$@" ;;
         owner)
             # 5.6 (O-1, T1, T10): the owner's commands go straight to swarmer.py, no extension module is loaded first

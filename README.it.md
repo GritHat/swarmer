@@ -7,18 +7,29 @@ Codex, Antigravity, Gemini CLI e ogni strumento che legge `AGENTS.md` e le Agent
 per una richiesta, con una di otto strategie. I ruoli sono **professionisti** (le competenze generali) e
 **sottoprofessionisti** (le loro specializzazioni), in un database unico, in inglese e, se si vuole, nelle altre lingue della skill. Tutta la skill
 (documenti, database e motore) sta in un file solo, `swarmer.sh`, con la sola bash e la libreria standard di Python.
-La versione 5.6 aggiunge il canale del proprietario (`owner setup`, `launch`, `import`, `approve`): gli agenti possono
-girare sotto un utente Unix tutto loro, e incroci 1.2 legge l'autorità del proprietario solo da un archivio che
-quell'utente non può scrivere (docs/it/OWNER.md); la 5.5 ha aggiunto i controlli appresi dei cancelli
-(`cancello --verifiche`), un `cancello --verifica` che ricontrolla il cancello stesso e i suoi giri precedenti,
-`unisci-arbitro`, `criteri --alla-data` e uno stato SKIP in `prove`; la 5.4 ha aggiunto la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0
-e rifiuta, prima di ogni scrittura, quello che non sa leggere), la corsia rapida (`corsia`) con la scheda del
-generalista, l'istantanea `criteri` di un contratto e un avvio più breve dei comandi delle estensioni; la 5.3 ha aggiunto le regole 3 dei cancelli, che leggono dai sigilli l'ordine dei controlli di un ramo e legano
-ogni cancello al contratto, i giri nuovi di un ramo e della chiusura, le sentinelle di ogni fase con la consegna
-scritta dal motore e una numerazione sola delle contraddizioni di una convocazione; la 5.2 ha aggiunto le estensioni facoltative,
-la prima delle quali è incroci (le decisioni di un progetto come grafo, e la via del ritorno a un bivio a monte), e
-cancelli più severi per le convocazioni; la 5.1 l'ha resa universale (la 5.0 era solo per Claude Code, e succedeva a
-`sciame` 4.0, che aggiorna sul posto).
+
+La versione 6.0 aggiunge le sigle inglesi di 99 ruoli e 7 nuclei, in ogni lingua (`arbitro` ora è `arbiter`), con un
+`aggiorna` che mostra prima il suo piano e si può annullare: leggi [Aggiornare alla 6.0](#aggiornare-alla-60) prima di
+aggiornare un progetto. I file pronti sono nell'[ultima release](https://github.com/GritHat/swarmer/releases/latest),
+tutte le modifiche in [CHANGELOG.it.md](CHANGELOG.it.md).
+
+Che cosa hanno aggiunto le versioni precedenti:
+
+- **5.6**: il canale del proprietario (`owner setup`, `launch`, `import`, `approve`). Gli agenti possono girare sotto un
+  utente Unix tutto loro, e incroci legge l'autorità del proprietario solo da un archivio che quell'utente non può
+  scrivere (docs/it/OWNER.md).
+- **5.5**: i controlli appresi dei cancelli (`cancello --verifiche`), un `cancello --verifica` che ricontrolla il
+  cancello stesso e i suoi giri precedenti, `unisci-arbitro`, `criteri --alla-data` e uno stato SKIP in `prove`.
+- **5.4**: la lettura canonica delle sigle dei ruoli (un motore 5.4 legge le sigle di swarmer 6.0 e rifiuta, prima di
+  ogni scrittura, quello che non sa leggere), la corsia rapida (`corsia`) con la scheda del generalista, l'istantanea
+  `criteri` di un contratto e un avvio più breve dei comandi delle estensioni.
+- **5.3**: le regole 3 dei cancelli, che leggono dai sigilli l'ordine dei controlli di un ramo e legano ogni cancello al
+  contratto, i giri nuovi di un ramo e della chiusura, le sentinelle di ogni fase con la consegna scritta dal motore e
+  una numerazione sola delle contraddizioni di una convocazione.
+- **5.2**: le estensioni facoltative, la prima delle quali è incroci (le decisioni di un progetto come grafo, e la via
+  del ritorno a un bivio a monte), e cancelli più severi per le convocazioni.
+- **5.1**: tutti gli agenti di programmazione, non solo Claude Code come nella 5.0, che succedeva a `sciame` 4.0 e lo
+  aggiorna sul posto.
 
 ## Installare
 
@@ -129,6 +140,44 @@ si scrive nel progetto è italiano: la cartella `sciame/`, gli agenti e le skill
 protocollo; le righe di giurie e convocazioni si leggono nelle due lingue. Le lingue nuove si propongono con una pull
 request: vedi [CONTRIBUTING.it.md](CONTRIBUTING.it.md).
 
+## Aggiornare alla 6.0
+
+La 6.0 rinomina gli agenti, quindi il suo `aggiorna` è una migrazione. Prima controlla tutto ciò che può andare storto, e
+si può annullare:
+
+```
+curl -fsSLO https://raw.githubusercontent.com/GritHat/swarmer/main/sciame.sh
+bash sciame.sh -C <progetto> aggiorna --prova    # il piano, o tutti i motivi che lo fermano; non scrive nulla
+bash sciame.sh -C <progetto> aggiorna            # prima salva <cartella dello sciame>.before-6.0/
+bash sciame/sciame.sh ripristina                 # solo se vuoi tornare indietro
+```
+
+Prima e dopo l'aggiornamento:
+
+- **Prima:** consegna o chiudi gli incarichi che aspettano ancora un agente. Un incarico in sospeso che nomina un agente
+  della 5.x ferma l'aggiornamento, che stampa un comando per ciascuno. Se quel comando è rifiutato con «AUTHORITY user è
+  rifiutata per questo uid», rieseguilo con ` --authority recommendation` in fondo.
+- **Dopo:** riapri la sessione del tuo agente di programmazione, e cambia i vecchi nomi degli agenti nei tuoi file
+  (`CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, script): l'aggiornamento non li cerca.
+- **Conserva** lo `swarmer.sh` della 6.0.0, che può servire a `ripristina` dopo una 6.0 successiva, e non eseguire mai uno
+  `swarmer.sh` più vecchio su un progetto 6.0.
+
+Le sigle precedenti valgono ancora quando le scrivi, e nessuna convocazione, giuria o record cambia. Una convocazione nata
+sulla 6.0 non può essere continuata da un motore più vecchio. Che cosa ti chiede ogni rifiuto è in `docs/it/README.md`,
+«Dalla 5.x alla 6.0».
+Se un `aggiorna` o un `ripristina` si ferma prima della fine, esegui il comando che stampa prima di ogni altro comando di swarmer.
+
+### Se uno swarmer.sh precedente è passato su un progetto 6.0
+Uno swarmer.sh dalla 5.0 alla 5.3 non conosce la 6.0: il suo `aggiorna` si ferma a metà e lascia le sigle di entrambe (su una
+6.0 finita, dalla 5.4 alla 5.6 rifiuta e non scrive; su una non finita vedi `docs/it/README.md`).
+Non usare `ripristina` per questo. Metti lo swarmer.sh della 6.0 nella radice del progetto ed esegui, da lì:
+```
+bash swarmer.sh aggiorna
+bash sciame/sciame.sh controlla
+rm swarmer.sh
+```
+Il progetto torna come la 6.0 lo aveva lasciato; schede, record e convocazioni non sono toccati, e `ripristina` funziona come prima.
+
 ## Aggiornare dalla 4.0
 
 ```
@@ -146,7 +195,7 @@ aggiornamento interrotto riprende con lo stesso comando.
 ## Aggiornare dalla 5.2
 
 Lo stesso `aggiorna` lascia validi tutti i cancelli già approvati: una convocazione tiene le regole dei suoi cancelli,
-una nuova nasce con le regole 3, che leggono l'ordine di f4 dai sigilli, e `cancello C FASE --regole 3` le applica a un
+una nuova nasce con le regole 3 (4 dalla 6.0), che leggono l'ordine di f4 dai sigilli, e `cancello C FASE --regole 3` le applica a un
 cancello nuovo di una convocazione più vecchia. `rifissa` apre un giro nuovo di un ramo, e dopo un G5 «non chiuso» la
 chiusura successiva va in `f5_2/`. Che cosa cambia, e che cosa vede un motore 5.2 di una convocazione della 5.3:
 [CHANGELOG.it.md](CHANGELOG.it.md).
@@ -155,7 +204,7 @@ chiusura successiva va in `f5_2/`. Che cosa cambia, e che cosa vede un motore 5.
 
 Lo stesso `aggiorna` non attiva nessuna estensione (`bash sciame/sciame.sh estensioni --aggiungi incroci` quando la
 vuoi) e lascia validi tutti i cancelli già approvati: una convocazione cominciata prima tiene le regole 1 dei suoi
-cancelli, una nuova nasce con le regole 2, e `cancello C FASE --regole 2` le applica a un cancello nuovo di una
+cancelli, una nuova nasce con le regole 2 (4 dalla 6.0), e `cancello C FASE --regole 2` le applica a un cancello nuovo di una
 convocazione più vecchia.
 
 ## Aggiornare dalla 5.0
@@ -184,7 +233,7 @@ altre lingue sono facoltative, e un'installazione traduce quella che manca al pr
 | `db/` | il database unico dei professionisti, dei sottoprofessionisti e dei nuclei (`professionals.json`, `cores.json`) |
 | `docs/<lingua>/` | i documenti, una cartella per lingua, con i nomi canonici inglesi |
 | `i18n/<lingua>.json` | i testi del generatore e dei comandi, e i nomi localizzati di comandi, opzioni, valori e file |
-| `engine/` | il motore: `swarmer.py` (la riga di comando), `generate.py` (i generatori di ogni destinazione), `professionals.py`, `convene.py`, `jury.py`, `compat.py` (i nomi italiani e i formati della 4.0), `head.sh` |
+| `engine/` | il motore: `swarmer.py` (la riga di comando), `generate.py` (i generatori di ogni destinazione), `professionals.py`, `convene.py`, `jury.py`, `migrate.py` (il passaggio alla 6.0 e `ripristina`), `compat.py` (i nomi italiani e i formati della 4.0), `head.sh` |
 | `wrappers/` | `convene.py` e `jury.py`, copiati alla radice dell'installazione (in italiano anche `convoca.py`, `giuria.py`) |
 | `extensions/` | le estensioni, una cartella ciascuna (`extension.json`, `engine/`, `docs/<lingua>/`, `i18n/<lingua>.json`): `crossroads`, `ecc`, `propolis` |
 | `tests/` | le batterie |

@@ -2,9 +2,9 @@
  "format": 2,
  "cores": [
   {
-   "id": "teorico",
+   "id": "theory",
    "former": [
-    "theory"
+    "teorico"
    ],
    "texts": {
     "it": {
@@ -16,9 +16,9 @@
    }
   },
   {
-   "id": "modelli",
+   "id": "ai-models",
    "former": [
-    "ai-models"
+    "modelli"
    ],
    "texts": {
     "it": {
@@ -30,9 +30,9 @@
    }
   },
   {
-   "id": "sperimentale",
+   "id": "experiments",
    "former": [
-    "experiments"
+    "sperimentale"
    ],
    "texts": {
     "it": {
@@ -56,9 +56,9 @@
    }
   },
   {
-   "id": "conoscenza",
+   "id": "knowledge",
    "former": [
-    "knowledge"
+    "conoscenza"
    ],
    "texts": {
     "it": {
@@ -70,9 +70,9 @@
    }
   },
   {
-   "id": "decisione",
+   "id": "design-decision",
    "former": [
-    "design-decision"
+    "decisione"
    ],
    "texts": {
     "it": {
@@ -84,9 +84,9 @@
    }
   },
   {
-   "id": "critico",
+   "id": "critical",
    "former": [
-    "critical"
+    "critico"
    ],
    "texts": {
     "it": {
@@ -98,9 +98,9 @@
    }
   },
   {
-   "id": "percezione",
+   "id": "perception-estimation",
    "former": [
-    "perception-estimation"
+    "percezione"
    ],
    "texts": {
     "it": {

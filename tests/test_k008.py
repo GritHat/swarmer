@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """5.4 suite (PLAN_54 E-6, K-008): the db JSON files end with a newline, db_text is the one serializer (the K-002 (a)
 repair writes through it), and a fresh install from source equals a fresh install from the bundle (TB = TF), en and
-it. python3 -I -B tests/test_k008.py. Exit 1 if a check fails."""
+it. 6.0 (K-002): the repair the README documents after an older swarmer.sh ran over a 6.0 project, its commands as they are
+written there, after the 5.0 and the 5.2 bundle: the tree equals the 6.0 tree. python3 -I -B tests/test_k008.py. Exit 1 if a
+check fails."""
 import hashlib
 import importlib
 import json
@@ -43,7 +45,7 @@ def manifest(folder: Path) -> dict:
             for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
 
 
-DECLARED_M = 5   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+DECLARED_M = 11   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
 SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
 
 
@@ -63,6 +65,46 @@ def declared_end(passed, failed, errors=0):
         failed += 1
     print(f"{passed}/{DECLARED_M} checks passed; FAIL {failed}, ERROR {errors}, SKIP {len(SKIPPED)}", flush=True)
     return 1 if failed or errors else 0
+
+
+# K-002: the commands of the README's repair, the 6.0 swarmer.sh being in the root of the project
+REPAIR = {"en": ("bash swarmer.sh update", "bash swarmer/swarmer.sh check", "rm swarmer.sh"),
+          "it": ("bash swarmer.sh aggiorna", "bash sciame/sciame.sh controlla", "rm swarmer.sh")}
+
+
+def bundle_of(version: str, base: Path) -> "Path | None":
+    """The swarmer.sh of an older release: a fixture, or a tag of this repository; None where there is neither."""
+    p = HERE / "fixtures" / f"swarmer-{version}.sh"
+    if p.is_file():
+        return p
+    if not (SOURCE / ".git").exists() or shutil.which("git") is None:
+        return None
+    q = subprocess.run(["git", "-C", str(SOURCE), "show", f"v{version}.0:swarmer.sh"], stdout=subprocess.PIPE,
+                       stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+    out = base / f"swarmer-{version}.sh"
+    if q.returncode == 0:
+        out.write_bytes(q.stdout)
+    return out if q.returncode == 0 else None
+
+
+def repair(base: Path, version: str, old_sh: Path, lang: str):
+    root = base / f"k002-{version}-{lang}"
+    root.mkdir()
+
+    def sh(line):
+        return subprocess.run(["bash", "-c", line], cwd=root, env=env(base), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=240)
+    first = sh(f"bash '{SOURCE / 'swarmer.sh'}' install --language {lang} --targets claude,codex")
+    want = manifest(root)
+    old = sh(f"bash '{old_sh}' update")   # it exits 1 after it wrote: the accident
+    hurt = manifest(root) != want
+    shutil.copy(SOURCE / "swarmer.sh", root / "swarmer.sh")
+    runs = [sh(line) for line in REPAIR[lang]]
+    got = manifest(root)
+    diff = sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))
+    return (first.returncode == 0 and hurt and all(x.returncode == 0 for x in runs) and not diff,
+            f"rc {first.returncode}, old {old.returncode} hurt {hurt}, {[x.returncode for x in runs]}, differ {diff[:6]} "
+            f"{runs[0].stdout.decode('utf-8', 'replace')[-300:]}")
 
 
 def main():
@@ -103,6 +145,21 @@ def main():
                 skip(f"E-6.[{lang}].tbtf", f"{sh} absent (an installation): install from the bundle not checked")
                 continue
             check("E-6", f"[{lang}] install from source == install from the bundle (TB = TF)", tbtf)
+        for version in ("5.0", "5.2"):
+            old_sh = bundle_of(version, base) if (SOURCE / "swarmer.sh").is_file() else None
+            for lang in ("en", "it"):
+                if old_sh is None:
+                    skip(f"K-002.{version}.{lang}", f"no swarmer.sh of {version} here (a fixture or a tag of the repository)")
+                    continue
+                check("K-002", f"[{lang}] the documented repair after the {version} swarmer.sh: the tree is the 6.0 tree",
+                      lambda version=version, lang=lang, old_sh=old_sh: repair(base, version, old_sh, lang))
+        for lang, name in (("en", "README.md"), ("it", "README.it.md")):
+            text = (SOURCE / name).read_text(encoding="utf-8") if (SOURCE / name).is_file() else ""
+            if REPAIR[lang][0] + "\n" + REPAIR[lang][1] not in text:
+                skip(f"K-002.text.{lang}", f"{name} without the repair (an installation, or a tree before the merge)")
+                continue
+            check("K-002", f"{name} documents exactly the commands run here", lambda lang=lang, text=text: (
+                "\n".join(REPAIR[lang]) + "\n```" in text, ""))
     failed = [r for r in results if not r[2]]
     print(f"\nfailing rows: {', '.join(sorted({r[0] for r in failed})) or 'none'}")
     sys.exit(declared_end(len(results) - len(failed), len(failed)))

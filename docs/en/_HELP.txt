@@ -2,8 +2,13 @@
 COMMANDS (bash swarmer/swarmer.sh <command>)
   install [--language L] [--instructions] [--force] [--folder DIR] [--local DIR] [--project-managed]
           [--targets claude,codex,antigravity,gemini,agents|auto]
-  update                       like install, with the files of this swarmer.sh; files modified in the project stay,
-                               the new version goes alongside them with the .new suffix
+  update [--dry-run]           like install, with the files of this swarmer.sh; files modified in the project stay,
+                               the new version goes alongside them with the .new suffix; from 5.x it moves the
+                               project to the English ids of 6.0 and saves a restore point; --dry-run runs the
+                               checks, prints the plan and writes nothing
+  restore [--dry-run] [--yes]  undoes the move to 6.0 from its restore point; refuses if its files changed since
+                               (after an update that did not finish it saves them first, and goes on);
+                               --yes puts back also programs of swarmer the project had changed before 6.0
   single | fan-out | classic | jury | light-jury | full | plenary | expert | auto  "request"
       [--profile P] [--roles a,b] [--language L] [--from-file FILE] [--model M] [--print] [--show]
       [--cli claude|codex|agy|gemini] [-- options of the tool]
@@ -16,7 +21,7 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
                                (.codex/agents), antigravity (.agents/agents), gemini (.gemini/agents), agents
                                (AGENTS.md and .agents/skills, the open standard); without arguments it shows them
   check | regenerate [--targets …] | remove | instructions [--remove] | tests [--strict]
-  models [role=model …]        the model of a role, of a core, or of all (--all=model)
+  models [role=model …]        the model of a role, of a core, or of all (--all=model); a 5.x id is accepted, with a note
   requests                     the missing skills that have reached the creation threshold
   count FOLDER ROUND           the tally of a jury
   approve FILE.json            adds an approved professional: database, agents, skills and swarmer.sh
@@ -40,7 +45,7 @@ COMMANDS (bash swarmer/swarmer.sh <command>)
                                (docs/en/OWNER.md): the setup plan and its one root step, the daily launch, the
                                import as one commit of yours, the approval of a record at your terminal
 
-The brief assembler (5.6) is not a swarmer.sh command: python3 -I -B swarmer/engine/ecc_core/assemble.py
+The brief assembler is not a swarmer.sh command: python3 -I -B swarmer/engine/ecc_core/assemble.py
   lock|verify-brief|check-launch|verify …, before G0 for lock; see PIPELINE.md §«ASSEMBLY».
 
 Abbreviated options are not accepted: write them in full. The Italian names of the commands and options

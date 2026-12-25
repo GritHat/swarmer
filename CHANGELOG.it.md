@@ -2,6 +2,118 @@
 
 *[English](CHANGELOG.md)*
 
+## 6.0.0
+
+Le sigle inglesi. 99 ruoli e 7 nuclei hanno una sigla inglese in ogni lingua dell'installazione (`arbitro` → `arbiter`), e `aggiorna` ci porta il
+progetto con un piano, l'elenco di ciò che lo ferma e una via del ritorno. incroci passa alla 1.3; swarmer-ecc resta 1.0.1
+(cambiano un messaggio e due frasi della sua pagina) e swarmer-propolis 1.0 (cambiano solo i suoi test, che leggono le due generazioni di sigle).
+
+### Cambiamenti incompatibili
+- **Gli agenti cambiano nome**: `sciame-arbitro` ora è `sciame-arbiter`, e così via. Le sigle precedenti valgono ancora dove le scrivi (`--ruoli`,
+  `modelli`, `--responsabile`, l'avvio, `traduci`), con una nota; ciò che fuori da swarmer nomina un file d'agente lo devi cambiare tu.
+- **Una convocazione nata sulla 6.0 non si continua sulla 5.x**: il suo manifesto ha `"sigle": 2` (`"ids": 2` in inglese), che le versioni dalla
+  5.4 alla 5.6 rifiutano. Una convocazione più vecchia tiene i nomi delle cartelle, le regole e i cancelli, qualunque motore la continui.
+- **Uno `swarmer.sh` più vecchio non si esegue su un progetto 6.0.** Su una 6.0 finita l'`aggiorna` delle versioni dalla 5.4 alla 5.6 rifiuta e non
+  scrive nulla; su un `aggiorna` o un `ripristina` della 6.0 non finito può proseguire (vedi i limiti dichiarati). Per le versioni dalla 5.0 alla
+  5.3 vedi la riparazione più sotto.
+- `incroci decidi --autore arbitro` scrive `BY arbiter`, quindi lo stesso comando dà un record con un'altra sigla rispetto alla 1.2. Nessun record
+  viene riscritto.
+
+### Novità
+- **La migrazione** (`engine/migrate.py`): `aggiorna --prova` fa ogni controllo e stampa il piano; `aggiorna` prova tutto il cambiamento in una copia privata,
+  salva il punto di ripristino `<cartella dello sciame>.before-6.0/` e scrive un giornale; `ripristina` restituisce il progetto byte per byte. Si ferma,
+  prima di scrivere, davanti a un incarico in sospeso che nomina un agente della 5.x, a un tuo file o una tua scheda che una sigla rinominata catturerebbe, a un collegamento
+  simbolico su un percorso che swarmer scrive, a una cartella non scrivibile, alla posta in uscita dell'agente, o a una migrazione precedente non finita. I
+  collegamenti tuoi nelle cartelle di agenti e skill sono elencati e lasciati come sono. Se il sistema la ferma a metà (disco pieno), stampa il
+  `ripristina` da eseguire: fino alla fine quel comando è un secondo script, `<cartella dello sciame>/MIGRATION_6.0.swarmer.sh`. Ciò che nel frattempo hai
+  scritto in un file che `ripristina` rimette com'era è salvato prima in `<cartella dello sciame>.saved-6.0/`, e nominato: non mettere quella cartella sotto git.
+- **Ciò che `aggiorna` stampa per un incarico in sospeso è tra virgolette per la shell**, anche con uno spazio o un altro segno in un percorso; i limiti
+  dichiarati dicono quando è rifiutato.
+  Dove nessun comando potrebbe funzionare (il manifesto della convocazione è danneggiato, o un nome nel riferimento ha uno spazio) dice di consegnare
+  l'incarico o di chiudere la sua convocazione, e la nomina.
+- **Un `config.json` che non è JSON** ferma `aggiorna` con un messaggio che nomina il file; prima era un errore di Python senza il nome.
+- **Un blocco solo per progetto**: installa, aggiorna, ripristina, rigenera e gli altri comandi che scrivono gli agenti non girano mai insieme.
+- **Le regole 4 dei cancelli**, solo per le convocazioni nate sulla 6.0: un collegamento assoluto dentro la convocazione è legato al suo percorso interno,
+  quindi una copia si verifica dopo un cambio di base. Contengono le regole 3.
+- **La riga dell'agente**: un cancello rifiuta un brief la cui riga Agente dà un nome nudo (`Planner`) invece di quello completo (`sciame-planner`).
+- **Il blocco dell'assemblatore legge l'archivio del proprietario**: una fonte ammessa da un record che hai approvato con `owner approve` è servita; ogni altra è
+  trattenuta, con il motivo. `build` lo chiede di nuovo, quindi un'ammissione scritta a mano in ASSEMBLY_LOCK.json non è servita.
+- **incroci 1.3**: legge le due generazioni di sigle, un nodo per ruolo; richiede swarmer 6.0.
+
+### Cambiato, dichiarato
+- `incroci mostra` di una sigla sconosciuta non scrive nulla. La vista del grafo si ricava di nuovo una volta dopo l'aggiornamento.
+- Una verifica su una convocazione fuori dalla cartella di stato non registra nulla: lo dice una riga (B4c dei limiti dichiarati della 5.6).
+- `aggiorna` non riscrive un file che ha già gli stessi byte: un secondo aggiornamento scrive 0 file.
+- Se uno `swarmer.sh` più vecchio ha lasciato un ruolo due volte nel database, resta la voce della 6.0; un testo del progetto nell'altra è conservato in
+  `db/dropped_entries.json`, e l'aggiornamento lo nomina.
+- Il preambolo di ogni agente dice `creative-2` dove diceva `creativo-2`.
+- La CI scarica la storia e i tag, quindi lì girano i controlli sulle vere versioni precedenti.
+
+### Limiti dichiarati
+- Il cancello legge la riga Agente di un brief; non vede quale agente lo strumento lancia poi, e un brief senza quella riga passa.
+- La 5.6 non rifiuta una giuria in inglese nata sulla 6.0 (`jury.json` con `"ids": 2`): il suo `jury count` la conta, con gli stessi byte della
+  6.0. Finiscila sulla 6.0. Su un progetto 6.0 il `gate` e il `jury count` della 5.6 scrivono anche i propri record su ciò che è nato sulla 5.x,
+  come fanno in un progetto 5.6.
+- Una copia del progetto fatta di collegamenti fisici (`cp -al`, certe istantanee) fa rifiutare `ripristina`, con 0 file scritti: togli quella
+  copia, poi rilancia lo stesso comando.
+- Solo l'uid del proprietario serve le fonti ammesse, con Python 3.10 o successivo; all'uid dell'agente sono trattenute.
+- I comandi di convocazioni, giurie ed estensioni non si fermano mentre un `aggiorna` o un `ripristina` non è finito: esegui il comando stampato prima di
+  ogni altro. Una convocazione fatta in quello stato può essere da rifare. Un'interruzione di corrente durante le scritture non è provata.
+- Un punto di ripristino senza il suo giornale, fatto da un altro progetto, è accettato e poi tolto quando tutto ciò che contiene è identico in questo;
+  uno diverso è rifiutato.
+- Il punto di ripristino trova i danni, non è un'autenticazione: chi può scrivere sia quello sia il giornale li può falsificare.
+- L'`aggiorna` delle versioni dalla 5.4 alla 5.6 su una migrazione non finita può essere accettato: il progetto è allora un misto delle due, e il punto di
+  ripristino prende il nome `<cartella dello sciame>.before-6.0.retired-<ora>/`, con il giornale dentro. Esegui prima il `ripristina` stampato. Per tornare
+  indietro dopo, rinomina la cartella `<cartella dello sciame>.before-6.0`, sposta `MIGRATION_6.0.json` da lì alla cartella dello sciame ed esegui
+  `ripristina` con lo `swarmer.sh` della 6.0.
+- Il motore delle versioni dalla 5.4 alla 5.6, eseguito a mano dal proprio albero sorgente (`engine/swarmer.py --swarm …`), non rifiuta tutto: il suo
+  `remove` toglie un'installazione 6.0. Il loro `swarmer.sh` non ci arriva.
+- Un tuo collegamento il cui nome comincia come quelli degli agenti di swarmer (`swarmer-`, `sciame-`, il tuo prefisso) ferma l'aggiornamento, anche quando
+  nessun ruolo ha quel nome.
+- Un tuo file d'agente con una sigla della 5.x sotto l'altro prefisso (`swarmer-logico.md`) accanto all'agente generato di quel ruolo non diventa una
+  sostituzione: dopo il cambio di nome stampato l'aggiornamento chiede un altro nome, per esempio `logician-local`. Il tuo testo resta.
+- Solo un sì chiaro alla domanda di un incarico in sospeso lo sblocca: l'opzione scelta è «sì», «si», «yes» o «y» e nessun'altra parola. Ogni altra
+  risposta continua a fermare l'aggiornamento, anche un sì con altre parole («sì, aggiorna», «(y) aggiorna»): in quel caso esegui il comando stampato
+  così com'è. Una tale risposta ritira un sì precedente solo con `--supersedes <sigla del sì>`. La regola è in `docs/it/README.md`.
+- L'etichetta davanti a un sì è una lettera dalla a alla z: `(è) sì` resta in sospeso.
+- Quando il nome della cartella dello sciame comincia con un trattino, i comandi stampati non partono, compreso il `ripristina` dopo un'interruzione:
+  metti `./` davanti alla cartella (`bash './-my swarm/swarmer.sh' …`). Per `aggiorna` e `ripristina`, un nome senza spazi vuole anche
+  l'opzione: `bash swarmer.sh aggiorna --cartella ./-dash`; per tornare indietro, lo script stampato, con `./` davanti, poi `ripristina --cartella ./-dash`.
+- Un `close-branch` stampato può essere rifiutato, se il manifesto della convocazione ha un campo sbagliato, o se il suo cancello G3 o G5 è danneggiato
+  o non regge più: consegna l'incarico, o registra con `crossroads decide` un sì che lo nomina.
+- Un `close-branch` stampato che riesce può aprire un incarico nuovo, per l'arbitro che chiude il ramo: a sua volta ferma l'`aggiorna` successivo, che ne
+  stampa il `crossroads decide`. Per lasciare andare un incarico vecchio senza chiuderne il ramo, usa `crossroads decide`.
+- Un `crossroads decide` stampato è rifiutato con «AUTHORITY user è rifiutata per questo uid» quando questo computer è stato predisposto per il canale del
+  proprietario e tu ora non hai una cartella del proprietario: hai eseguito `owner uninstall`, o il setup l'ha fatto un altro utente del computer. Non viene
+  scritto nulla: riesegui lo stesso comando con ` --authority recommendation` in fondo, poi `aggiorna`.
+- Il `crossroads decide` stampato si esegue nella cartella del progetto, anche dopo `aggiorna` con `-C <progetto>` da un'altra cartella.
+- Dopo un aggiornamento finito, un `aggiorna` successivo con un'altra 6.0, o `destinazioni --aggiungi`, `estensioni --aggiungi`, `lingua`, `modelli` o
+  `importa-schede`, fa rifiutare `ripristina`, 0 file scritti. Conserva lo `swarmer.sh` della 6.0.0: il suo `aggiorna`, poi `ripristina`, torna indietro da un'altra 6.0; per gli altri
+  comandi la via è in `docs/it/README.md`. Nel punto di ripristino un nome che comincia con un punto ha `dot` davanti (`.swarmer` è `dot.swarmer`), e
+  `SKILL.md`, `CLAUDE.md`, `AGENTS.md` e `GEMINI.md` hanno `.bak` in fondo: cerca quei nomi prima di togliere un file.
+- Una convocazione i cui cancelli seguono le regole 1 lascia passare i suoi incarichi quando il suo G5 regge, anche se la sua chiusura dice «non chiuso».
+- Ciò che scrivi in un file nell'istante fra l'ultimo sguardo di `aggiorna` o `ripristina` e la sua scrittura non è visto.
+- Un file danneggiato può far finire `aggiorna` o `ripristina` con un traceback di Python invece di un messaggio, e nessun file va perso: un `config.json`
+  con un valore del tipo sbagliato (`"local": 3`, `"models": []`), uno non UTF-8, o un `config.json` o `MANIFEST.json` con migliaia di livelli annidati.
+  Ripara quel file, o rimettilo com'era, poi riesegui il comando.
+- Un `close-branch` stampato è rifiutato anche per la cartella di un ramo fatta a mano che la convocazione non ha mai selezionato: usa `crossroads decide`.
+- Nessun comando torna dalla 5.6.1 alla 5.2: `ripristina` torna alla versione 5.x che `aggiorna` ha trovato.
+- Verificato solo su Linux. La via del ritorno è stata provata dopo un'interruzione a ogni scrittura fatta mentre il giornale dice `started`, su un progetto
+  inglese con la destinazione claude e Python 3.14; alle altre scritture, e in italiano, dopo un campione di interruzioni. Sulle altre destinazioni è
+  stata provata solo senza interruzioni, e sugli altri Python solo dalle batterie di test. L'elenco degli agenti che uno strumento
+  mostra dopo l'aggiornamento non è stato guardato in uno strumento vero.
+
+### Se uno swarmer.sh precedente è passato su un progetto 6.0
+Uno swarmer.sh dalla 5.0 alla 5.3 non conosce la 6.0: il suo `aggiorna` si ferma a metà e lascia le sigle di entrambe (su una
+6.0 finita, dalla 5.4 alla 5.6 rifiuta e non scrive).
+Non usare `ripristina` per questo. Metti lo swarmer.sh della 6.0 nella radice del progetto ed esegui, da lì:
+```
+bash swarmer.sh aggiorna
+bash sciame/sciame.sh controlla
+rm swarmer.sh
+```
+Il progetto torna come la 6.0 lo aveva lasciato; schede, record e convocazioni non sono toccati, e `ripristina` funziona come prima.
+
 ## 5.6.1
 
 Solo test e CI: il motore, le estensioni e gli agenti installati sono quelli della 5.6.0.

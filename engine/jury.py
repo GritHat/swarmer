@@ -12,9 +12,10 @@ retouched outcome are an error. It launches no agent.
 
 Identifiers (5.4, the reader): the juror roles of the root file, the rapporteur, the clerk, the recusals and the
 RELEVANT/PROXY lines are compared by their canonical id (resolver.canon), never rewritten: the files and the outcome keep
-the ids as written. A `giuria.json` carrying the marker key of the identifier generation 2 (`ids`, Italian `sigle`) is
-refused before any write; every other unknown key of a `giuria.json` is kept as the 4.0 keeps it. A `jury.json` reads
-the marker through resolver.ids_marker (absent or 2).
+the ids as written. The marker of the ids generation (6.0: `ids` in jury.json, `sigle` in giuria.json) is read through
+resolver.ids_marker: absent is 1, an unknown value is refused before any write. The coordinator writes it with the root
+file; the roles compare the same with or without it. Every other unknown key of a `giuria.json` is kept as the 4.0 keeps
+it.
 
 Dialects (C.5): a jury with `jury.json` is English (round_<r>/, PROPOSAL.md, VOTE_<role>.md, SEALS.md,
 OUTCOME_round_<r>.json …); a jury with the 4.0 root file keeps the 4.0 names (compat.JURY_FILES). The outcome is computed in canonical form
@@ -57,9 +58,6 @@ LEXICON = 5
 W = C.LINE_WORDS
 PROPOSAL_WORDS = ("OPTION", "OPTIONS", "OPERATIVE", "DEPENDS", "INCOMPATIBLE", "TEST", "TEST-OUTCOME")
 VOTE_WORDS = ("VOTE", "REVISION", "CONDITION", "CLASS", "CHANGE", "PREFER")
-# 5.4 (R-6, ACT D3 of jury-english-ids): a giuria.json refuses only the marker key of the identifier generation 2, in
-# either spelling (`ids`, Italian `sigle`); any other unknown key is kept as the 4.0 keeps it (E9)
-GIURIA_MARKER_KEYS = (RS.MARKER_KEY, "sigle")
 
 
 class Error(C.Error):
@@ -251,21 +249,15 @@ class Jury:
             raise Error(f"{p.name} is not json: {x}")
         if not isinstance(raw, dict):
             raise Error(f"{p.name}: an object is needed")
-        if self.lang == "it":   # R-6: the marker key only, before anything is read or written
-            marked = [k for k in GIURIA_MARKER_KEYS if k in raw]
-            if marked:
-                raise Error(msg("jury_marker_giuria", "{file}: the key «{marker}» marks a container of the identifier "
-                                "generation 2, which this swarmer does not read in a {file}; nothing was written",
-                                file=p.name, marker="», «".join(marked)))
-        else:
-            try:
-                RS.ids_marker(raw, p.name)
-            except RS.MarkerError as x:
-                raise Error(str(x))
-            raw = {k: v for k, v in raw.items() if k != RS.MARKER_KEY}
         # a giuria.json keeps the keys the 4.0 accepted; jury.json exists only from 5.0 and is strict
         self.unknown = [] if self.lang == "it" else None
         self.g = C.to_canonical(raw, C.JURY_SCHEMA, p.name, self.unknown)
+        # 6.0 (N-1): the ids generation of the jury, «ids» in jury.json and «sigle» in giuria.json; without the key, 1.
+        # The coordinator writes it (JURY.md); an unknown value is refused before anything is written.
+        try:
+            self.ids = RS.ids_marker(self.g, p.name)
+        except RS.MarkerError as x:
+            raise Error(str(x))
         self.sha = sha(data)
         # the lexicon of the whole jury and of every round, from the root file sealed before round 0 (C.5)
         lx = self.g.get("lexicon")
@@ -293,7 +285,9 @@ def limit(g):
 
 def known_roles() -> set[str]:
     """The roles of the swarm: the agents <prefix>-<id> of both prefixes. The same id with two different bodies is an
-    error: a juror must have a single definition."""
+    error: a juror must have a single definition. A file without the GENERATED note is the project's own and may still
+    have the 5.x name of a role (K1): it is read as that role, so beside the generated agent it is the same error."""
+    import paths as S   # lazy: only a count and `requests` need it
     dirs = agents_dirs()
     if not dirs or not all(d.is_dir() for d, _e in dirs):
         raise Error(f"{agents_dir()} is missing")
@@ -303,11 +297,12 @@ def known_roles() -> set[str]:
         for pre in C.AGENT_PREFIXES:
             for p in d.glob(f"{pre}-*{ext}"):
                 rid = p.stem[len(pre) + 1:]
+                rid = rid if S.is_generated(p) else _role_id(rid)
                 body = _body(p)
-                if rid in out and out[rid] != body:
+                if rid in out and out[rid][1] != body:
                     raise Error(msg("jury_ambiguous_role", "role «{role}» has two different agents: {a} and {b}",
-                                    role=rid, a=f"{C.AGENT_PREFIXES[0]}-{rid}", b=f"{C.AGENT_PREFIXES[1]}-{rid}"))
-                out[rid] = body
+                                    role=rid, a=out[rid][0], b=p.stem))
+                out[rid] = (p.stem, body)
         ids |= set(out)
     return ids
 
@@ -958,7 +953,7 @@ CLOSED_ROW = re.compile(r"^- `([a-z0-9-]+)`: (" + "|".join(C.REGISTER_WORDS["cre
 
 
 def normalize_requester(who: str, known: set) -> str:
-    c = C.normalize_requester(who)
+    c = _role_id(C.normalize_requester(who))   # 6.0: a row written on 5.x names its requester by the former id
     if c == "coordinator" or c in known:
         return c
     if c.startswith("provisional:") and ROLE_RE.match(c[len("provisional:"):]):
@@ -972,7 +967,7 @@ def _plenary_name(conv: str) -> bool:
 
 def requests(register, root_dir=None):
     root_dir = Path(root_dir) if root_dir else root()
-    known = known_roles()
+    known = {_role_id(k) for k in known_roles()}
     lines = Path(register).read_text(encoding="utf-8").splitlines()
     created, merged = set(), {}
     for line in lines:

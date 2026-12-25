@@ -1,6 +1,6 @@
-# swarmer-crossroads 1.0: the decisions of the project as a graph, and the way back
+# swarmer-crossroads 1.3: the decisions of the project as a graph, and the way back
 
-crossroads is an extension of swarmer (5.2 or later). It records the decisions of the user, of the swarm (triage,
+crossroads is an extension of swarmer (6.0 or later). It records the decisions of the user, of the swarm (triage,
 selection) and of the juries as a navigable graph, with their discarded options and reasons, rationale, impact,
 evidence and dependencies. It ties each decision to the commits that realize it, one concern per commit. When the
 project is stuck, it finds the upstream decision D, gives its brief in bounded pages and plans its reversal on a new
@@ -26,7 +26,8 @@ store `.swarmer/crossroads/` stays, because it is the project's.
 
 ## The commands
 `bash swarmer/swarmer.sh crossroads <command>` (Italian `incroci`). Exit codes: 0 ok, 1 error or blocking issue,
-2 findings, stale plan or dry run. The commands that read the view derive it again first when it is missing or stale.
+2 findings, stale plan or dry run. The commands that read the view derive it again first when it is missing or stale;
+`show` of an unknown id writes nothing.
 
 | command | Italian | does |
 |---|---|---|
@@ -108,6 +109,12 @@ one: it cannot supersede an approved record (AUTHORITY, «not applied»). `decid
 `--admits "<row id>…"` and `--recovery "<sha256>…"` (1.2, K-057) add the lines `ADMITS` and `RECOVERY`, sorted and
 distinct, with `--authority owner` only: swarmer's checks read them on the owner store's copy. A record holding a NUL
 is INVALID-RECORD. Records written by 1.1 read as before; nothing is rewritten.
+
+## Role ids (1.3, swarmer >=6.0)
+The view names a role by the id of swarmer's database, English since 6.0: a convening, a jury or a record that says
+`arbitro` and one that says `arbiter` give one node, `who:arbiter`. `decide` and `note` write that id for `--by`, for the
+`who:` references of `--evidence` and for `--authority delegated:who:<role>`; a 5.x id you type is accepted, with a note.
+So the same command typed with `--by arbitro` gives another record id than 1.2 gave. Existing records are never rewritten.
 
 ## Limits
 - **Merges:** a merge in the range is a stop (NONLINEAR). Merge commits are skipped by the commit scan; a hunk resolved

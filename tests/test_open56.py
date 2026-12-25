@@ -1013,7 +1013,7 @@ def pathguard_blocks(tree):
 
 
 def t_o92b(base):
-    """O9-2b (control): the self-protection stays in 5.6: the `pathguard 1` blocks of assemble.py and checks.py are
+    """O9-2b (control): the self-protection stays, in 5.6 and in 6.0: the `pathguard 1` blocks of assemble.py and checks.py are
     byte-equal to v5.5.0's (tests/fixtures/r56/pathguard_550.json)."""
     fx = FIX / "pathguard_550.json"
     if not fx.is_file():

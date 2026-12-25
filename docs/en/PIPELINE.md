@@ -1,6 +1,6 @@
 # Swarm convenings: eight strategies
 
-**Status.** Version 5.4 (swarmer) adds the cost items of cost-policy-design as requirements, not as proven savings: the fast lane, the criteria snapshot, the cost lines of a replay round and the revision after its counterchecks (§«The fast lane, the criteria snapshot and the cost lines»). Version 5.3: the rules 3 of the gates, which read the order of f4 from the seals, and the
+**Status.** Version 6.0: English ids for every role and core, and the rules 4 of the gates (§«What changes»). Version 5.4 (swarmer) adds the cost items of cost-policy-design as requirements, not as proven savings: the fast lane, the criteria snapshot, the cost lines of a replay round and the revision after its counterchecks (§«The fast lane, the criteria snapshot and the cost lines»). Version 5.3: the rules 3 of the gates, which read the order of f4 from the seals, and the
 rounds of a branch and of the closure (§«The rules of the gates», §«Branches, workspaces and the closure»); the
 sentinels of f2, f3 and f4 briefed by the engine (§«The sentinel»), one registry of the K# of a convening, and a
 canary per arm of a race. Version 5.2:
@@ -349,28 +349,28 @@ When: the request asks for a competence that no professional or sub-professional
 
 | profile | for | f1, lane A | f1, lane B | f2, translates | f3, per H# | f4, per H# |
 |---|---|---|---|---|---|---|
-| `code` | writing or changing code | architetto, sviluppatore | creativo, rovesciatore | logico | sviluppatore (solution), tester (verification), avversario | avversario, debugger, tester |
-| `defect` | bugs, errors, anomalies | debugger, sviluppatore | rovesciatore | logico | debugger (cause), tester (test that fails first), avversario | avversario, debugger, prestazioni if it is slowness |
-| `architecture` | design of a system, technical choices | architetto, requisiti | creativo, rovesciatore | logico | architetto (solution), sicurezza, ottimizzazione, avversario | avversario, prestazioni, economista |
-| `test` | mathematics, logic, correctness | formalista, matematico | rovesciatore | logico | formalista (proof), logico (reread), avversario | avversario |
-| `data` | analysis, statistics, measurements, experiments | statistico, metrologo | creativo, rovesciatore | logico | dati (solution), metrologo (plan), statistico, avversario | avversario, debugger, statistico |
-| `ai` | models, prompts, agents, training | llm, ml | creativo, rovesciatore | logico | llm or ml (solution), metrologo, sicurezza, avversario | avversario, statistico, debugger |
-| `research` | state of the art, comparisons | ricercatore, esperto-dominio | creativo, machine-intelligence | logico | ricercatore (synthesis), fonti, avversario | fonti, avversario |
-| `writing` | texts, documents, letters | redattore, esperto-dominio | creativo, rovesciatore | requisiti | redattore (text), lettore, fonti, avversario | lettore, fonti |
-| `study` | explaining, learning, revising | didatta, esperto-dominio | creativo, visualizzatore | redattore | didatta (explanation), visualizzatore, lettore | lettore, avversario |
-| `decision` | choosing among options, purchases, investments | requisiti, economista | rovesciatore, creativo | logico | economista (comparison), normativo, pianificatore, avversario | avversario, statistico |
-| `plan` | projects, organization, calendars | pianificatore, requisiti | rovesciatore | logico | pianificatore (plan), economista, avversario | avversario |
-| `security` | risks, privacy, permissions | sicurezza, infrastruttura | rovesciatore, creativo | logico | sicurezza (countermeasures), normativo, avversario | avversario, debugger |
-| `device` | hardware, firmware, tablets, protocols | embedded, infrastruttura | creativo, rovesciatore | logico | embedded (procedure), sicurezza, metrologo, avversario | avversario, debugger, metrologo |
-| `interface` | UX, panels, flows, interface copy | interfacce, requisiti | creativo, rovesciatore | logico | interfacce (proposal), lettore, redattore, avversario | lettore, avversario |
-| `perception` | detecting, segmenting and recognizing from images and point clouds | visione, nuvole-punti | creativo, rovesciatore | logico | visione (solution), validazione, metrologo, avversario | avversario, debugger, validazione, statistico |
-| `motion` | scenes that change with motion: moving objects, changes, events | scene-dinamiche, slam | creativo, rovesciatore | logico | scene-dinamiche (solution), validazione, tracciamento, metrologo, avversario | avversario, debugger, validazione, statistico |
-| `estimation` | state estimators, Kalman filters, measurement fusion | kalman, fusione | rovesciatore, creativo | logico | kalman (solution), matematico, metrologo, avversario | avversario, debugger, statistico |
-| `tracking` | following multiple objects over time: association, identity, prediction | tracciamento, kalman | creativo, rovesciatore | logico | tracciamento (solution), validazione, metrologo, avversario | avversario, debugger, statistico |
-| `localization` | ego-motion, odometry, SLAM, maps | slam, kalman | creativo, rovesciatore | logico | slam (solution), fusione, metrologo, avversario | avversario, debugger, statistico |
-| `sensors` | selection, mounting, synchronization and calibration of LiDAR, cameras, radar, inertial units | lidar, sensori | rovesciatore, creativo | logico | lidar (solution), fusione, metrologo, avversario | avversario, debugger, metrologo |
-| `latency` | real-time perception: latency, stream synchronization, onboard computation | tempo-reale, prestazioni | creativo, rovesciatore | logico | tempo-reale (solution), ottimizzazione, metrologo, avversario | avversario, debugger, prestazioni |
-| `general` | everything else | logico, machine-intelligence | creativo, rovesciatore | formalista | as the case requires, metrologo, logico (proof), avversario | avversario, debugger, statistico |
+| `code` | writing or changing code | architect, developer | creative, inverter | logician | developer (solution), tester (verification), adversary | adversary, debugger, tester |
+| `defect` | bugs, errors, anomalies | debugger, developer | inverter | logician | debugger (cause), tester (test that fails first), adversary | adversary, debugger, performance if it is slowness |
+| `architecture` | design of a system, technical choices | architect, requirements | creative, inverter | logician | architect (solution), security-analyst, optimization, adversary | adversary, performance, economic-analyst |
+| `test` | mathematics, logic, correctness | formalist, mathematical-analyst | inverter | logician | formalist (proof), logician (reread), adversary | adversary |
+| `data` | analysis, statistics, measurements, experiments | statistician, metrologist | creative, inverter | logician | data-engineer (solution), metrologist (plan), statistician, adversary | adversary, debugger, statistician |
+| `ai` | models, prompts, agents, training | llm, ml | creative, inverter | logician | llm or ml (solution), metrologist, security-analyst, adversary | adversary, statistician, debugger |
+| `research` | state of the art, comparisons | researcher, domain-expert | creative, machine-intelligence | logician | researcher (synthesis), sources, adversary | sources, adversary |
+| `writing` | texts, documents, letters | editor, domain-expert | creative, inverter | requirements | editor (text), critical-reader, sources, adversary | critical-reader, sources |
+| `study` | explaining, learning, revising | teacher, domain-expert | creative, information-designer | editor | teacher (explanation), information-designer, critical-reader | critical-reader, adversary |
+| `decision` | choosing among options, purchases, investments | requirements, economic-analyst | inverter, creative | logician | economic-analyst (comparison), regulatory, planner, adversary | adversary, statistician |
+| `plan` | projects, organization, calendars | planner, requirements | inverter | logician | planner (plan), economic-analyst, adversary | adversary |
+| `security` | risks, privacy, permissions | security-analyst, infrastructure | inverter, creative | logician | security-analyst (countermeasures), regulatory, adversary | adversary, debugger |
+| `device` | hardware, firmware, tablets, protocols | embedded, infrastructure | creative, inverter | logician | embedded (procedure), security-analyst, metrologist, adversary | adversary, debugger, metrologist |
+| `interface` | UX, panels, flows, interface copy | interaction, requirements | creative, inverter | logician | interaction (proposal), critical-reader, editor, adversary | critical-reader, adversary |
+| `perception` | detecting, segmenting and recognizing from images and point clouds | vision, point-clouds | creative, inverter | logician | vision (solution), perception-validation, metrologist, adversary | adversary, debugger, perception-validation, statistician |
+| `motion` | scenes that change with motion: moving objects, changes, events | dynamic-scenes, slam | creative, inverter | logician | dynamic-scenes (solution), perception-validation, object-tracking, metrologist, adversary | adversary, debugger, perception-validation, statistician |
+| `estimation` | state estimators, Kalman filters, measurement fusion | kalman, sensor-fusion | inverter, creative | logician | kalman (solution), mathematical-analyst, metrologist, adversary | adversary, debugger, statistician |
+| `tracking` | following multiple objects over time: association, identity, prediction | object-tracking, kalman | creative, inverter | logician | object-tracking (solution), perception-validation, metrologist, adversary | adversary, debugger, statistician |
+| `localization` | ego-motion, odometry, SLAM, maps | slam, kalman | creative, inverter | logician | slam (solution), sensor-fusion, metrologist, adversary | adversary, debugger, statistician |
+| `sensors` | selection, mounting, synchronization and calibration of LiDAR, cameras, radar, inertial units | lidar, perception-sensors | inverter, creative | logician | lidar (solution), sensor-fusion, metrologist, adversary | adversary, debugger, metrologist |
+| `latency` | real-time perception: latency, stream synchronization, onboard computation | real-time, performance | creative, inverter | logician | real-time (solution), optimization, metrologist, adversary | adversary, debugger, performance |
+| `general` | everything else | logician, machine-intelligence | creative, inverter | formalist | as the case requires, metrologist, logician (proof), adversary | adversary, debugger, statistician |
 
 In every profile:
 - in f2, the authors' signatures, the arbiter's triage and selection, the adversary's tournament;
@@ -455,13 +455,13 @@ approval makes the gate invalid. A gate is not approved because the files exist.
 | G5 | the arbiter's closure conditions and the four verifications of the foundational results. «Outcome: closed» needs at least one H# proven (Correctness proven or verified in the arbiter's verdict) and every branch with a G4 or an early closure (under the rules 2 a radical never funded too: closed as "not funded"); «Outcome: not closed» is approved as a recorded non-closure that names the open branches, and the convening stays not closed. Under the rules 2, also the sentinel (or «Declared missing: sentinel: <reason>») and the deciding test of every branch declared unresolved. Under the rules 3, also the sentinels of f3 and f4 where they were briefed (the same line declares one missing), whose folders the first G5 binds, and every K# of `CONTRADICTIONS.jsonl` named in the closure, resolved or open. After a recorded non-closure that holds, the next closure (`f5_2/CLOSURE.md`, …) has a G5 of its own (§«Branches, workspaces and the closure») |
 
 **The rules of the gates.** The conditions and the files a gate binds have a version, the `gate_rules` key of the
-manifest: a new convening is born with the rules 3, and a missing key means 1 (the convenings of 4.0 and of 5.0).
+manifest: a new convening is born with the rules 4, and a missing key means 1 (the convenings of 4.0 and of 5.0).
 The manifest's `version` is not a format version: it records the swarmer that prepared the convening (5.0 to 5.2
 wrote 5.0 there), and no engine reads it.
 Each gate records its rules and is always recomputed under them, so an approved gate never becomes invalid because
 the engine was upgraded. `gate C PHASE --rules 2` (or `--rules 3`) applies those rules to one new gate of an older
 convening. The rules 3 add to the rules 2 the order of f4 read from the seals (§«f4» above), the rounds (the G4 of
-a round opened by `repin` runs only under the rules 3, `--rules 3` in an older convening, and binds and counts only
+a round opened by `repin` runs only under the rules 3 or higher, `--rules 3` in an older convening, and binds and counts only
 the round's own files) and the chain to the contract: every gate checks G0 again, not only the gate just before it, so
 a contract or a file of `f0/` changed after G1 stops every later gate, and an amendment's gate checks the other gated
 amendments again; and the sentinels of f2, f3 and f4 (§«The sentinel») and the K# named in the closure (§«Dossiers and
@@ -472,6 +472,12 @@ rules 1 a valid G4 whose verdict has no Correctness line still counts as proven,
 does not, and the way out is to add the line and gate that G4 again with `--rules 2`. An amendment written without
 the line «Amends:» passes its gate under the rules 1, with a warning, so that the later gates of an older convening
 can be checked with `--rules 2`.
+
+**The rules 4 (6.0)** are the rules 3 with one change, how an absolute symbolic link is bound; what these documents say
+of the rules 3 holds for them too. A link whose target lies inside the convening is bound by its place in the
+convening, and is always checked against the file of the copy at hand. A link that leaves the convening is bound by
+the text of its target, as before, and is named «not relocatable». The gate records the folder of the convening at
+approval (`root`). Only a convening born on 6.0 has the rules 4: elsewhere `--rules 4` is refused.
 
 **What a gate binds.** Under the rules 1, the `.md` files of the phase, and the `.json` files of f3 and f4. Under the
 rules 2, every file of the phase, of any kind (code, raw outputs, archives), except `GATE_*`, `__pycache__`, `*.pyc`
@@ -574,7 +580,7 @@ field by field, with references to the branch's files. An empty field is written
 - **Fields on several lines.** A field may continue on the indented lines below it (a list, a table): it is not empty.
   Under the rules 2 a field left exactly as in the template is empty.
 - **Bound at G4.** The arbiter completes the dossier in f4, so G3 does not bind it and G4 does.
-- **Proven.** The arbiter's verdict, `f4/<H#>/09-arbitro/VERDICT.md`, carries the line «Correctness: proven»,
+- **Proven.** The arbiter's verdict, `f4/<H#>/09-arbiter/VERDICT.md`, carries the line «Correctness: proven»,
   «verified», «supported», «refuted» or «unresolved». For the gates, «proven» means proven or verified, and only the
   arbiter's line counts: under the rules 2 the line in another `VERDICT.md` of the branch refuses G4.
 
@@ -634,11 +640,11 @@ Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None 
 - **A new round of a branch.** `repin C H-00x` opens round 2 of the f4 of a branch on a revised pin (then 3, …), in
   `f4_2/<H#>/`: every brief of f4 again, the previous round among the inputs, and a dossier of its own,
   `f4_2/<H#>/<H#>.md`, from the card. No file of round 1, nor `f3/<H#>/<H#>.md`, nor a seal or a gate changes.
-  `gate C f4/H-00x` is then the G4 of the branch's latest round, `GATE_f4_2_<H#>.json`, under the rules 3: it binds
+  `gate C f4/H-00x` is then the G4 of the branch's latest round, `GATE_f4_2_<H#>.json`, under the rules 3 or higher: it binds
   and counts only the round's own files, and the branch's state (G5, `status`) is that of its latest round.
 - **The workspace.** A role keeps its scratch files, copies and corpora in a `work/` folder inside its own folder: the
   gates bind it as one entry, and its files are not read as the branch's own.
-- **The closure.** The arbiter's brief, `f5/01-arbitro/TASK.md`, names as its output `f5/CLOSURE.md`, the file G5
+- **The closure.** The arbiter's brief, `f5/01-arbiter/TASK.md`, names as its output `f5/CLOSURE.md`, the file G5
   reads. Its inputs are the contract with its gated amendments, the selection, the dossier, the revision and the verdict
   of every branch (or its early closure), the sentinels and the gates; the revision and the sentinels where they were
   briefed. It says what G5 checks of a non-closure and names the branches it checks it on: every funded branch not
@@ -714,7 +720,7 @@ Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None 
   - the minimal test, the threshold and the time;
   - the maximum test class;
   - the prohibitions and the recipient.
-- Provisional IDs carry the role's prefix (`creativo-2`); the final H#, F# and K# are assigned by the arbiter, the
+- Provisional IDs carry the role's prefix (`creative-2`); the final H#, F# and K# are assigned by the arbiter, the
   numbers of the K# from the convening's registry: `contradiction C FILE… --question TEXT` writes the next one, with the
   question and the files of its two sides, in `CONTRADICTIONS.jsonl`, which `status` lists; under the rules 3 G5 wants
   every K# of it named in the closure, and G4 warns on a K# cited and never allocated.
@@ -729,9 +735,11 @@ Version 5.4 carries four requirements of cost-policy-design (AMENDMENT_4). None 
 - `gate C X --verify` is a recheck of X itself: it replays the rules and the roles not delivered recorded in X's gate
   (an explicit `--rules` or `--not-delivered`, even empty, wins), it refuses when X's own files differ from its record,
   and it refuses a fingerprint of the record that contradicts the last seal of that file in `SEALS.jsonl` (a file with
-  no seal cannot be cross-checked). A gate fingerprint of a symbolic link holds the text of its target, so a convening
-  whose gated files hold an absolute link cannot be moved or copied elsewhere and still verify: the recheck names each
-  such entry «not relocatable».
+  no seal cannot be cross-checked). Under the rules 1 to 3 a gate fingerprint of a symbolic link holds the text of its
+  target, so a convening whose gated files hold an absolute link cannot be moved or copied elsewhere and still verify:
+  the recheck names each such entry «not relocatable». Under the rules 4 only a link that leaves the convening does this.
+- A convening copied elsewhere verifies only after a rebase: its .json and .jsonl files hold absolute paths, so replace
+  the old path of the folder with the new one in those at its top level. A plain copy does not verify, under any rules.
 - The arbiter's folder in two spellings is repaired with `merge-arbiter C H` (5.4's printed `mkdir -p … && mv -n …` line
   is gone): every check comes first, and a collision is refused with 0 files changed.
 - `criteria C --as-of T` (T an ISO time with its ±HH:MM offset) is a replay snapshot; `criteria C --check SNAPSHOT` names
@@ -756,7 +764,8 @@ brief. Findings are gate warnings; the exit code of the gate does not change. Wi
   certified` and runs nothing.
 - `--checks ""` prints `checks: rows not read`, and the gate's log line says the checks did not run (proposal 5).
 - An approved gate appends one chained line to `<state>/checks/FIRES.jsonl` and seals it; `seal` refuses files under
-  `<state>/checks/`. A failed log step prints one line `checks: not logged (<Word>)` and logs nothing (K-117).
+  `<state>/checks/`. A failed log step prints one line `checks: not logged (<Word>)` and logs nothing (K-117). A convening
+  outside the state folder logs no fire: one line `checks: not logged (Outside)`, 0 bytes written (6.0).
 - Python 3.10 or later: below it `gate --checks` is refused (rc 1, nothing written).
 - **The statement and its grammar (X-7):** H-049's statement is f3/H-049/H-049.md as AMENDMENT_26 restates it; every
   line `--checks` prints matches `checks.GRAMMAR` (fullmatch).
@@ -800,11 +809,28 @@ binds. A convening without `f0/ASSEMBLY_LOCK.json` gets 5.4's briefs byte for by
    a finding) rebuilds every pair and prints `verify: 0 findings`.
 - `engine/ecc_core/` must hold exactly what its MANIFEST.tsv lists: an extra file, or a pyc of an unlisted name, makes
   every convene command on a convening with a lock refuse before its first write.
-- **Admission in 5.6:** a class U source (an ECC pack) is served only when an owner record admits it, and the lock reads
-  no attestation of the owner channel: every owner-record admission is withheld, the reason printed after
-  `admission:`, and the pack is `refused`. A sealed contract or amendment (class L) is served as a pointer.
+- **Admission (6.0):** a class U source (an ECC pack) is served only when a user record that you approved with
+  `owner approve` cites a certificate that admits it. The lock asks the owner store, and so does every brief built from
+  the lock: an admission written by hand in `ASSEMBLY_LOCK.json`, or one whose record is no longer approved, is
+  superseded or has changed, is `refused`. The agent's uid has no owner store and Python below 3.10 cannot read it: there
+  everything is withheld, so a brief written by the agent has no admitted source. No option and no environment variable
+  names the store. A sealed contract or amendment (class L) is served as a pointer.
 
 ## What changes
+
+**The English ids (6.0).**
+- **The names.** Every role and every core has an English id, in every language: `arbitro` is `arbiter`, the core
+  `critico` is `critical`. 99 roles and 7 cores change; the others already had such a name.
+- **The 5.x ids** are still accepted when you type them (`roles=`, `--roles`, `--owner`, `--not-delivered`, `models`,
+  `translate`, `propose`), with a note that names the new one. They cannot name a new card.
+- **The key `ids`.** A convening or a jury born on 6.0 carries `"ids": 2` (`"sigle": 2` in an Italian one).
+- **Older convenings** keep their folders, their gates and their seals, and go on under 6.0. A new brief in one of them
+  still names the agent by its new name, the only one installed.
+- **No way back for new convenings.** swarmer 5.6 refuses a convening born on 6.0: finish it on 6.0.
+- **The rules 4 of the gates** (§«The rules of the gates»).
+- **The Agent line.** A gate refuses a brief whose Agent line is not `swarmer-<id>` of a known role, and prints the full
+  name. It cannot see which agent the tool launches.
+- **The update and the way back:** `README.md`, §«Updating».
 
 **The rules 3 of the gates (5.3).**
 - **The order of f4** is read from the seal times of `SEALS.jsonl`: the predictions before the counterchecks before
@@ -823,7 +849,7 @@ binds. A convening without `f0/ASSEMBLY_LOCK.json` gets 5.4's briefs byte for by
   G5 wants each named in the closure.
 - **Under every rule:** every f3 brief asks for the line «decides: yes|no» that G3 wants; the closure brief names the
   branches a non-closure must name; a race (and a mixed fan-out) has a canary per arm, checked by G1.
-- **Compatibility.** A new convening is born with the rules 3; every gate approved before keeps its rules. The rounds
+- **Compatibility.** A convening of 5.3 to 5.6 is born with the rules 3; every gate approved before keeps its rules. The rounds
   are read from the folders and the gate files, and the manifest keeps the keys of 5.2: an engine of 5.2 still loads
   a convening of 5.3, sees round 1 of each branch and `GATE_f5.json` alone, so it reports a convening closed again by
   a later closure as «not closed» and keeps `fund` and `close-branch` refused.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests of crossroads 1.2 (swarmer 5.6, lane L4b): the owner store channel (O-4, T9) and K-057's hunks (O-10).
+"""Tests of crossroads 1.2 (swarmer 5.6, lane L4b): the owner store channel (O-4, T9) and K-057's hunks (O-10), and of
+crossroads 1.3 (swarmer 6.0, lane LD; the x13- checks): containers of both ids generations, ids written canonically, SHOW.
 
 python3 -I -B tests/test_crossroads12.py   (stdlib only; no network, no model, no root; writes only in a temporary
 folder, removed at the end). The owner store is a fixture folder of this uid, set through owner.py's harness hooks
@@ -31,7 +32,7 @@ for _k in [k for k in os.environ if k.startswith(("SWARMER_", "SCIAME_"))]:
 import crossroads as X  # noqa: E402
 import extensions as E  # noqa: E402
 
-DECLARED_M = 14   # S6.4 (swarmer-56-fix3, U-56f57a002d6f): + o11-pin-one-byte (x11), + o4e-owner-base-alone
+DECLARED_M = 24   # 13 of 1.2 (S6.4) and the 11 x13- checks of 1.3
 T0 = "2026-12-19T08:00:00+01:00"
 RESULTS = []
 ENGINE_NAMES = ["backtrack.py", "crossroads.py", "hunksha.py", "owner.py"]   # checks.py's ENGINE_MANIFEST names
@@ -145,8 +146,8 @@ def body(authority="owner", extra=()):
 # ------------------------------------------------------------------------------------------------------------- checks
 def t_version(base):
     m = json.loads((EXT / "extension.json").read_text(encoding="utf-8"))
-    check("v12-version", m.get("version") == "1.2" and X.VERSION == "1.2", f"extension.json {m.get('version')}, "
-          f"crossroads.VERSION {X.VERSION}")
+    check("x13-version", m.get("version") == "1.3" and X.VERSION == "1.3" and m["requires"]["swarmer"] == ">=6.0",
+          f"extension.json {m.get('version')}, crossroads.VERSION {X.VERSION}, requires {m['requires']}")
 
 
 def t_owner_accepts(base):
@@ -414,6 +415,220 @@ def t_owner_base_alone(base):
           f"owner_dir() {got!r}; owner_refuses without the folder {no_folder}, with it {with_folder}")
 
 
+# ------------------------------------------------------------------------------------------------- 1.3 (swarmer 6.0)
+def tree(root):
+    """{path: bytes, link text or None (a folder)} of every entry under root"""
+    return {p.relative_to(root).as_posix(): os.readlink(p) if p.is_symlink() else p.read_bytes() if p.is_file() else None
+            for p in sorted(Path(root).rglob("*"))}
+
+
+def no_owner(base):
+    """a host without an owner setup: derive stats the owner store, so every group sets this or a fixture store"""
+    o = owner_mod()
+    if o is not None:
+        o.OWNER_BASE, o.OWNER_DIR = str(base / "no-owner-base"), None
+
+
+def put(p, x):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False), encoding="utf-8")
+
+
+def container(d, agent, marker=None, it=False):
+    """a classic convening whose triage is of `agent` (its folder is 03-<agent>), born with `marker` or without one"""
+    m = {"versione": "5.0", "nome": d.name, "strategia": "classica", "creato": T0, "selezionate": ["H-001"], "radicale": None} \
+        if it else {"version": "5.0", "name": d.name, "strategy": "classic", "created": T0, "selected": ["H-001"], "radical": None}
+    if marker is not None:
+        m["sigle" if it else "ids"] = marker
+    put(d / ("MANIFESTO.json" if it else "MANIFEST.json"), m)
+    put(d / f"f2/03-{agent}/TASK.md", f"# brief\n- **Agent:** `swarmer-{agent}`\n")
+    put(d / f"f2/03-{agent}/TRIAGE.md", "# triage\nTRIAGE H-001 TEST because\n")
+    return d
+
+
+def jury13(d, roles, clerk, marker=None, it=False, outcome=None):
+    """a counted jury: jury.json, or giuria.json with Italian keys, and its outcome"""
+    j = {"protocollo": "G1.1", "lessico": 5, "oggetto": d.name, "relatore": roles[0], "cancelliere": clerk,
+         "autorita": "vincolante", "giurati": [{"ruolo": x} for x in roles]} if it else \
+        {"protocol": "G1.1", "lexicon": 5, "subject": d.name, "rapporteur": roles[0], "clerk": clerk,
+         "authority": "binding", "jurors": [{"role": x} for x in roles]}
+    if marker is not None:
+        j["sigle" if it else "ids"] = marker
+    put(d / ("giuria.json" if it else "jury.json"), j)
+    put(d / "round_0/PROPOSAL.md", "# p\nOPTIONS D1 (a) one | (b) two\n")
+    o = {"protocol": "G1.1", "round": 0, "decisions": {"D1": {"state": "APPROVED", "option": "a", "depends_on": []}}}
+    put(d / "OUTCOME_round_0.json", dict(o, **(outcome or {})))
+    return d
+
+
+def whos(v):
+    """every `who:` target of the graph: the edges, and the reference fields of the nodes"""
+    out = {t for n in v.values() for _e, t in n["edges"] if t.startswith("who:")}
+    for n in v.values():
+        for x in n.get("by", []) + n.get("evidence", []) + n.get("adds", {}).get("EVIDENCE", []):
+            out |= {w for w in x.split() if w.startswith("who:")}
+    return out
+
+
+def t_markers(base):
+    no_owner(base)
+    r = project(base, "mk")
+    s = r / ".swarmer"
+    want = []
+    for it in (False, True):
+        for m in (1, 2):
+            tag = f"{'it' if it else 'en'}{m}"
+            container(s / f"c{tag}", "arbiter" if m == 2 else "arbitro", m, it)
+            jury13(s / f"j{tag}", ["logician", "tester"] if m == 2 else ["logico", "tester"], "arbiter", m, it)
+            want += [f"c{tag}@{T0}/f2/03-{'arbiter' if m == 2 else 'arbitro'}/TRIAGE.md#H-001", f"j{tag}"]
+    rc, _, e = cx(r, "derive", "--git", "no")
+    v = view(r)
+    got = [w for w in want if w in v or any(k.startswith(f"jury:.swarmer/{w}@") and k.endswith("#D1") for k in v)]
+    err = [f for f in finds(r) if f[0] == "SOURCE-ERROR"]
+    by = {w: [n["by"] for k, n in v.items() if w in k and n["kind"] in ("triage", "jury") and n.get("by")] for w in want}
+    ok = all(b in ([["who:arbiter"]], [["who:arbiter", "who:logician", "who:tester"]]) for b in by.values())
+    check("x13-markers-read", rc == 0 and got == want and not err and ok, f"rc {rc}; {len(got)}/{len(want)} containers; "
+          f"SOURCE-ERROR {err}; by {by}; {e}")
+    r = project(base, "bad")
+    s = r / ".swarmer"
+    n = 0
+    for it in (False, True):
+        for i, m in enumerate((3, True, "2", 0, None)):
+            for d in (container(s / f"c{it:d}{i}", "arbiter", 2, it), jury13(s / f"j{it:d}{i}", ["tester"], "arbiter", 2, it)):
+                p = next(q for q in d.iterdir() if q.suffix == ".json" and "OUTCOME" not in q.name)
+                o = json.loads(p.read_text(encoding="utf-8"))
+                o["sigle" if it else "ids"] = m
+                put(p, o)
+                n += 1
+    jury13(s / "o1", ["tester"], "arbiter", 2, outcome={"ids": 2})
+    jury13(s / "o2", ["tester"], "arbiter", 2, outcome={"sigle": 2})
+    before = tree(r)
+    rc, out, _ = cx(r, "check", "--git", "no")
+    err = {x.split("\t")[1] for x in out.splitlines() if x.startswith("SOURCE-ERROR")}
+    same = tree(r) == before
+    cx(r, "derive", "--git", "no")
+    check("x13-markers-refused", rc == 2 and len(err) == n + 2 and not view(r) and same,
+          f"rc {rc}; {len(err)}/{n + 2} refused; nodes {sorted(view(r))[:3]}; check wrote nothing {same}")
+
+
+def t_mixed(base):
+    """J1: a convening of 5.x, one of 6.0, juries of both, records with either spelling, one node per role"""
+    no_owner(base)
+    r = project(base, "mix")
+    s = r / ".swarmer"
+    container(s / "old", "arbitro")
+    container(s / "new", "arbiter", 2)
+    jury13(s / "jold", ["logico", "avversario"], "arbitro")
+    jury13(s / "jnew", ["logician", "adversary"], "arbiter", 2)
+    recs = s / "crossroads" / "records"
+    recs.mkdir(parents=True)
+    ids = []
+    for i, w in enumerate(("who:arbitro", "who:arbiter", "arbitro", "arbiter")):   # as 1.2 wrote them: by hand
+        b = body("delegated:who:arbitro" if i % 2 else "binding").replace(b"BY user", b"BY " + w.encode()) \
+            .replace(b"QUESTION q", b"QUESTION q%d" % i).replace(b"EVIDENCE none", b"EVIDENCE who:logico who:logician")
+        ids.append("U-" + sha(b)[:12])
+        (recs / f"{ids[-1]}.md").write_bytes(b)
+    nb = f"KIND note\nTIME {T0}\nBY who:arbitro\nABOUT {ids[0]}\nEVIDENCE who:avversario\n".encode()
+    (recs / f"N-{sha(nb)[:12]}.md").write_bytes(nb)
+    before = {k: b for k, b in tree(r).items()}
+    rc, _, e = cx(r, "derive", "--git", "no")
+    after = tree(r)
+    v = view(r)
+    w = whos(v)
+    check("x13-one-node-per-role", rc == 0 and w == {"who:arbiter", "who:logician", "who:adversary", "who:coordinator"}
+          and sum(n["kind"] == "convening" for n in v.values()) == 2, f"rc {rc}; {sorted(w)}; {e}")
+    check("x13-sources-untouched", all(after.get(k) == b for k, b in before.items())
+          and not [k for k in after if k not in before and "/view" not in k and "/log" not in k and ".gitignore" not in k],
+          f"{len(before)} entries compared")
+
+
+def fields(r, rid):
+    b = records(r).get(f"{rid.strip()}.md", b"").decode("utf-8")
+    return dict(x.partition(" ")[::2] for x in b.splitlines())
+
+
+def t_typed(base):
+    no_owner(base)
+    r = project(base, "ty")
+    got, notes = {}, 0
+    X.RS._NOTED.clear() if hasattr(X.RS, "_NOTED") else None
+    for by, want in (("arbitro", "arbiter"), ("who:arbitro", "who:arbiter"), ("arbiter", "arbiter"), ("user", "user"),
+                     ("who:user", "who:user"), ("my-local-role", "my-local-role"), ("teorico", "teorico")):
+        rc, rid, e = decide(r, "--by", by, q=f"by {by}")
+        got[by] = rc == 0 and fields(r, rid).get("BY") == want
+        notes += e.count("«arbitro»")   # in the language of the installation
+    rc, rid, _ = decide(r, "--authority", "delegated:who:arbitro", "--evidence", "who:logico concern:core who:user", q="ev")
+    f = fields(r, rid)
+    got["evidence"] = f.get("EVIDENCE") == "who:logician concern:core who:user"
+    got["authority"] = f.get("AUTHORITY") == "delegated:who:arbiter"
+    rc, nid, _ = cx(r, "note", "--about", rid.strip(), "--by", "arbitro", "--evidence", "who:avversario", "--rationale",
+                    "arbitro said so", "--time", T0)
+    f = fields(r, nid)
+    got["note"] = (f.get("BY"), f.get("EVIDENCE"), f.get("RATIONALE")) == ("arbiter", "who:adversary", "arbitro said so")
+    check("x13-typed-ids", all(got.values()) and notes == 1, f"{got}; notes for «arbitro» {notes}")
+    r1, r2 = project(base, "s1"), project(base, "s2")
+    a, b = decide(r1, "--by", "arbitro")[1], decide(r2, "--by", "arbiter")[1]
+    b12 = body("user").replace(b"BY user", b"BY arbitro")
+    check("x13-one-record-id", a == b != "" and a.strip() != "U-" + sha(b12)[:12], f"{a.strip()} {b.strip()}, 1.2: {sha(b12)[:12]}")
+
+
+def t_show(base):
+    no_owner(base)
+    r = project(base, "sh")
+    container(r / ".swarmer" / "c", "arbitro")
+    before = tree(r)
+    rc, out, e = cx(r, "show", "U-0123456789ab")
+    n = len(tree(r)) - len(before)
+    check("x13-show-unknown-no-view", rc == 1 and out == "" and "unknown id" in e and tree(r) == before,
+          f"rc {rc}; {n} new entries; {e}")
+    nid = f"c@{T0}/f2/03-arbitro/TRIAGE.md#H-001"
+    rc1, out1, _ = cx(r, "show", nid)
+    built = (r / ".swarmer/crossroads/view/graph.jsonl").is_file()
+    rc2, out2, _ = cx(r, "show", nid)
+    container(r / ".swarmer" / "d", "arbitro")            # the view is stale now
+    before = tree(r)
+    rc3, _, _ = cx(r, "show", "U-0123456789ab")
+    stale = tree(r) == before
+    rc4, out4, _ = cx(r, "show", X.handle(nid.replace("c@", "d@")))
+    check("x13-show-known", (rc1, rc2, rc3, rc4) == (0, 0, 1, 0) and built and out1 == out2 != "" and stale and "L1 d@" in out4,
+          f"rc {rc1} {rc2} {rc3} {rc4}; view built {built}; stale view and unknown id: untouched {stale}; {out4[:60]}")
+    src = r / ".swarmer/crossroads/view/SOURCE"
+    now = src.read_text(encoding="utf-8")
+    v0 = X.VERSION
+    try:
+        X.VERSION = "1.2"
+        old = X.fresh(X.Store({"swarm": SOURCE, "root": r, "lang": "en"}))
+    finally:
+        X.VERSION = v0
+    check("x13-view-of-1.2-stale", old is False and X.fresh(X.Store({"swarm": SOURCE, "root": r, "lang": "en"})), now[:12])
+
+
+def t_gate4(base):
+    """a selection whose GATE_f2 is of rules 4, with a file bound through a symbolic link, in both languages"""
+    no_owner(base)
+    got = {}
+    for it in (False, True):
+        r = project(base, f"g{it:d}")
+        d = container(r / ".swarmer" / "c", "arbiter", 2, it)
+        put(d / "f1/agent-1/note.md", "a note\n")
+        lk = d / "f2/03-arbiter/LINK.md"
+        os.symlink(d / "f1/agent-1/note.md", lk)
+        tri = d / "f2/03-arbiter/TRIAGE.md"
+        fp = {str(tri): sha(tri.read_bytes()), str(lk): "link:@/f1/agent-1/note.md -> " + sha(lk.read_bytes())}
+        root = list(d.parts)
+        put(d / "GATE_f2.json", {"fase": "f2", "ora": T0, "note": "ok", "impronte": fp, "regole": 4, "radice": root} if it else
+            {"phase": "f2", "time": T0, "notes": "ok", "fingerprints": fp, "rules": 4, "root": root})
+        rc, _, _ = cx(r, "derive", "--git", "no")
+        n = next((n for n in view(r).values() if n["kind"] == "selection"), {})
+        a = f"c@{T0}/f2/03-arbiter/"
+        got[it] = rc == 0 and n.get("evidence") == sorted([f"{a}TRIAGE.md@{sha(tri.read_bytes())[:12]}",
+                                                           f"{a}LINK.md@{sha(lk.read_bytes())[:12]}"]) \
+            and n.get("time") == T0 and not [f for f in finds(r) if f[0] in ("DANGLING", "EVIDENCE-CHANGED")]
+        if not got[it]:
+            got[it] = f"rc {rc}; {n.get('evidence')}; {finds(r)[:3]}"
+    check("x13-gate-rules-4", got == {False: True, True: True}, got)
+
+
 def t_folder(base):
     names = sorted(os.listdir(EXT / "engine"))
     check("o4-folder-pinned", names == ENGINE_NAMES, f"{names}")
@@ -426,7 +641,8 @@ def main():
         for name, fn in (("version", t_version), ("accepts", t_owner_accepts), ("refuses", t_owner_refuses),
                          ("checks", t_checks_owner_bytes), ("supersede", t_supersede), ("default", t_default_and_agent),
                          ("admits", t_admits), ("folder", t_folder), ("pin", t_pin_one_byte),
-                         ("base", t_owner_base_alone)):
+                         ("base", t_owner_base_alone), ("markers", t_markers), ("mixed", t_mixed),
+                         ("typed", t_typed), ("show", t_show), ("gate4", t_gate4)):
             d = base / name
             d.mkdir()
             n = len(RESULTS)

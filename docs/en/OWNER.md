@@ -1,4 +1,4 @@
-# The owner and the agent user (swarmer 5.6)
+# The owner and the agent user (swarmer 6.0)
 
 The coding agents can run under their own Unix user, `swarmer-agent`, so that what they do (and what a page or a
 document fed to them makes them do) cannot read or change your files. You stay the owner: you set it up once, you
@@ -50,11 +50,17 @@ steps is a command you type at your own terminal: `bash swarmer/swarmer.sh owner
   is refused. Then the record's bytes go into your owner store, `records/<U-id>.md`, and one line into `approved.jsonl`.
 - `owner page <U-id>` shows the same page and writes nothing.
 
+## Moving to 6.0
+- You run `update` and `restore`, at your own uid and in your own copy of the project, never the agent user.
+- Import or drop the agent's outbox first: `update` refuses while one waits. Never import, after the update, a bundle the
+  agent made before it: it would bring back the agents and the engine of 5.x.
+- The update changes no record and no approval, and needs no new `owner setup`.
+
 ## What the trust rests on (K-013)
-There is no secret to protect in 5.6 (no passkey, no key): the trust root is (a) the uid split, so that only the owner
+There is no secret to protect in 6.0 (no passkey, no key): the trust root is (a) the uid split, so that only the owner
 uid recorded at setup runs `owner approve`; (b) the write-integrity of the owner store, which the agent user can neither
 write nor replace; (c) the integrity of the engine you run, owned by you and writable by no other user; and (d) what you
-see and type at your own terminal. Registration does not exist in 5.6; it comes back with the remote approvals, after 6.0.
+see and type at your own terminal. Registration does not exist in 6.0; it comes back with the remote approvals, after 6.0.
 
 ## Limits
 - Code you run as yourself is outside the boundary, including imported code you run: run it in a lane.

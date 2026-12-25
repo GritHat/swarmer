@@ -23,9 +23,9 @@ HERE = Path(__file__).resolve().parent
 SWARM = HERE.parent
 JURY = SWARM / "engine" / "jury.py"
 FIXTURES = HERE / "fixtures" / "juries-4.0"
-FAKE_ROLES = ["garante", "avversario", "logico", "debugger", "statistico", "rovesciatore", "creativo", "formalista",
-              "fonti", "metrologo", "arbitro", "scelta-sociale", "prestazioni", "sviluppatore", "architetto"]
-ROLES5 = ["garante", "avversario", "logico", "debugger", "statistico"]
+FAKE_ROLES = ["guarantor", "adversary", "logician", "debugger", "statistician", "inverter", "creative", "formalist",
+              "sources", "metrologist", "arbiter", "social-choice", "performance", "developer", "architect"]
+ROLES5 = ["guarantor", "adversary", "logician", "debugger", "statistician"]
 results = []
 
 # --- the two dialects of a jury: names of the files, keys, protocol words and values (test data) ---
@@ -143,7 +143,7 @@ def jury(base, name, jurors=None, **extra):
     """A jury in the dialect of the run; jurors and extra with canonical keys and values (None removes a field)."""
     c = Path(base) / name
     c.mkdir()
-    g = {"protocol": "G1.1", "lexicon": 5, "subject": name, "rapporteur": "formalista", "clerk": "arbitro",
+    g = {"protocol": "G1.1", "lexicon": 5, "subject": name, "rapporteur": "formalist", "clerk": "arbiter",
          "touches_code": True,
          "touches_numbers": True, "authority": "binding", "delegation": "test", "classification": "ordinary",
          "jurors": jurors or [{"role": r, "fresh_on_subject": True} for r in ROLES5]}
@@ -342,15 +342,15 @@ def battery(base):
     rc, out = run("count", c, 1)
     e = outcome(c, 1) if rc == 0 else {}
     check("revision that loses a yes → discarded, stays REVISION", rc == 0 and e["D1"]["state"] == "REVISION"
-          and e["D1"].get("regression", {}).get("yes_lost") == ["garante"])
+          and e["D1"].get("regression", {}).get("yes_lost") == ["guarantor"])
     check("after a regressive one the text and the yes of the previous round hold",
-          rc == 0 and e["D1"]["yes"] == sorted(["garante", "avversario", "logico"]) and e["D1"]["text_round"] == 0)
+          rc == 0 and e["D1"]["yes"] == sorted(["guarantor", "adversary", "logician"]) and e["D1"]["text_round"] == 0)
     check("the print also says the yes of the discarded round (A12)",
           TEXT["jury_regressive"].format(yes=4, n=5).strip() in out, out)
 
     # after a discarded round, CHANGE with respect to the last vote cast: whoever was yes in the discarded round does
     # not write it again
-    c = simple(base, "change_after_regressive", {"D1": 3})  # yes: garante, avversario, logico; no: debugger, statistico
+    c = simple(base, "change_after_regressive", {"D1": 3})  # yes: guarantor, adversary, logician; no: debugger, statistician
     run("count", c, 0)
     proposal(c, 1, {"D1": "(d1)"})
     for role, v in zip(ROLES5, ["no", "yes", "yes", "yes", "no"]):  # the guarantor loses the yes, the debugger turns
@@ -358,7 +358,7 @@ def battery(base):
     run("count", c, 1)
     proposal(c, 2, {"D1": "(d1)"})
     for role, v in zip(ROLES5, ["yes", "yes", "yes", "yes", "yes"]):  # the guarantor is yes again: CHANGE; the debugger not
-        vote(c, 2, role, {"D1": v}, change=["D1"] if role in ("garante", "statistico") else [])
+        vote(c, 2, role, {"D1": v}, change=["D1"] if role in ("guarantor", "statistician") else [])
     rc, out = run("count", c, 2)
     check("after a discarded round, CHANGE with respect to the last vote cast",
           rc == 0 and outcome(c, 2)["D1"]["state"] == "APPROVED", out)
@@ -450,10 +450,10 @@ def battery(base):
     c = simple(base, "jury_changed", {"D1": 4})
     run("count", c, 0)
     g = json.loads((c / D.f("jury.json")).read_text())
-    g[D.key("jurors")][1] = {D.key("role"): "rovesciatore", D.key("fresh_on_subject"): True}
+    g[D.key("jurors")][1] = {D.key("role"): "inverter", D.key("fresh_on_subject"): True}
     (c / D.f("jury.json")).write_text(json.dumps(g))
-    (c / D.rnd(0) / D.vote("avversario")).rename(c / D.rnd(0) / D.vote("rovesciatore"))
-    register(c, f"{D.rnd(0)}/{D.vote('rovesciatore')}")
+    (c / D.rnd(0) / D.vote("adversary")).rename(c / D.rnd(0) / D.vote("inverter"))
+    register(c, f"{D.rnd(0)}/{D.vote('inverter')}")
     proposal(c, 1, {"D1": "(d1)"})
     vote_all(c, 1, {"D1": 5})
     refuse(f"{D.f('jury.json')} changed at round 1 (A1)", c, 1, "does not coincide with the recount")
@@ -468,10 +468,10 @@ def battery(base):
     refuse("outcome of the previous round retouched (A2)", c, 1, "does not coincide with the recount")
     c = simple(base, "revote", {"D1": 3})
     run("count", c, 0)
-    vote(c, 0, "statistico", {"D1": "yes"})
+    vote(c, 0, "statistician", {"D1": "yes"})
     refuse("re-vote on the same round (A4)", c, 0, "does not coincide with the recount")
     c = simple(base, "resealed", {"D1": 4})
-    vote(c, 0, "statistico", {"D1": "yes"}, seal_it=False)
+    vote(c, 0, "statistician", {"D1": "yes"}, seal_it=False)
     refuse(f"vote rewritten and resealed, not reported in {D.f('SEALS.md')} (A3)", c, 0, D.f("SEALS.md"))
     c = simple(base, "without_seals", {"D1": 5})
     (c / D.f("SEALS.md")).unlink()
@@ -483,55 +483,55 @@ def battery(base):
 
     # --- 5. malformed votes (A9, A10, minor F)
     c = simple(base, "no_without_revision", {"D1": 4})
-    vote(c, 0, "statistico", {"D1": "no"}, without="D1")
+    vote(c, 0, "statistician", {"D1": "no"}, without="D1")
     refuse("no without REVISION", c, text=f"without {D.w('REVISION')}")
     c = simple(base, "yes_without_condition", {"D1": 5})
-    vote(c, 0, "garante", {"D1": "yes"}, without="D1")
+    vote(c, 0, "guarantor", {"D1": "yes"}, without="D1")
     refuse("yes without CONDITION", c, text=f"without {D.w('CONDITION')}")
     c = simple(base, "double_vote", {"D1": 4})
-    vote(c, 0, "statistico", {"D1": "no"}, extra=f"{D.w('VOTE')} D1 {D.yes_no('yes')}\n")
+    vote(c, 0, "statistician", {"D1": "no"}, extra=f"{D.w('VOTE')} D1 {D.yes_no('yes')}\n")
     refuse("double vote", c, text=f"two {D.w('VOTE')} lines")
     c = simple(base, "vote_in_block", {"D1": 4})
-    vote(c, 0, "statistico", {}, extra=f"```\n{D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
+    vote(c, 0, "statistician", {}, extra=f"```\n{D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
                                        f"{D.w('CLASS')} D1 {D.cls('ordinary')}\n```\n{D.w('VOTE')} D1: no\n")
     refuse("true vote near-conforming, fake vote in a ``` block (A9)", c, text="not conforming")
     c = simple(base, "only_block", {"D1": 4})
-    vote(c, 0, "statistico", {}, extra=f"```\n{D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
+    vote(c, 0, "statistician", {}, extra=f"```\n{D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
                                        f"{D.w('CLASS')} D1 {D.cls('ordinary')}\n```\n")
     refuse("the lines in a ``` block do not count: vote missing (A9)", c, text="the vote on D1 is missing")
     c = simple(base, "prose", {"D1": 5})
-    vote(c, 0, "logico", {"D1": "yes"},
+    vote(c, 0, "logician", {"D1": "yes"},
          extra=f"# {D.w('VOTE').title()} of the logician\n{D.w('CLASS').lower()} (iii) of the convergence\n"
                f"{D.w('OPTION').title()} chosen: the (a)\n- **{D.w('CONDITION')} #1** (the link) stays\n"
                f"{D.w('VOTE')} final: see above\n")
     rc, out = run("count", c, 0)
     check("prose that starts with a keyword is not a protocol line", rc == 0, out)
     c = simple(base, "lowercase", {"D1": 4})
-    vote(c, 0, "statistico", {}, extra=f"{D.w('VOTE').lower()} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
+    vote(c, 0, "statistician", {}, extra=f"{D.w('VOTE').lower()} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
                                        f"{D.w('CLASS')} D1 {D.cls('ordinary')}\n")
     refuse(f"«{D.w('VOTE').lower()} D1 {D.yes_no('yes')}» in lowercase is near-conforming", c, text="not conforming")
     c = simple(base, "list", {"D1": 4})
-    vote(c, 0, "statistico", {}, extra=f"- {D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
+    vote(c, 0, "statistician", {}, extra=f"- {D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"
                                        f"{D.w('CLASS')} D1 {D.cls('ordinary')}\n")
     refuse(f"«- {D.w('VOTE')} D1 {D.yes_no('yes')}» in a list is near-conforming", c, text="not conforming")
     c = simple(base, "accent", {"D1": 4})
-    (c / D.rnd(0) / D.vote("statistico")).write_text(seal(f"{D.w('VOTE')} D1 sì\n{D.w('CONDITION')} D1 none\n"
+    (c / D.rnd(0) / D.vote("statistician")).write_text(seal(f"{D.w('VOTE')} D1 sì\n{D.w('CONDITION')} D1 none\n"
                                                          f"{D.w('CLASS')} D1 {D.cls('ordinary')}\n"))
-    register(c, f"{D.rnd(0)}/{D.vote('statistico')}")
+    register(c, f"{D.rnd(0)}/{D.vote('statistician')}")
     rc, _ = run("count", c, 0)
     check(f"«{D.w('VOTE')} D1 sì» with the accent is yes (A10)", rc == 0 and outcome(c, 0)["D1"]["state"] == "APPROVED")
     c = simple(base, "class_missing", {"D1": 5})
-    (c / D.rnd(0) / D.vote("statistico")).write_text(seal(f"{D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"))
-    register(c, f"{D.rnd(0)}/{D.vote('statistico')}")
+    (c / D.rnd(0) / D.vote("statistician")).write_text(seal(f"{D.w('VOTE')} D1 {D.yes_no('yes')}\n{D.w('CONDITION')} D1 none\n"))
+    register(c, f"{D.rnd(0)}/{D.vote('statistician')}")
     refuse("vote without CLASS (F13)", c, text=D.w("CLASS"))
     c = simple(base, "vote_missing", {"D1": 5, "D2": 5})
-    vote(c, 0, "logico", {"D1": "yes"})
+    vote(c, 0, "logician", {"D1": "yes"})
     refuse("vote missing on a decision", c, text="the vote on D2 is missing")
     c = simple(base, "extraneous_line", {"D1": 5})
-    vote(c, 0, "logico", {"D1": "yes"}, extra=f"{D.w('CONDITION')} D9 none\n")
+    vote(c, 0, "logician", {"D1": "yes"}, extra=f"{D.w('CONDITION')} D9 none\n")
     refuse("line on a decision not under examination", c, text="not under examination")
     c = simple(base, "extraneous", {"D1": 5})
-    vote(c, 0, "creativo", {"D1": "yes"})
+    vote(c, 0, "creative", {"D1": "yes"})
     refuse("vote of someone who is not a juror", c, text="extraneous")
     c = simple(base, "traversal", {"D1": 5})
     (c / D.rnd(0) / "a").mkdir()
@@ -544,21 +544,21 @@ def battery(base):
     cases = [
         ("even jurors", jj(ROLES5[:4]), {}, "odd number"),
         ("3 jurors", jj(ROLES5[:3]), {}, "from 5 to 9"),
-        ("11 jurors", jj(ROLES5 + ["formalista", "creativo", "fonti", "prestazioni", "sviluppatore", "metrologo"]),
-         {"rapporteur": "rovesciatore"}, "from 5 to 9"),
-        ("without guarantor", jj(["creativo", "avversario", "logico", "debugger", "statistico"]), {}, "guarantor"),
-        ("without adversary", jj(["garante", "creativo", "logico", "debugger", "statistico"]), {}, "an adversary is missing"),
-        ("code without debugger", jj(["garante", "avversario", "logico", "creativo", "statistico"]),
+        ("11 jurors", jj(ROLES5 + ["formalist", "creative", "sources", "performance", "developer", "metrologist"]),
+         {"rapporteur": "inverter"}, "from 5 to 9"),
+        ("without guarantor", jj(["creative", "adversary", "logician", "debugger", "statistician"]), {}, "guarantor"),
+        ("without adversary", jj(["guarantor", "creative", "logician", "debugger", "statistician"]), {}, "an adversary is missing"),
+        ("code without debugger", jj(["guarantor", "adversary", "logician", "creative", "statistician"]),
          {"authority": "recommendation"}, "the debugger is missing"),
-        ("figures without statistician", jj(["garante", "avversario", "logico", "debugger", "creativo"]), {},
+        ("figures without statistician", jj(["guarantor", "adversary", "logician", "debugger", "creative"]), {},
          "the statistician is missing"),
-        ("binding without logician", jj(["garante", "avversario", "creativo", "debugger", "statistico"]), {},
+        ("binding without logician", jj(["guarantor", "adversary", "creative", "debugger", "statistician"]), {},
          "the logician, the debugger and an adversary are needed"),
-        ("rapporteur among the jurors", jj(ROLES5), {"rapporteur": "logico"}, "cannot vote"),
-        ("fewer than half fresh", jj(ROLES5, fresh=["garante", "logico"]), {}, "at least half"),
-        ("invented role (A6)", jj(["garante", "avversario", "logico", "debugger", "amico"]), {"touches_numbers": False},
+        ("rapporteur among the jurors", jj(ROLES5), {"rapporteur": "logician"}, "cannot vote"),
+        ("fewer than half fresh", jj(ROLES5, fresh=["guarantor", "logician"]), {}, "at least half"),
+        ("invented role (A6)", jj(["guarantor", "adversary", "logician", "debugger", "amico"]), {"touches_numbers": False},
          "is not among the agents"),
-        ("role with a path (A8)", jj(["garante", "avversario", "logico", "debugger", "a/../garante"]),
+        ("role with a path (A8)", jj(["guarantor", "adversary", "logician", "debugger", "a/../guarantor"]),
          {"touches_numbers": False}, "not matching"),
         ("provisional without card", jj(ROLES5[:4] + ["crittografia"], prov=["crittografia"]), {}, "without a sealed card"),
         ("touches_code missing (A7)", None, {"touches_code": None}, D.key("touches_code")),
@@ -574,11 +574,11 @@ def battery(base):
             vote(c, 0, x, {"D1": "yes"})
         refuse(f"composition: {name}", c, text=reason)
     c = jury(base, "recusal_and_vote")
-    (c / DIALECTS[D.lang]["recusal"].format(x="logico")).write_text("not competent\n")
+    (c / DIALECTS[D.lang]["recusal"].format(x="logician")).write_text("not competent\n")
     proposal(c, 0, {"D1": "(a)"})
     vote_all(c, 0, {"D1": 5})
     refuse("RECUSAL and VOTE of the same role (adversary L3)", c, text="whoever recuses")
-    c = jury(base, "comp_good_7", jurors=jj(ROLES5 + ["rovesciatore", "crittografia"], fresh=ROLES5[:4],
+    c = jury(base, "comp_good_7", jurors=jj(ROLES5 + ["inverter", "crittografia"], fresh=ROLES5[:4],
                                              prov=["crittografia"]))
     (c / DIALECTS[D.lang]["card"].format(x="crittografia")).write_text(seal("# provisional card\n"))
     proposal(c, 0, {"D1": "(a)"})
@@ -586,7 +586,7 @@ def battery(base):
     rc, _ = run("count", c, 0)
     check("correct composition of 7 with a provisional expert with a card → accepted", rc == 0)
     known = sorted(FAKE_ROLES)
-    voters = [r for r in known if r not in ("formalista", "arbitro")]
+    voters = [r for r in known if r not in ("formalist", "arbiter")]
     c = jury(base, "whole_plenary", jurors=jj(voters), classification="plenary")
     proposal(c, 0, {"D1": "(a)"})
     vote_all(c, 0, {"D1": len(voters)})
@@ -598,7 +598,7 @@ def battery(base):
 
     # --- 6b. light jury: three jurors, test before the vote, one round, then the ordinary jury
     def light(name, jurors=None, **kw):
-        j3 = jurors or [{"role": r, "fresh_on_subject": True} for r in ("garante", "avversario", "prestazioni")]
+        j3 = jurors or [{"role": r, "fresh_on_subject": True} for r in ("guarantor", "adversary", "performance")]
         return jury(base, name, jurors=j3, form="light", touches_numbers=False, touches_code=False, **kw)
     PASS = f"{D.w('TEST')} D1 python3 -I quick_test.py (expected: rc 0)\n{D.w('TEST-OUTCOME')} D1 {DIALECTS[D.lang]['test']['pass']}\n"
     FAIL = PASS.replace(DIALECTS[D.lang]["test"]["pass"] + "\n", DIALECTS[D.lang]["test"]["fail"] + "\n")
@@ -639,10 +639,10 @@ def battery(base):
     vote3(c, 0, ["yes", "yes", "yes"])
     refuse("light jury without TEST and TEST-OUTCOME", c, text=f"{D.w('TEST')} and {D.w('TEST-OUTCOME')}")
     for name, roles3, reason in [
-            ("five jurors", ["garante", "avversario", "prestazioni", "logico", "statistico"], "3 are needed"),
-            ("without critic", ["garante", "logico", "prestazioni"], "a critic is missing"),
-            ("without competent", ["garante", "avversario", "debugger"], "the role competent"),
-            ("without guarantor", ["logico", "avversario", "prestazioni"], "the guarantor of the goal is missing")]:
+            ("five jurors", ["guarantor", "adversary", "performance", "logician", "statistician"], "3 are needed"),
+            ("without critic", ["guarantor", "logician", "performance"], "a critic is missing"),
+            ("without competent", ["guarantor", "adversary", "debugger"], "the role competent"),
+            ("without guarantor", ["logician", "adversary", "performance"], "the guarantor of the goal is missing")]:
         c = light("light_" + name.replace(" ", "_"), jurors=[{"role": r, "fresh_on_subject": True} for r in roles3])
         proposal(c, 0, {"D1": "(a)"}, extra=PASS)
         vote3(c, 0, ["yes"] * len(roles3))
@@ -652,10 +652,10 @@ def battery(base):
     proposal(c, 0, {"D1": "(a)"})
     vote_all(c, 0, {"D1": 5})
     refuse("G2 by default: without the protocol field the G2 rules hold", c, text=f"{D.w('SEAL')} {D.f('jury.json')}")
-    c = jury(base, "light_plenary", jurors=[{"role": r, "fresh_on_subject": True} for r in ("garante", "avversario", "prestazioni")],
+    c = jury(base, "light_plenary", jurors=[{"role": r, "fresh_on_subject": True} for r in ("guarantor", "adversary", "performance")],
              form="light", classification="plenary", touches_numbers=False, touches_code=False)
     proposal(c, 0, {"D1": "(a)"}, extra=f"{D.w('TEST')} D1 x\n{D.w('TEST-OUTCOME')} D1 {DIALECTS[D.lang]['test']['pass']}\n")
-    for role in ("garante", "avversario", "prestazioni"):
+    for role in ("guarantor", "adversary", "performance"):
         vote(c, 0, role, {"D1": "yes"}, cls="light")
     refuse("a light jury does not hold for a plenary", c, text="does not apply to a plenary")
     # --- 6c. protocol G2: sealed jury, delegation by decision, PREFER among the OPTIONS, previous, plenary
@@ -694,7 +694,7 @@ def battery(base):
     fix(c)
     proposal(c, 0, {"D1": "(a)"}, option_list={"D1": "(a) | (b)"})
     for role in ROLES5:
-        vote(c, 0, role, {"D1": "yes"}, extra=f"{D.w('PREFER')} D1 (zeta)\n" if role == "logico" else "")
+        vote(c, 0, role, {"D1": "yes"}, extra=f"{D.w('PREFER')} D1 (zeta)\n" if role == "logician" else "")
     refuse("G2: PREFER outside the OPTIONS list", c, text=D.w("PREFER"))
     c1 = jury(base, "g2_first", protocol="G2", authority="recommendation")
     fix(c1)
@@ -729,7 +729,7 @@ def battery(base):
     rc, out = run("count", ".", 0, cwd=c2)
     check("G2: count «.» from inside a jury whose option is REJECTED in «previous»: refused for it, not for a "
           "missing outcome", rc == 2 and "already REJECTED" in out and "has no outcome" not in out, out)
-    rel = ["garante", "avversario", "logico", "debugger", "statistico", "rovesciatore", "creativo"]
+    rel = ["guarantor", "adversary", "logician", "debugger", "statistician", "inverter", "creative"]
     cp = jury(base, "g2_plenary", jurors=[{"role": r, "fresh_on_subject": True} for r in rel],
               protocol="G2", classification="plenary", authority="recommendation", relevance=D.f("RELEVANCE.md"))
     (cp / D.f("RELEVANCE.md")).write_text(seal("".join(f"{D.w('RELEVANT')} {r}\n" for r in rel)))
@@ -776,42 +776,42 @@ def battery(base):
     def threshold(rows, closed=()):
         return J.requests(reg(rows, closed), root)
     coord = reg_words["coordinator"]
-    s = threshold([("G1", "logico", "alfa", m), ("G1", "debugger", "alfa", m), ("G1", "avversario", "alfa", m)])
+    s = threshold([("G1", "logician", "alfa", m), ("G1", "debugger", "alfa", m), ("G1", "adversary", "alfa", m)])
     check("simultaneous: 3 requesters in one convening → to create", s["alfa"]["to_create"])
-    s = threshold([("G1", "logico", "alfa", m), ("G1", "Logico", "alfa", m), ("G1", f"{reg_words['prefix']}logico", "alfa", m)])
+    s = threshold([("G1", "logician", "alfa", m), ("G1", "Logician", "alfa", m), ("G1", f"{reg_words['prefix']}logician", "alfa", m)])
     check("the same requester in three spellings counts once (A13, F9)", s["alfa"]["requesters"] == 1
           and not s["alfa"]["to_create"])
-    s = threshold([("G1", "logico", "gamma", m), ("G2", "logico", "gamma", m), ("G2", "statistico", "gamma", m)])
+    s = threshold([("G1", "logician", "gamma", m), ("G2", "logician", "gamma", m), ("G2", "statistician", "gamma", m)])
     check("accumulated: 3 requests, 2 convenings, 2 requesters → to create", s["gamma"]["accumulated"])
     s = threshold([("G1", coord, "delta", m), ("G2", coord.title(), "delta", m), ("G3", coord, "delta", m),
-                   ("G3", "logico", "delta", m)])
+                   ("G3", "logician", "delta", m)])
     check("the coordinator counts once and not as a distinct requester (A14)", not s["delta"]["to_create"])
-    s = threshold([("G1", "logico", "eps", m), ("G1bis", coord, "eps", m), ("G1bis", "debugger", "eps", m)])
+    s = threshold([("G1", "logician", "eps", m), ("G1bis", coord, "eps", m), ("G1bis", "debugger", "eps", m)])
     check("existing convening: accumulated with the coordinator once → to create", s["eps"]["to_create"])
-    for name, rows in (("convening that does not exist → refused (A15)", [("G9", "logico", "eta", m)]),
+    for name, rows in (("convening that does not exist → refused (A15)", [("G9", "logician", "eta", m)]),
                        ("unknown requester → refused", [("G1", "amico", "eta", m)]),
-                       ("reason «-» → refused (A16)", [("G1", "logico", "eta", "-")])):
+                       ("reason «-» → refused (A16)", [("G1", "logician", "eta", "-")])):
         try:
             threshold(rows)
             check(name, False)
         except J.Error:
             check(name, True)
-    p = reg([("G1", "logico", "eta", m)])
-    p.write_text(p.read_text() + "| 2026-11-16 | G1 | logico | `Eta_X` | x | m |\n")
+    p = reg([("G1", "logician", "eta", m)])
+    p.write_text(p.read_text() + "| 2026-11-16 | G1 | logician | `Eta_X` | x | m |\n")
     try:
         J.requests(p, root)
         check("non-conforming row (uppercase id) → refused, not ignored (A16)", False)
     except J.Error:
         check("non-conforming row (uppercase id) → refused, not ignored (A16)", True)
-    s = threshold([("G1", "logico", "teta", m), ("G1", "debugger", "teta2", m), ("G1", "avversario", "teta2", m)],
+    s = threshold([("G1", "logician", "teta", m), ("G1", "debugger", "teta2", m), ("G1", "adversary", "teta2", m)],
                   closed=[f"- `teta2`: {reg_words['merged']} `teta`, same skill"])
     check("«merged into» adds to the target id (A16)", s.get("teta", {}).get("to_create") and "teta2" not in s)
-    s = threshold([("G1", "logico", "zeta", m), ("G1", "debugger", "zeta", m), ("G1", "avversario", "zeta", m)],
+    s = threshold([("G1", "logician", "zeta", m), ("G1", "debugger", "zeta", m), ("G1", "adversary", "zeta", m)],
                   closed=[f"- `zeta`: {reg_words['created']}, n. 30"])
     check("an id already created no longer counts", "zeta" not in s)
-    s = threshold([(plen, r, "iota", m) for r in ("logico", "debugger", "avversario", "statistico")])
+    s = threshold([(plen, r, "iota", m) for r in ("logician", "debugger", "adversary", "statistician")])
     check("plenary: 4 requesters are not enough, 5 are needed (F10)", not s["iota"]["to_create"])
-    s = threshold([("G1", f"{reg_words['provisional']}kappa", "kappa", m), ("G1", "logico", "kappa", m),
+    s = threshold([("G1", f"{reg_words['provisional']}kappa", "kappa", m), ("G1", "logician", "kappa", m),
                    ("G1", "debugger", "kappa", m)])
     check("the provisional expert does not count for its own creation (F10)", not s["kappa"]["to_create"])
 
@@ -920,12 +920,12 @@ def migration(base):
     (c / "SEALS.md").write_text("x\n")
     rc, out = run("count", c, 0, tests=False)
     check("M13: SIGILLI.md + SEALS.md → error of jury_file", rc == 2 and "SIGILLI.md" in out and "SEALS.md" in out, out)
-    other = Path(FAKE_AGENTS) / "sciame-logico.md"
-    other.write_text("---\nname: sciame-logico\n---\nanother body\n")
+    other = Path(FAKE_AGENTS) / "sciame-logician.md"
+    other.write_text("---\nname: sciame-logician\n---\nanother body\n")
     rc, out = run("count", base / "m4_en", 0, tests=False)
     amb = TEXT["jury_ambiguous_role"].split("{")[0]
     check("M13: sciame-x and swarmer-x with different bodies → jury_ambiguous_role",
-          rc == 2 and "logico" in out and amb in out, out)
+          rc == 2 and "logician" in out and amb in out, out)
     other.unlink()
     # M12: the register with the requesters in both languages
     import jury as J
@@ -939,19 +939,65 @@ def migration(base):
         p = base / f"m12_{len(results)}.md"
         p.write_text("\n".join(head + [f"| 2026-11-16 | {cv} | {who} | `{s}` | x | {m} |" for cv, who, s in rows]) + "\n")
         return J.requests(p, root)
-    a = reg([("G1", "coordinatore", "x"), ("G2", "coordinator", "x"), ("G2", "logico", "x"), ("G1", "debugger", "x")])
-    b = reg([("G1", "coordinator", "x"), ("G2", "coordinator", "x"), ("G2", "logico", "x"), ("G1", "debugger", "x")])
+    a = reg([("G1", "coordinatore", "x"), ("G2", "coordinator", "x"), ("G2", "logician", "x"), ("G1", "debugger", "x")])
+    b = reg([("G1", "coordinator", "x"), ("G2", "coordinator", "x"), ("G2", "logician", "x"), ("G1", "debugger", "x")])
     check("M12: coordinatore + coordinator count as the single form", a == b, (a, b))
-    a = reg([("G1", "provvisorio:x", "x"), ("G1", "provisional:x", "x"), ("G1", "logico", "x"), ("G1", "debugger", "x")])
-    b = reg([("G1", "provisional:x", "x"), ("G1", "logico", "x"), ("G1", "debugger", "x")])
+    a = reg([("G1", "provvisorio:x", "x"), ("G1", "provisional:x", "x"), ("G1", "logician", "x"), ("G1", "debugger", "x")])
+    b = reg([("G1", "provisional:x", "x"), ("G1", "logician", "x"), ("G1", "debugger", "x")])
     check("M12: provvisorio:x and provisional:x are both self requests", a == b and a["x"]["requesters"] == 2, (a, b))
-    a = reg([("G1", "sciame-logico", "x"), ("G1", "swarmer-logico", "x"), ("G1", "logico", "x")])
+    a = reg([("G1", "sciame-logician", "x"), ("G1", "swarmer-logician", "x"), ("G1", "logician", "x")])
     check("M12: sciame-x + swarmer-x + x count as one requester", a["x"]["requesters"] == 1 and not a["x"]["to_create"], a)
-    a = reg([("nonplenaria", r, "y") for r in ("logico", "debugger", "avversario")])
+    a = reg([("nonplenaria", r, "y") for r in ("logician", "debugger", "adversary")])
     check("M12: «nonplenaria» does not raise the threshold", a["y"]["to_create"], a)
-    a = reg([("plenaria_P1", r, "y") for r in ("logico", "debugger", "avversario", "statistico")])
-    b = reg([("plenary_P2", r, "y") for r in ("logico", "debugger", "avversario", "statistico")])
+    a = reg([("plenaria_P1", r, "y") for r in ("logician", "debugger", "adversary", "statistician")])
+    b = reg([("plenary_P2", r, "y") for r in ("logician", "debugger", "adversary", "statistician")])
     check("M12: «plenaria» and «plenary» need 5", not a["y"]["to_create"] and not b["y"]["to_create"], (a, b))
+    try:
+        a = reg([("G1", "logico", "x"), ("G1", "logician", "x"), ("G1", "avversario", "x")])["x"]
+    except J.Error as e:
+        a = {"requesters": None, "error": str(e)}
+    check("M12 (6.0): a row with the 5.x id of its requester is read, and counts as the same role",
+          a["requesters"] == 2 and not a["to_create"], a)
+    # N-1, M3 (6.0): the marker of the ids generation in both dialects; the root file is sealed with it, the outcome
+    # has no marker and the same content as without
+    for dia, key, root_file in (("en", "ids", "jury.json"), ("it", "sigle", "giuria.json")):
+        plain = make_mixed(base, f"n1_plain_{dia}", dia, dia)
+        run("count", plain, 0, tests=False)
+        ref = canonical_without_shas(plain)[0]
+        for v, ok in ((2, True), (1, True), (3, False), (True, False), ("2", False)):
+            c = make_mixed(base, f"n1_{dia}_{v!r}".replace("'", "s"), dia, dia)
+            p = c / root_file
+            old = hashlib.sha256(p.read_bytes()).hexdigest()
+            p.write_text(json.dumps({**json.loads(p.read_text()), key: v}))
+            sp = c / DIALECTS[dia]["files"].get("SEALS.md", "SEALS.md")
+            sp.write_text(sp.read_text().replace(old, hashlib.sha256(p.read_bytes()).hexdigest()))
+            rc, out = run("count", c, 0, tests=False)
+            if ok:
+                check(f"N-1: a {root_file} with «{key}»: {v!r} is counted, the outcome the same", rc == 0
+                      and canonical_without_shas(c)[0] == ref, out)
+            else:
+                check(f"N-1: a {root_file} with «{key}»: {v!r} is refused, no outcome", rc == 2
+                      and "ids generation" in out and not list(c.glob("*round_0.json")) + list(c.glob("*giro_0.json")), out)
+    # J3, M3 (6.0): a jury written with the 5.x ids is counted beside the 6.0 agents, its names as written
+    global ROLES5
+    new, ROLES5 = ROLES5, ["garante", "avversario", "logico", "debugger", "statistico"]
+    try:
+        c = make_mixed(base, "j3_former", "en", "en")
+    finally:
+        ROLES5 = new
+    rc, out = run("count", c, 0, tests=False)
+    e = json.loads((c / "OUTCOME_round_0.json").read_text()) if rc == 0 else {}
+    check("J3: a jury of 5.x ids is counted, its outcome keeps them", rc == 0 and "garante" in e["jurors"], (out, e))
+    # K1 (6.0): the project's own agent file with the 5.x name of a role is a second definition of that role
+    other = Path(FAKE_AGENTS) / "swarmer-logico.md"
+    other.write_text("---\nname: swarmer-logico\n---\nmy own logician\n")
+    rc, out = run("count", base / "m4_en", 0, tests=False)
+    check("K1: an unmarked agent with a former id beside the role's agent → jury_ambiguous_role, both files named",
+          rc == 2 and amb in out and "swarmer-logico" in out and "swarmer-logician" in out, out)
+    other.write_text("---\nname: swarmer-logico\n---\n<!-- swarmer-5 GENERATED: x -->\nleft by 5.x\n")
+    rc, out = run("count", base / "m4_en", 0, tests=False)
+    check("K1 control: a generated file is not the project's: no error", rc == 0, out)
+    other.unlink()
     # M5: every 4.0 jury of the fixtures is recounted byte for byte
     if not (FIXTURES / "EXPECTED.json").is_file():
         # S5.4 (D2): the 36 checks of M5, B4 and B3 below (12 juries of the fixture) are counted as skips, never dropped
@@ -1038,7 +1084,7 @@ def migration(base):
     check("M5 (B3): an unknown key in a jury.json (5.0 only) stays an error", rc == 2 and "note" in out, out)
 
 
-DECLARED_M = 292   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+DECLARED_M = 306   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
 SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
 
 

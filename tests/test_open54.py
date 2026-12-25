@@ -93,12 +93,6 @@ def jedit(p: Path, f):
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
-def former(d):
-    for v in d["entries"]:
-        if v["id"] == "arbitro":
-            v["former"] = ["arbiter"]
-
-
 def fresh(base: Path, name: str, src: Path = None):
     src = src or TREE
     root = base / name
@@ -114,7 +108,6 @@ CARD = "# Local cards\n\n### 1. {name} — `swarmer-{id}`\n\n- **In short:** {sh
 
 
 def local_card(sw: Path, cid: str):
-    jedit(sw / "db/professionals.json", former)
     (sw / "local").mkdir(exist_ok=True)
     (sw / "local/AGENTS.md").write_text(CARD.format(name="Local judge", id=cid, short="a local override"),
                                          encoding="utf-8")
@@ -122,10 +115,17 @@ def local_card(sw: Path, cid: str):
 
 def delta(a: dict, b: dict, root: Path) -> str:
     """The effect of a command (R-5 «same effect», U-7f7d82d48183): each changed entry, one per line; an agent card
-    with its content after, every other entry by path only (VERSION, catalog.json and the skills carry the version)."""
+    with its content after, every other entry by path only (VERSION, catalog.json and the skills carry the version).
+    6.0: the reference is 5.3.6's, so the arbiter's card is written back with its 5.x id (the name only)
+    and the preamble's example of an id, 6.0's one declared change of it."""
     rows = []
     for k in changed(a, b):
         v = b.get(k)
+        if k == ".claude/agents/swarmer-arbiter.md" and v is not None:
+            text = (root / k).read_text(encoding="utf-8")
+            k = ".claude/agents/swarmer-arbitro.md"
+            v = v[:-1] + (hashlib.sha256(text.replace("swarmer-arbiter", "swarmer-arbitro").replace(
+                "card text of arbiter", "card text of arbitro").replace("(`creative-2`)", "(`creativo-2`)").encode("utf-8")).hexdigest(),)
         state = "gone" if v is None else (v[0] + ":" + str(v[-1]) if k.startswith(".claude/agents/") else "changed")
         rows.append(f"{k}\t{state}")
     return "".join(r + "\n" for r in rows)
@@ -150,16 +150,16 @@ def t_snapshot(base: Path):
 # ------------------------------------------------------------------------------------------------ R-5, R-7, R-4 (b)
 def t_r5_new_id(base: Path):
     root, sw = fresh(base, "r5-new")
-    local_card(sw, "arbiter")   # a local card under a former id: 5.4 refuses it
+    local_card(sw, "arbitro")   # a local card under a former id: 5.4 refused it, 6.0 prints the rename (R-1)
     b = snap(root)
     rc, out = run(base, sw / "engine/swarmer.py", "--swarm", sw, "regenerate")
     ch = changed(b, snap(root))
-    return verdict(rc == 1 and not ch, f"rc {rc}, {len(ch)} entries changed {ch[:4]} | {out[-160:]}")
+    return verdict(rc == 1 and not ch and "«swarmer-arbiter»" in out, f"rc {rc}, {len(ch)} entries changed {ch[:4]} | {out[-160:]}")
 
 
 def t_r5_same_effect(base: Path):
     root, sw = fresh(base, "r5-same")
-    local_card(sw, "arbitro")   # a same-id override: the effect must equal 5.3.6's (U-7f7d82d48183)
+    local_card(sw, "arbiter")   # a same-id override: the effect must equal 5.3.6's (U-7f7d82d48183)
     b = snap(root)
     rc, out = run(base, sw / "engine/swarmer.py", "--swarm", sw, "regenerate")
     got = delta(b, snap(root), root)
@@ -172,17 +172,17 @@ def t_r5_same_effect(base: Path):
 
 def t_r7(base: Path):
     root, sw = fresh(base, "r7")
-    jedit(sw / "db/professionals.json", former)
     td = sw / "local/translations/en"
     td.mkdir(parents=True)
-    (td / "arbiter.json").write_text(json.dumps({"id": "arbiter", "language": "en", "name": "Zztest Arbiter",
+    (td / "arbitro.json").write_text(json.dumps({"id": "arbitro",   # as `translate` of 5.x left it
+                                                 "language": "en", "name": "Zztest Arbiter",
                                                  "short": "zztest short", "keywords": ["zztest"],
                                                  "body": "Zztest body of the arbiter."}, indent=1) + "\n",
                                      encoding="utf-8")
     rc, out = run(base, sw / "engine/swarmer.py", "--swarm", sw, "regenerate")
-    card = root / ".claude/agents/swarmer-arbitro.md"
+    card = root / ".claude/agents/swarmer-arbiter.md"
     applied = card.is_file() and "Zztest Arbiter" in card.read_text(encoding="utf-8")
-    kept = (td / "arbiter.json").is_file()
+    kept = (td / "arbitro.json").is_file()
     return verdict(rc == 0 and applied and kept, f"rc {rc}, applied {applied}, kept {kept}")
 
 
@@ -202,13 +202,14 @@ def convening(base: Path, name: str):
 
 def t_r7_p04(base: Path):
     """R-7, P04: the arbiter's folder in two spellings (09-arbitro, 09-arbiter) is refused with the one command that
-    merges them; once that command has run, the verdict is the one of the folder that stays and no stray is left."""
+    merges them; once that command has run, the verdict is the one of the folder that stays and no stray is left.
+    6.0: in a new convening the folder that stays has the 6.0 id."""
     c, cli = convening(base, "r7p04")
     h = c / "f4/H-001"
     for nm, val in (("09-arbitro", "refuted"), ("09-arbiter", "verified")):
         (h / nm).mkdir(parents=True)
         (h / nm / "VERDICT.md").write_text(f"# Verdict (P04)\n\nCorrectness: {val}\n", encoding="utf-8")
-    moved = hashlib.sha256((h / "09-arbiter/VERDICT.md").read_bytes()).hexdigest()
+    moved = hashlib.sha256((h / "09-arbitro/VERDICT.md").read_bytes()).hexdigest()
     V = engine_module()
     try:
         got = V.arbiter_verdict(V.Convening.load(c), "H-001")
@@ -225,9 +226,9 @@ def t_r7_p04(base: Path):
     conv = V.Convening.load(c)
     after = V.arbiter_verdict(conv, "H-001")
     kept = [p for p in h.rglob("VERDICT.md") if hashlib.sha256(p.read_bytes()).hexdigest() == moved]
-    ok = (names and rc == 0 and after == h / "09-arbitro/VERDICT.md" and
-          V._correctness(conv, "H-001") == "refuted" and V._stray_correctness(conv, "H-001") == [] and len(kept) == 1
-          and not (h / "09-arbiter").exists())
+    ok = (names and rc == 0 and after == h / "09-arbiter/VERDICT.md" and
+          V._correctness(conv, "H-001") == "verified" and V._stray_correctness(conv, "H-001") == [] and len(kept) == 1
+          and not (h / "09-arbitro").exists())
     return verdict(ok, f"names both {names}; command rc {rc}; after: {after.relative_to(c)}, "
                        f"{V._correctness(conv, 'H-001')}, stray {len(V._stray_correctness(conv, 'H-001'))}, "
                        f"moved verdict kept at {[p.relative_to(c).as_posix() for p in kept]}")
@@ -354,8 +355,13 @@ def t_x1_markers(base: Path, xr: XR):
     b = snap(r)
     rc, out, _ = xr.cx(r, "check", "--git", "no")
     ch = changed(b, snap(r))
-    n = sum(1 for x in out.splitlines() if x.startswith("SOURCE-ERROR") and "marker key" in x)
-    return verdict(n == 4 and not ch, f"rc {rc}, {n}/4 marker containers refused, {len(ch)} entries changed")
+    # 6.0 (crossroads 1.3): a marked manifest and a marked jury, in both dialects, are read; an OUTCOME carries no marker
+    refused = [x for x in out.splitlines() if x.startswith("SOURCE-ERROR")]
+    xr.cx(r, "derive", "--git", "no")
+    ids = [str(n.get("id")) for n in graph(r) if n.get("node_class") == "container"]
+    read = [c for c in ("cm", "jm", "gm") if any(re.search(rf"(?:^|[:/]){c}@", i) for i in ids)]
+    ok = len(refused) == 1 and "om" in refused[0] and "marker key" in refused[0] and len(read) == 3
+    return verdict(ok and not ch, f"rc {rc}, read {read} of 3, refused {refused}, {len(ch)} entries changed; {ids}")
 
 
 def t_x1_who(base: Path, xr: XR):
@@ -368,7 +374,7 @@ def t_x1_who(base: Path, xr: XR):
     toks = who(graph(r))
     pairs = sum(1 for a, b in (("arbitro", "arbiter"), ("architetto", "architect"), ("sviluppatore", "developer"))
                 if f"who:{a}" in toks and f"who:{b}" in toks)
-    return verdict(rc == 0 and pairs == 0 and "who:arbitro" in toks, f"rc {rc}, id/former pairs both present {pairs}, {toks}")
+    return verdict(rc == 0 and pairs == 0 and "who:arbiter" in toks, f"rc {rc}, id/former pairs both present {pairs}, {toks}")
 
 
 def t_x2(base: Path, xr: XR, cid: str):

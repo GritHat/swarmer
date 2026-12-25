@@ -297,7 +297,7 @@ def group_extensions(base):
     check("extensions: install en (claude + shared targets)", rc == 0, out)
     sh = p / "swarmer" / "swarmer.sh"
     rc, out = bash(sh, "extensions")
-    check("extensions: the listing names crossroads 1.2, none enabled", rc == 0 and "crossroads 1.2" in out, out)
+    check("extensions: the listing names crossroads 1.3, none enabled", rc == 0 and "crossroads 1.3" in out, out)
     rc, out = bash(sh, "crossroads", "derive")
     check("extensions: a disabled extension's command is an error that says how to enable it",
           rc == 1 and "extensions --add crossroads" in out and "Traceback" not in out, out)
@@ -410,6 +410,53 @@ TOY_IGNORE = (".git", "__pycache__", "tests", "swarmer.sh", "sciame.sh", "ROOT",
 
 def toy_copy(src, dst):
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns(*TOY_IGNORE))
+
+
+def files_of(root):
+    """{path: bytes, or the link's text} of every entry under root (a folder: None), without git's own folder"""
+    out = {}
+    for p in sorted(Path(root).rglob("*")):
+        rel = p.relative_to(root)
+        if ".git" not in rel.parts:
+            out[rel.as_posix()] = os.readlink(p) if p.is_symlink() else p.read_bytes() if p.is_file() else None
+    return out
+
+
+def group_requires(base):
+    """crossroads 1.3 needs swarmer 6.0. The 5.6 engine is a stand-in, built here: this source with the version 5.6, a
+    resolver without what 6.0 added and no `requires` in FACTORY.json (it would refuse itself); the run on the real 5.6.1 is the build record's."""
+    src = base / "src56"
+    toy_copy(SOURCE, src)
+    for rel, a, b in (("engine/generate.py", r'(?m)^VERSION = "[^"]+"', 'VERSION = "5.6"'),
+                      ("engine/swarmer.py", r"dict\(fab, requires=REQUIRES\)", "dict(fab)"),
+                      ("engine/resolver.py", r"(?m)^IDS_WRITTEN = .*\n", "")):
+        t, n = re.subn(a, b, (src / rel).read_text(encoding="utf-8"))
+        if n != 1:
+            raise RuntimeError(f"{rel}: {n} matches")
+        (src / rel).write_text(t, encoding="utf-8")
+    p = base / "p56"
+    p.mkdir()
+    rc, out = py(src / "engine/swarmer.py", "install", "--from", src, "--root", p, "--targets", "claude")
+    check("1.3 on 5.6: the stand-in installs (crossroads present, not enabled)",
+          rc == 0 and (p / "swarmer/extensions/crossroads").is_dir(), out)
+    engine = p / "swarmer/engine/swarmer.py"
+    s0 = files_of(p)
+    rc, out = py(engine, "extensions", "--add", "crossroads", cwd=p)
+    check("1.3 on 5.6: extensions --add crossroads → exit 1, «needs swarmer >= 6.0», 0 files",
+          rc == 1 and "needs swarmer >= 6.0" in out and "Traceback" not in out and files_of(p) == s0, (rc, out))
+    cfg = p / ".swarmer/config.json"
+    d = json.loads(cfg.read_text(encoding="utf-8")) if cfg.is_file() else {}
+    cfg.write_text(json.dumps(dict(d, extensions=["crossroads"])) + "\n", encoding="utf-8")
+    s0 = files_of(p)
+    got = {a[0]: py(engine, "crossroads", *a, cwd=p) for a in (
+        ("decide", "--question", "q", "--options", "(a) x | (b) y", "--chose", "a", "--rationale", "r"), ("derive",),
+        ("show", "U-0123456789ab"))}
+    check("1.3 on 5.6, already enabled (the folder replaced by hand): every command → exit 1, the reason, 0 files",
+          all(rc == 1 and "needs swarmer >= 6.0" in out and "Traceback" not in out for rc, out in got.values())
+          and files_of(p) == s0, got)
+    rc, out = py(src / "engine/swarmer.py", "update", "--from", src, "--root", p, "--folder", "swarmer")
+    check("1.3 on 5.6, already enabled: update → exit 1, 0 files", rc == 1 and "6.0" in out and "Traceback" not in out
+          and files_of(p) == s0, (rc, out))
 
 
 def group_toy_installed(base):
@@ -2086,7 +2133,7 @@ def make_fixture(d):
     return 0
 
 
-DECLARED_M = 182   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
+DECLARED_M = 186   # S5.4: the M this suite declares before it runs; a different count is a FAIL on the last line
 SKIPPED = []   # checks not runnable here (an installed copy has no repository files): counted, never a pass
 
 
@@ -2131,7 +2178,7 @@ def main():
     sys.exit(declared_end(len(results) - len(failed), len(failed)))
 
 
-GROUPS = [("extensions", group_extensions), ("hunksha", group_hunksha), ("a", group_a), ("audit", group_audit),
+GROUPS = [("extensions", group_extensions), ("requires", group_requires), ("hunksha", group_hunksha), ("a", group_a), ("audit", group_audit),
           ("b", group_b), ("k", group_k), ("joint", group_joint), ("refs", group_refs),
           ("regressions", group_regressions),
           ("scale", group_scale)]
